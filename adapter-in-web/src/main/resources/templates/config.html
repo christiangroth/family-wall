@@ -1,0 +1,66 @@
+{#include layout.html}
+    {#title}Template App – Config{/title}
+    {#content}
+    <div class="container-fluid py-4 px-3 px-md-4">
+
+        <h1 class="mb-4 fs-4 fw-semibold">Configuration</h1>
+
+        <div id="config-section">
+            <div class="row g-3 mb-4">
+                <div class="col-12">
+                    <div class="card h-100 app-card">
+                        <div class="card-body">
+                            <p class="card-subtitle mb-3 app-section-label">Environment</p>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0 app-table" data-testid="env-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Key</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {#for entry in stats.envEntries}
+                                        <tr>
+                                            <td style="word-break:break-all;">{entry.key}</td>
+                                            <td style="word-break:break-all;">{entry.value}</td>
+                                        </tr>
+                                        {/for}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-3 mb-4">
+                <div class="col-12">
+                    <div class="card h-100 app-card">
+                        <div class="card-body">
+                            <p class="card-subtitle mb-3 app-section-label">Config</p>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0 app-table" data-testid="config-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Key</th>
+                                            <th>Value</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {#for entry in stats.configEntries}
+                                        <tr>
+                                            <td style="word-break:break-all;">{entry.key}</td>
+                                            <td style="word-break:break-all;">{entry.value}</td>
+                                        </tr>
+                                        {/for}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {/content}
+{/include}

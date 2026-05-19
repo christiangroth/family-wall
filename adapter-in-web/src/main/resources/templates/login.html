@@ -1,0 +1,33 @@
+{#include layout.html}
+    {#leftNavLinks}{/leftNavLinks}
+    {#appVersion}<span class="app-version me-auto">{appBuildVersion}</span>{/appVersion}
+    {#navLinks}{/navLinks}
+    {#navbarSse}{/navbarSse}
+    {#content}
+    <div class="d-flex justify-content-center align-items-center" style="min-height: calc(100vh - 52px);">
+        <div style="max-width: 360px; width: 100%;">
+            {#if errorMessage}
+            <div class="alert alert-danger mb-4 text-start" role="alert">{errorMessage}</div>
+            {/if}
+            <div class="card app-card p-4">
+                <div class="text-center mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="#ffffff" viewBox="0 0 16 16" class="mb-2" aria-hidden="true"><use href="#icon-nav-app"/></svg>
+                    <h1 class="fs-5 fw-semibold mb-0">Template App</h1>
+                </div>
+                <form method="post" action="/login">
+                    <input type="hidden" name="_csrf" value="{csrfToken}">
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control app-form-control" id="username" name="username" autocomplete="username" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control app-form-control" id="password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-app-primary w-100" data-testid="login-button">Log in</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {/content}
+{/include}

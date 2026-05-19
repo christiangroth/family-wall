@@ -1,0 +1,119 @@
+package __BASE_PACKAGE__.adapter.out.mongodb
+
+import com.mongodb.client.model.Filters
+import com.mongodb.client.model.ReplaceOptions
+import com.mongodb.client.model.Updates
+import __BASE_PACKAGE__.domain.model.user.User
+import __BASE_PACKAGE__.domain.model.user.UserId
+import __BASE_PACKAGE__.domain.model.user.UserRole
+import __BASE_PACKAGE__.domain.model.user.Username
+import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import jakarta.enterprise.context.ApplicationScoped
+import java.time.Instant
+import java.util.UUID
+
+@ApplicationScoped
+class UserRepositoryAdapter(
+  private val userDocumentRepository: UserDocumentRepository,
+  private val mongoQueryMetrics: MongoQueryMetrics,
+) : UserRepositoryPort {
+
+  override fun findById(id: UserId): User? =
+    mongoQueryMetrics.timed("app_user.findById") {
+      userDocumentRepository.findById(id.value)?.toDomain()
+    }
+
+  override fun findByUsername(username: Username): User? =
+    mongoQueryMetrics.timed("app_user.findByUsername") {
+      userDocumentRepository.find(USERNAME_FIELD, username.value).firstResult()?.toDomain()
+    }
+
+  override fun findAll(): List<User> =
+    mongoQueryMetrics.timed("app_user.findAll") {
+      userDocumentRepository.listAll().map { it.toDomain() }
+    }
+
+  override fun save(user: User) {
+    mongoQueryMetrics.timed("app_user.save") {
+      val doc = user.toDocument()
+      userDocumentRepository.mongoCollection().replaceOne(
+        Filters.eq(ID_FIELD, user.id.value),
+        doc,
+        ReplaceOptions().upsert(true),
+      )
+    }
+  }
+
+  override fun delete(id: UserId) {
+    mongoQueryMetrics.timed("app_user.delete") {
+      userDocumentRepository.mongoCollection().deleteOne(
+        Filters.eq(ID_FIELD, id.value),
+      )
+    }
+  }
+
+  override fun backfillCreatedAtAndActive() {
+    mongoQueryMetrics.timed("app_user.backfillCreatedAtAndActive") {
+      userDocumentRepository.mongoCollection().updateMany(
+        Filters.exists(CREATED_AT_FIELD, false),
+        Updates.combine(
+          Updates.set(CREATED_AT_FIELD, Instant.now()),
+          Updates.set(ACTIVE_FIELD, true),
+        ),
+      )
+      userDocumentRepository.mongoCollection().updateMany(
+        Filters.exists(ACTIVE_FIELD, false),
+        Updates.set(ACTIVE_FIELD, true),
+      )
+    }
+  }
+
+  override fun backfillUserIds() {
+    mongoQueryMetrics.timed("app_user.backfillUserIds") {
+      val docsToMigrate = userDocumentRepository.listAll()
+        .filterNot { runCatching { UUID.fromString(it.id) }.isSuccess }
+      docsToMigrate.forEach { legacyDoc ->
+        val migratedDoc = UserDocument().also { doc ->
+          doc.id = UUID.randomUUID().toString()
+          doc.username = legacyDoc.username
+          doc.passwordHash = legacyDoc.passwordHash
+          doc.roles = legacyDoc.roles
+          doc.createdAt = legacyDoc.createdAt
+          doc.lastLoginAt = legacyDoc.lastLoginAt
+          doc.active = legacyDoc.active
+        }
+        userDocumentRepository.persist(migratedDoc)
+        userDocumentRepository.mongoCollection().deleteOne(Filters.eq(ID_FIELD, legacyDoc.id))
+      }
+    }
+  }
+
+  private fun UserDocument.toDomain() = User(
+    id = UserId(id),
+    username = Username(username),
+    passwordHash = passwordHash,
+    roles = roles.mapNotNull { runCatching { UserRole.valueOf(it) }.getOrNull() }.toSet(),
+    createdAt = createdAt,
+    lastLoginAt = lastLoginAt,
+    active = active,
+    sessionInvalidatedAt = sessionInvalidatedAt,
+  )
+
+  private fun User.toDocument() = UserDocument().also { doc ->
+    doc.id = id.value
+    doc.username = username.value
+    doc.passwordHash = passwordHash
+    doc.roles = roles.map { it.name }.toSet()
+    doc.createdAt = createdAt
+    doc.lastLoginAt = lastLoginAt
+    doc.active = active
+    doc.sessionInvalidatedAt = sessionInvalidatedAt
+  }
+
+  companion object {
+    internal const val ID_FIELD = "_id"
+    internal const val USERNAME_FIELD = "username"
+    private const val CREATED_AT_FIELD = "createdAt"
+    private const val ACTIVE_FIELD = "active"
+  }
+}

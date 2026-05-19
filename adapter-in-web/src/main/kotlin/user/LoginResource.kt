@@ -1,0 +1,128 @@
+package __BASE_PACKAGE__.adapter.`in`.web
+
+import __BASE_PACKAGE__.domain.error.LoginError
+import __BASE_PACKAGE__.domain.model.user.UserRole
+import __BASE_PACKAGE__.domain.port.`in`.user.LoginServicePort
+import __BASE_PACKAGE__.domain.port.out.user.TokenEncryptionPort
+import io.quarkus.qute.Location
+import io.quarkus.qute.Template
+import io.quarkus.security.identity.SecurityIdentity
+import jakarta.annotation.security.PermitAll
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.ws.rs.Consumes
+import jakarta.ws.rs.FormParam
+import jakarta.ws.rs.GET
+import jakarta.ws.rs.POST
+import jakarta.ws.rs.Path
+import jakarta.ws.rs.Produces
+import jakarta.ws.rs.QueryParam
+import jakarta.ws.rs.core.MediaType
+import jakarta.ws.rs.core.NewCookie
+import jakarta.ws.rs.core.Response
+import java.net.URI
+import __BASE_PACKAGE__.adapter.`in`.web.CsrfContext
+import __BASE_PACKAGE__.adapter.`in`.web.CsrfTokenService
+
+@Path("/")
+@ApplicationScoped
+@Suppress("Unused")
+class LoginResource {
+
+  @Inject
+  @Location("login.html")
+  private lateinit var loginTemplate: Template
+
+  @Inject
+  private lateinit var securityIdentity: SecurityIdentity
+
+  @Inject
+  private lateinit var loginService: LoginServicePort
+
+  @Inject
+  private lateinit var tokenEncryption: TokenEncryptionPort
+
+  @Inject
+  private lateinit var csrfTokenService: CsrfTokenService
+
+  @Inject
+  private lateinit var csrfContext: CsrfContext
+
+  @GET
+  @PermitAll
+  @Produces(MediaType.TEXT_HTML)
+  fun index(@QueryParam("error") error: String?): Response {
+    if (!securityIdentity.isAnonymous) {
+      return Response.temporaryRedirect(URI.create(dashboardUri(securityIdentity))).build()
+    }
+    return Response.ok(loginTemplate.data("errorMessage", error?.let { errorMessage(it) })).build()
+  }
+
+  @POST
+  @Path("/login")
+  @PermitAll
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  fun login(
+    @FormParam("username") username: String?,
+    @FormParam("password") password: String?,
+    @FormParam("_csrf") csrf: String?,
+  ): Response {
+    if (!csrfTokenService.validate(csrfContext.nonce, csrf)) {
+      return Response.seeOther(URI.create("/?error=csrf")).build()
+    }
+    if (username.isNullOrBlank() || password.isNullOrBlank()) {
+      return Response.seeOther(URI.create("/?error=${LoginError.INVALID_CREDENTIALS.code}")).build()
+    }
+    val result = loginService.login(username, password)
+    return result.fold(
+      ifLeft = { Response.seeOther(URI.create("/?error=${LoginError.INVALID_CREDENTIALS.code}")).build() },
+      ifRight = { user ->
+        val encrypted = tokenEncryption.encrypt(CookieAuthMechanism.buildPayload(user.username.value)).getOrNull()
+          ?: return Response.seeOther(URI.create("/?error=session")).build()
+        val cookie = NewCookie.Builder(CookieAuthMechanism.COOKIE_NAME)
+          .value(encrypted)
+          .path("/")
+          .httpOnly(true)
+          .maxAge(CookieAuthMechanism.COOKIE_MAX_AGE_SECONDS)
+          .build()
+        val primaryRole = when {
+          user.roles.contains(UserRole.ADMIN) -> "admin"
+          else -> "user"
+        }
+        Response.seeOther(URI.create("/ui/$primaryRole/dashboard"))
+          .cookie(cookie)
+          .build()
+      },
+    )
+  }
+
+  @GET
+  @Path("/logout")
+  @PermitAll
+  fun logout(): Response {
+    val expiredCookie = NewCookie.Builder(CookieAuthMechanism.COOKIE_NAME)
+      .value("")
+      .path("/")
+      .httpOnly(true)
+      .maxAge(0)
+      .build()
+    return Response.temporaryRedirect(URI.create("/"))
+      .cookie(expiredCookie)
+      .build()
+  }
+
+  private fun dashboardUri(identity: SecurityIdentity): String {
+    val roles = identity.roles
+    return when {
+      roles.contains(UserRole.ADMIN.name) -> "/ui/admin/dashboard"
+      else -> "/ui/user/dashboard"
+    }
+  }
+
+  private fun errorMessage(code: String): String = when (code) {
+    LoginError.INVALID_CREDENTIALS.code -> "Invalid username or password. Please try again."
+    "rate-limited" -> "Too many login attempts. Please wait a minute and try again."
+    "csrf" -> "Your session has expired. Please log in again."
+    else -> "An unexpected error occurred. Please try again."
+  }
+}

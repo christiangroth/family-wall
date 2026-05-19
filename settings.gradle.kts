@@ -1,0 +1,44 @@
+pluginManagement {
+  repositories {
+    maven {
+      url = uri("https://maven.pkg.github.com/christiangroth/gradle-release-notes-plugin")
+      credentials {
+        username = providers.gradleProperty("gpr.user").orNull
+          ?: System.getenv("GITHUB_ACTOR")
+        password = providers.gradleProperty("gpr.token").orNull
+          ?: System.getenv("GHCR_PAT")
+      }
+    }
+    mavenCentral()
+    gradlePluginPortal()
+  }
+}
+
+dependencyResolutionManagement {
+  repositories {
+    maven {
+      url = uri("https://maven.pkg.github.com/christiangroth/quarkus-starters")
+      credentials {
+        username = providers.gradleProperty("gpr.user").orNull
+          ?: System.getenv("GITHUB_ACTOR")
+        password = providers.gradleProperty("gpr.token").orNull
+          ?: System.getenv("GHCR_PAT")
+      }
+    }
+    mavenCentral()
+  }
+}
+
+rootProject.name = "__PROJECT_SLUG__"
+
+include("adapter-in-scheduler")
+include("adapter-in-starter")
+include("adapter-in-web")
+include("adapter-out-config")
+include("adapter-out-mongodb")
+include("adapter-out-scheduler")
+include("adapter-out-slack")
+
+include("application-quarkus")
+include("domain-api")
+include("domain-impl")
