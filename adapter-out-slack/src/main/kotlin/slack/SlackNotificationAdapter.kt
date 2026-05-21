@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.adapter.out.slack
+package de.chrgroth.familywall.adapter.out.slack
 
-import __BASE_PACKAGE__.domain.port.out.notification.NotificationPort
+import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
 import io.quarkus.runtime.ShutdownEvent
 import io.quarkus.runtime.StartupEvent
 import jakarta.enterprise.context.ApplicationScoped

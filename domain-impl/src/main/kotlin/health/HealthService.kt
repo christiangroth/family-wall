@@ -1,10 +1,10 @@
-package __BASE_PACKAGE__.domain.health
+package de.chrgroth.familywall.domain.health
 
-import __BASE_PACKAGE__.domain.model.health.HealthStats
-import __BASE_PACKAGE__.domain.port.`in`.health.HealthPort
-import __BASE_PACKAGE__.domain.port.out.config.ConfigurationInfoPort
-import __BASE_PACKAGE__.domain.port.out.scheduler.CronjobInfoPort
-import __BASE_PACKAGE__.domain.port.out.mongoviewer.MongoStatsPort
+import de.chrgroth.familywall.domain.model.health.HealthStats
+import de.chrgroth.familywall.domain.port.`in`.health.HealthPort
+import de.chrgroth.familywall.domain.port.out.config.ConfigurationInfoPort
+import de.chrgroth.familywall.domain.port.out.scheduler.CronjobInfoPort
+import de.chrgroth.familywall.domain.port.out.mongoviewer.MongoStatsPort
 import jakarta.enterprise.context.ApplicationScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ThreadContextElement

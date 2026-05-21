@@ -1,7 +1,7 @@
-package __BASE_PACKAGE__.adapter.out.scheduler
+package de.chrgroth.familywall.adapter.out.scheduler
 
-import __BASE_PACKAGE__.domain.model.scheduler.CronjobStats
-import __BASE_PACKAGE__.domain.port.out.scheduler.CronjobInfoPort
+import de.chrgroth.familywall.domain.model.scheduler.CronjobStats
+import de.chrgroth.familywall.domain.port.out.scheduler.CronjobInfoPort
 import io.quarkus.scheduler.Scheduled
 import io.quarkus.scheduler.Scheduler
 import jakarta.enterprise.context.ApplicationScoped

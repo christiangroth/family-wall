@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.viewer
+package de.chrgroth.familywall.domain.model.viewer
 
 data class MongoViewerField(
   val name: String,

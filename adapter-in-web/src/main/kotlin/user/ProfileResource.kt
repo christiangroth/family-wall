@@ -1,7 +1,7 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.error.UserProfileError
-import __BASE_PACKAGE__.domain.port.`in`.user.UserProfileServicePort
+import de.chrgroth.familywall.domain.error.UserProfileError
+import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.security.Authenticated
@@ -17,8 +17,8 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import java.net.URI
-import __BASE_PACKAGE__.adapter.`in`.web.CsrfContext
-import __BASE_PACKAGE__.adapter.`in`.web.CsrfTokenService
+import de.chrgroth.familywall.adapter.`in`.web.CsrfContext
+import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 
 @Path("/ui/profile")
 @ApplicationScoped

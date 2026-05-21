@@ -1,10 +1,10 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
-import __BASE_PACKAGE__.domain.model.user.User
-import __BASE_PACKAGE__.domain.model.user.UserId
-import __BASE_PACKAGE__.domain.model.user.UserRole
-import __BASE_PACKAGE__.domain.model.user.Username
-import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat

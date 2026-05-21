@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.error
+package de.chrgroth.familywall.domain.error
 
 sealed interface DomainError {
   val code: String

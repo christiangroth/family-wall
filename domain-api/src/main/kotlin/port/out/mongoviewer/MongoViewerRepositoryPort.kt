@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.domain.port.out.mongoviewer
+package de.chrgroth.familywall.domain.port.out.mongoviewer
 
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFilter
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilter
 
 interface MongoViewerRepositoryPort {
   fun listCollections(): List<String>

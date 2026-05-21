@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
 import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.security.TestSecurity
@@ -35,7 +35,7 @@ class DocsPageTests {
       .asString()
 
     assertMarkdownRenderingPipeline(body, "Introduction and Goals")
-    assertThat(body).contains("# __PROJECT_NAME__")
+    assertThat(body).contains("# Family Wall")
   }
 
   @Test

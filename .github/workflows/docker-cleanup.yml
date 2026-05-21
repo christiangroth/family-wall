@@ -14,7 +14,7 @@ jobs:
       - name: Delete old Docker images (keep 3 newest)
         uses: actions/delete-package-versions@v5
         with:
-          package-name: '__PROJECT_SLUG__/quarkus'
+          package-name: 'familywall/quarkus'
           package-type: 'container'
           min-versions-to-keep: 3
           token: ${{ secrets.GITHUB_TOKEN }}

@@ -1,8 +1,8 @@
-package __BASE_PACKAGE__.domain.port.`in`.user
+package de.chrgroth.familywall.domain.port.`in`.user
 
 import arrow.core.Either
-import __BASE_PACKAGE__.domain.error.DomainError
-import __BASE_PACKAGE__.domain.model.user.User
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.model.user.User
 
 interface LoginServicePort {
   fun login(username: String, password: String): Either<DomainError, User>

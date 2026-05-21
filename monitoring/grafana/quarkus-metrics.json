@@ -2069,8 +2069,8 @@
       },
       {
         "current": {
-          "text": "prometheus.scrape.__PROJECT_SLUG__",
-          "value": "prometheus.scrape.__PROJECT_SLUG__"
+          "text": "prometheus.scrape.familywall",
+          "value": "prometheus.scrape.familywall"
         },
         "hide": 0,
         "label": "Job",
@@ -2078,11 +2078,11 @@
         "options": [
           {
             "selected": true,
-            "text": "prometheus.scrape.__PROJECT_SLUG__",
-            "value": "prometheus.scrape.__PROJECT_SLUG__"
+            "text": "prometheus.scrape.familywall",
+            "value": "prometheus.scrape.familywall"
           }
         ],
-        "query": "prometheus.scrape.__PROJECT_SLUG__",
+        "query": "prometheus.scrape.familywall",
         "skipUrlSync": false,
         "type": "textbox"
       }

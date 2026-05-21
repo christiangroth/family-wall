@@ -1,10 +1,10 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
 import com.mongodb.MongoException
 import com.mongodb.client.MongoClient
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoCollectionStats
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoQueryStats
-import __BASE_PACKAGE__.domain.port.out.mongoviewer.MongoStatsPort
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoCollectionStats
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoQueryStats
+import de.chrgroth.familywall.domain.port.out.mongoviewer.MongoStatsPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 import org.bson.Document

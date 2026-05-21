@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.mongoviewer
+package de.chrgroth.familywall.domain.model.mongoviewer
 
 /**
  * Stats for a tracked MongoDB query operation within a 24-hour sliding window.

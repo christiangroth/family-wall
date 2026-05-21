@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.scripting
+package de.chrgroth.familywall.domain.model.scripting
 
 /**
  * Classification of Kotlin script type tracked for health metrics.

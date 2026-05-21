@@ -30,7 +30,7 @@ usability:
 domain-api/src/main/kotlin/
   ├── model/
   │   ├── user/
-   │   │   └── User.kt              (package __BASE_PACKAGE__.domain.model.user)
+   │   │   └── User.kt              (package de.chrgroth.familywall.domain.model.user)
   │   └── infra/
   ├── port/
   │   ├── in/
@@ -38,7 +38,7 @@ domain-api/src/main/kotlin/
   │   │   └── infra/
   │   └── out/
   └── error/
-      └── DomainError.kt           (package __BASE_PACKAGE__.domain.error)
+      └── DomainError.kt           (package de.chrgroth.familywall.domain.error)
 ```
 
 **Benefits:**
@@ -50,7 +50,7 @@ domain-api/src/main/kotlin/
 
 **Rules:**
 
-- Package declaration must still include the full base package: `package __BASE_PACKAGE__.domain.model.user`
+- Package declaration must still include the full base package: `package de.chrgroth.familywall.domain.model.user`
 - Directory structure starts **after** the base package (e.g., `model/user/` not `de/chrgroth/.../model/user/`)
 - Import statements use the full package path as usual
 - This pattern applies to all modules: domain-api, domain-impl, adapter-*, application-*

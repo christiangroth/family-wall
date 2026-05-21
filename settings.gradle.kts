@@ -29,7 +29,7 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "__PROJECT_SLUG__"
+rootProject.name = "familywall"
 
 include("adapter-in-scheduler")
 include("adapter-in-starter")

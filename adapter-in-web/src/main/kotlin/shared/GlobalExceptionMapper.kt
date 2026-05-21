@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template

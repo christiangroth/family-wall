@@ -1,16 +1,16 @@
-package __BASE_PACKAGE__.domain.user
+package de.chrgroth.familywall.domain.user
 
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
-import __BASE_PACKAGE__.domain.error.DomainError
-import __BASE_PACKAGE__.domain.error.UserAdminError
-import __BASE_PACKAGE__.domain.model.user.User
-import __BASE_PACKAGE__.domain.model.user.UserId
-import __BASE_PACKAGE__.domain.model.user.UserRole
-import __BASE_PACKAGE__.domain.model.user.Username
-import __BASE_PACKAGE__.domain.port.`in`.user.AdminUserManagementPort
-import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.error.UserAdminError
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.user.AdminUserManagementPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 import java.time.Instant

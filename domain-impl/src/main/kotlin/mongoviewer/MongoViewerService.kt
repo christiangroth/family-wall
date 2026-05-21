@@ -1,12 +1,12 @@
-package __BASE_PACKAGE__.domain.mongoviewer
+package de.chrgroth.familywall.domain.mongoviewer
 
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerField
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFieldType
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFilter
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFilterOperator
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerResult
-import __BASE_PACKAGE__.domain.port.`in`.mongoviewer.MongoViewerPort
-import __BASE_PACKAGE__.domain.port.out.mongoviewer.MongoViewerRepositoryPort
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerField
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFieldType
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilter
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilterOperator
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerResult
+import de.chrgroth.familywall.domain.port.`in`.mongoviewer.MongoViewerPort
+import de.chrgroth.familywall.domain.port.out.mongoviewer.MongoViewerRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 
 @ApplicationScoped

@@ -1,11 +1,11 @@
-package __BASE_PACKAGE__.domain.user
+package de.chrgroth.familywall.domain.user
 
-import __BASE_PACKAGE__.domain.error.LoginError
-import __BASE_PACKAGE__.domain.model.user.User
-import __BASE_PACKAGE__.domain.model.user.UserId
-import __BASE_PACKAGE__.domain.model.user.UserRole
-import __BASE_PACKAGE__.domain.model.user.Username
-import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.error.LoginError
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk

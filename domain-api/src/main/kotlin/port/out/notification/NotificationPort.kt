@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.port.out.notification
+package de.chrgroth.familywall.domain.port.out.notification
 
 interface NotificationPort {
   fun notify(message: String)

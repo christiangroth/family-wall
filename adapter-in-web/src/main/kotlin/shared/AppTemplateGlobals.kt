@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.UserRole
 import io.quarkus.qute.EngineBuilder
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped

@@ -1,7 +1,7 @@
-package __BASE_PACKAGE__.domain.port.out.user
+package de.chrgroth.familywall.domain.port.out.user
 
 import arrow.core.Either
-import __BASE_PACKAGE__.domain.error.DomainError
+import de.chrgroth.familywall.domain.error.DomainError
 
 interface TokenEncryptionPort {
   fun encrypt(plaintext: String): Either<DomainError, String>

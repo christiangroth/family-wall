@@ -1,8 +1,8 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.model.user.Username
-import __BASE_PACKAGE__.domain.port.out.user.TokenEncryptionPort
-import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.annotation.Priority
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.ws.rs.Priorities

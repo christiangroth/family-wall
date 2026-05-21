@@ -1,12 +1,12 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
 import com.mongodb.MongoException
 import com.mongodb.client.MongoClient
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.Sorts
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFilter
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFilterOperator
-import __BASE_PACKAGE__.domain.port.out.mongoviewer.MongoViewerRepositoryPort
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilter
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilterOperator
+import de.chrgroth.familywall.domain.port.out.mongoviewer.MongoViewerRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 import org.bson.BsonDocument

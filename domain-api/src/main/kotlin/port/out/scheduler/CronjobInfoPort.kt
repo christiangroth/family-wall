@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.domain.port.out.scheduler
+package de.chrgroth.familywall.domain.port.out.scheduler
 
-import __BASE_PACKAGE__.domain.model.scheduler.CronjobStats
+import de.chrgroth.familywall.domain.model.scheduler.CronjobStats
 
 interface CronjobInfoPort {
   fun getCronjobStats(): List<CronjobStats>

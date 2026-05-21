@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
 import io.quarkus.mongodb.panache.common.MongoEntity
 import org.bson.codecs.pojo.annotations.BsonId

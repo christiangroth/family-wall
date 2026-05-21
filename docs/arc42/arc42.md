@@ -1,4 +1,4 @@
-# __PROJECT_NAME__
+# Family Wall
 
 # Introduction and Goals
 
@@ -81,7 +81,7 @@
 
 ### Module Overview
 
-Base package: `__BASE_PACKAGE__`
+Base package: `de.chrgroth.familywall`
 
 | Module                  | Direction | Responsibility                                                                        |
 |-------------------------|-----------|---------------------------------------------------------------------------------------|

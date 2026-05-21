@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.User
 import io.quarkus.qute.TemplateExtension
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

@@ -7,13 +7,13 @@ creates real value. You think in interfaces, contracts, and testability. Your me
 
 ## Project Overview
 
-`__PROJECT_NAME__` is based on this template and provides a web UI for managing users and infrastructure, with a cookie-based authentication system, one-time startup starters, and in-app documentation serving.
+`Family Wall` is based on this template and provides a web UI for managing users and infrastructure, with a cookie-based authentication system, one-time startup starters, and in-app documentation serving.
 
 See [arc42.md](../arc42/arc42.md) for full architecture documentation.
 
 ## Architecture: Hexagonal
 
-Base package: `__BASE_PACKAGE__`
+Base package: `de.chrgroth.familywall`
 
 Module naming pattern:
 

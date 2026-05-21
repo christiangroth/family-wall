@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
 import io.quarkus.mongodb.panache.kotlin.PanacheMongoRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped

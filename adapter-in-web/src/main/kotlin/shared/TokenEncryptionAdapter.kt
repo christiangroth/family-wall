@@ -1,11 +1,11 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
-import __BASE_PACKAGE__.domain.error.DomainError
-import __BASE_PACKAGE__.domain.error.TokenError
-import __BASE_PACKAGE__.domain.port.out.user.TokenEncryptionPort
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.error.TokenError
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 import org.eclipse.microprofile.config.inject.ConfigProperty

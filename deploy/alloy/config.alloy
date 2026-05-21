@@ -1,7 +1,7 @@
 // Grafana Alloy config (River syntax)
 
 // ── Metrics ──────────────────────────────────────────────────────────────────
-prometheus.scrape "__PROJECT_SLUG__" {
+prometheus.scrape "familywall" {
   targets = [{ "__address__" = "quarkus:8080", "__metrics_path__" = "/q/metrics" }]
   scrape_interval = "30s"
   forward_to = [prometheus.remote_write.grafana_cloud.receiver]
@@ -28,7 +28,7 @@ discovery.relabel "application_containers" {
   // Keep only containers that belong to this projects Docker Swarm stack
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_stack_namespace"]
-    regex         = "__PROJECT_SLUG__"
+    regex         = "familywall"
     action        = "keep"
   }
 
@@ -61,5 +61,5 @@ loki.write "grafana_cloud" {
       password = env("GRAFANA_CLOUD_LOGS_API_KEY")
     }
   }
-  external_labels = { service_name = "__PROJECT_SLUG__" }
+  external_labels = { service_name = "familywall" }
 }

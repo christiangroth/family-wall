@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.port.`in`.health.HealthPort
+import de.chrgroth.familywall.domain.port.`in`.health.HealthPort
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance

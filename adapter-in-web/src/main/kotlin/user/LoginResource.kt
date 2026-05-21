@@ -1,9 +1,9 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.error.LoginError
-import __BASE_PACKAGE__.domain.model.user.UserRole
-import __BASE_PACKAGE__.domain.port.`in`.user.LoginServicePort
-import __BASE_PACKAGE__.domain.port.out.user.TokenEncryptionPort
+import de.chrgroth.familywall.domain.error.LoginError
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.port.`in`.user.LoginServicePort
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.security.identity.SecurityIdentity
@@ -21,8 +21,8 @@ import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.NewCookie
 import jakarta.ws.rs.core.Response
 import java.net.URI
-import __BASE_PACKAGE__.adapter.`in`.web.CsrfContext
-import __BASE_PACKAGE__.adapter.`in`.web.CsrfTokenService
+import de.chrgroth.familywall.adapter.`in`.web.CsrfContext
+import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 
 @Path("/")
 @ApplicationScoped

@@ -192,8 +192,8 @@
       {
         "allowCustomValue": false,
         "current": {
-          "text": "__PROJECT_SLUG___quarkus",
-          "value": "__PROJECT_SLUG___quarkus"
+          "text": "familywall_quarkus",
+          "value": "familywall_quarkus"
         },
         "datasource": {
           "type": "loki",

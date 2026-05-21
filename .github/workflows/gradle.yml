@@ -104,7 +104,7 @@ jobs:
         env:
           GHCR_PAT: ${{ secrets.GHCR_PAT }}
       - run: |
-          export DOCKER_TAG=$(docker images ghcr.io/christiangroth/__PROJECT_SLUG__/quarkus --format "{{.Tag}} {{.CreatedAt}}" | sort -rk 2 | awk 'NR==1{print $1}')
+          export DOCKER_TAG=$(docker images ghcr.io/christiangroth/familywall/quarkus --format "{{.Tag}} {{.CreatedAt}}" | sort -rk 2 | awk 'NR==1{print $1}')
           echo "DOCKER_TAG=$DOCKER_TAG" >> $GITHUB_ENV
           echo "Computed docker tag for next deployment $DOCKER_TAG"
       - name: Encode docker stack file
@@ -113,7 +113,7 @@ jobs:
         run: echo "ALLOY_CONFIG_FILE=$(base64 -w 0 deploy/alloy/config.alloy)" >> $GITHUB_ENV
       - uses: appleboy/ssh-action@v1.0.3
         env:
-          DOCKER_STACK: "__PROJECT_SLUG__"
+          DOCKER_STACK: "familywall"
           DOCKER_TAG: ${{ env.DOCKER_TAG }}
           DOCKER_STACK_FILE: ${{ env.DOCKER_STACK_FILE }}
           ALLOY_CONFIG_FILE: ${{ env.ALLOY_CONFIG_FILE }}

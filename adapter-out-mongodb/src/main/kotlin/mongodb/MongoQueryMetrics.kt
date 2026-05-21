@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoQueryStats
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoQueryStats
 import io.micrometer.core.instrument.Counter
 import io.micrometer.core.instrument.MeterRegistry
 import io.micrometer.core.instrument.Timer

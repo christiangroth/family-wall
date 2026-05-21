@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
 import com.mongodb.client.model.Indexes
 import io.quarkus.runtime.StartupEvent

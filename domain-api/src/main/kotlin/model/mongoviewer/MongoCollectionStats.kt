@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.mongoviewer
+package de.chrgroth.familywall.domain.model.mongoviewer
 
 data class MongoCollectionStats(
   val name: String,

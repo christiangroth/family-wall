@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.viewer
+package de.chrgroth.familywall.domain.model.viewer
 
 data class MongoViewerFilter(
   val field: String,

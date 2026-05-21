@@ -1,8 +1,8 @@
-package __BASE_PACKAGE__.domain.port.out.user
+package de.chrgroth.familywall.domain.port.out.user
 
-import __BASE_PACKAGE__.domain.model.user.User
-import __BASE_PACKAGE__.domain.model.user.UserId
-import __BASE_PACKAGE__.domain.model.user.Username
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.Username
 
 interface UserRepositoryPort {
   fun findById(id: UserId): User?

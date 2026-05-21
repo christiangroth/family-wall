@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.domain.user
+package de.chrgroth.familywall.domain.user
 
-import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 

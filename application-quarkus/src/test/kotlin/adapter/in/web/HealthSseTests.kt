@@ -1,7 +1,7 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.adapter.`in`.web.HealthSseAdapter
-import __BASE_PACKAGE__.domain.model.user.Username
+import de.chrgroth.familywall.adapter.`in`.web.HealthSseAdapter
+import de.chrgroth.familywall.domain.model.user.Username
 import io.quarkus.test.junit.QuarkusTest
 import io.smallrye.mutiny.subscription.Cancellable
 import jakarta.inject.Inject

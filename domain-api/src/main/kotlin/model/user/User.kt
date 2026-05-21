@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.user
+package de.chrgroth.familywall.domain.model.user
 
 import java.time.Instant
 

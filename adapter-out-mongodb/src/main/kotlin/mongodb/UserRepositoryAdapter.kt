@@ -1,13 +1,13 @@
-package __BASE_PACKAGE__.adapter.out.mongodb
+package de.chrgroth.familywall.adapter.out.mongodb
 
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.ReplaceOptions
 import com.mongodb.client.model.Updates
-import __BASE_PACKAGE__.domain.model.user.User
-import __BASE_PACKAGE__.domain.model.user.UserId
-import __BASE_PACKAGE__.domain.model.user.UserRole
-import __BASE_PACKAGE__.domain.model.user.Username
-import __BASE_PACKAGE__.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import java.time.Instant
 import java.util.UUID

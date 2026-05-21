@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.application.quarkus
+package de.chrgroth.familywall.application.quarkus
 
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given

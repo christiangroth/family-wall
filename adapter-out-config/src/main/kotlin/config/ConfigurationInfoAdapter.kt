@@ -1,8 +1,8 @@
-package __BASE_PACKAGE__.adapter.out.config
+package de.chrgroth.familywall.adapter.out.config
 
-import __BASE_PACKAGE__.domain.model.config.ConfigEntry
-import __BASE_PACKAGE__.domain.model.config.ConfigurationStats
-import __BASE_PACKAGE__.domain.port.out.config.ConfigurationInfoPort
+import de.chrgroth.familywall.domain.model.config.ConfigEntry
+import de.chrgroth.familywall.domain.model.config.ConfigurationStats
+import de.chrgroth.familywall.domain.port.out.config.ConfigurationInfoPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 import org.eclipse.microprofile.config.ConfigProvider

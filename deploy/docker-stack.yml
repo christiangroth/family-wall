@@ -1,18 +1,18 @@
 version: "3"
 services:
   quarkus:
-    image: ghcr.io/christiangroth/__PROJECT_SLUG__/quarkus:${DOCKER_TAG}
+    image: ghcr.io/christiangroth/familywall/quarkus:${DOCKER_TAG}
     deploy:
       replicas: 1
       restart_policy:
         condition: on-failure
       labels:
         - "traefik.enable=true"
-        - "traefik.http.routers.__PROJECT_SLUG__.rule=${TRAEFIK_ROUTER_RULE}"
-        - "traefik.http.routers.__PROJECT_SLUG__.entryPoints=websecure"
-        - "traefik.http.routers.__PROJECT_SLUG__.tls=true"
-        - "traefik.http.routers.__PROJECT_SLUG__.tls.certresolver=le"
-        - "traefik.http.services.__PROJECT_SLUG__-svc.loadbalancer.server.port=8080"
+        - "traefik.http.routers.familywall.rule=${TRAEFIK_ROUTER_RULE}"
+        - "traefik.http.routers.familywall.entryPoints=websecure"
+        - "traefik.http.routers.familywall.tls=true"
+        - "traefik.http.routers.familywall.tls.certresolver=le"
+        - "traefik.http.services.familywall-svc.loadbalancer.server.port=8080"
         - "traefik.swarm.network=global_router"
     volumes:
       - "/etc/timezone:/etc/timezone:ro"
@@ -23,7 +23,7 @@ services:
       - APP_TOKEN_ENCRYPTION_KEY=${APP_TOKEN_ENCRYPTION_KEY:?APP_TOKEN_ENCRYPTION_KEY is required}
       - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
     networks:
-      - __PROJECT_SLUG__
+      - familywall
       - global_router
 
   alloy:
@@ -36,7 +36,7 @@ services:
       - "/etc/timezone:/etc/timezone:ro"
       - "/etc/localtime:/etc/localtime:ro"
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
-      - "~/__PROJECT_SLUG__/alloy/config.alloy:/etc/alloy/config.alloy:ro"
+      - "~/familywall/alloy/config.alloy:/etc/alloy/config.alloy:ro"
     environment:
       - GRAFANA_CLOUD_METRICS_URL=${GRAFANA_CLOUD_METRICS_URL}
       - GRAFANA_CLOUD_METRICS_USERNAME=${GRAFANA_CLOUD_METRICS_USERNAME}
@@ -45,12 +45,12 @@ services:
       - GRAFANA_CLOUD_LOGS_USERNAME=${GRAFANA_CLOUD_LOGS_USERNAME}
       - GRAFANA_CLOUD_LOGS_API_KEY=${GRAFANA_CLOUD_LOGS_API_KEY}
     networks:
-      - __PROJECT_SLUG__
+      - familywall
     command:
       - run
       - /etc/alloy/config.alloy
 
 networks:
-  __PROJECT_SLUG__:
+  familywall:
   global_router:
     external: true

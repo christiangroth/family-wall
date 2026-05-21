@@ -1,10 +1,10 @@
-package __BASE_PACKAGE__.domain.model.health
+package de.chrgroth.familywall.domain.model.health
 
-import __BASE_PACKAGE__.domain.model.config.ConfigurationStats
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoCollectionStats
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoQueryStats
-import __BASE_PACKAGE__.domain.model.scheduler.CronjobStats
-import __BASE_PACKAGE__.domain.model.scripting.ScriptExecutionStats
+import de.chrgroth.familywall.domain.model.config.ConfigurationStats
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoCollectionStats
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoQueryStats
+import de.chrgroth.familywall.domain.model.scheduler.CronjobStats
+import de.chrgroth.familywall.domain.model.scripting.ScriptExecutionStats
 
 data class HealthStats(
   val mongoCollectionStats: List<MongoCollectionStats>,

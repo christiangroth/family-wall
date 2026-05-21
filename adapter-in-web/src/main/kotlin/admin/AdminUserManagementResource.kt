@@ -1,8 +1,8 @@
-package __BASE_PACKAGE__.adapter.`in`.web
+package de.chrgroth.familywall.adapter.`in`.web
 
-import __BASE_PACKAGE__.domain.error.UserAdminError
-import __BASE_PACKAGE__.domain.model.user.UserRole
-import __BASE_PACKAGE__.domain.port.`in`.user.AdminUserManagementPort
+import de.chrgroth.familywall.domain.error.UserAdminError
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.port.`in`.user.AdminUserManagementPort
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.security.identity.SecurityIdentity

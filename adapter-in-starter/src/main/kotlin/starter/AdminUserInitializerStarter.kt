@@ -1,6 +1,6 @@
-package __BASE_PACKAGE__.adapter.`in`.starter
+package de.chrgroth.familywall.adapter.`in`.starter
 
-import __BASE_PACKAGE__.domain.port.`in`.user.AdminUserInitializerPort
+import de.chrgroth.familywall.domain.port.`in`.user.AdminUserInitializerPort
 import io.quarkus.runtime.StartupEvent
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.event.Observes

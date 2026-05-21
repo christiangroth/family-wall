@@ -1,7 +1,7 @@
-package __BASE_PACKAGE__.domain.port.out.mongoviewer
+package de.chrgroth.familywall.domain.port.out.mongoviewer
 
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoCollectionStats
-import __BASE_PACKAGE__.domain.model.mongoviewer.MongoQueryStats
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoCollectionStats
+import de.chrgroth.familywall.domain.model.mongoviewer.MongoQueryStats
 
 interface MongoStatsPort {
   fun getCollectionStats(): List<MongoCollectionStats>

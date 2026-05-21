@@ -1,4 +1,4 @@
-package __BASE_PACKAGE__.domain.model.scheduler
+package de.chrgroth.familywall.domain.model.scheduler
 
 import kotlin.time.Instant
 

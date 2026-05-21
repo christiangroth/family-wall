@@ -1,7 +1,7 @@
-package __BASE_PACKAGE__.domain.port.`in`.mongoviewer
+package de.chrgroth.familywall.domain.port.`in`.mongoviewer
 
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerFilter
-import __BASE_PACKAGE__.domain.model.viewer.MongoViewerResult
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilter
+import de.chrgroth.familywall.domain.model.viewer.MongoViewerResult
 
 interface MongoViewerPort {
   fun getViewer(
