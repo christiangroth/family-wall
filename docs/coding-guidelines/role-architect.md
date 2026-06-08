@@ -108,6 +108,13 @@ wired together, not maximum line coverage.
 
 See [arc42.md](../arc42/arc42.md) — section "Release Process" under Deployment View.
 
+Every non-`main` branch must include at least one release note snippet in `docs/releasenotes/snippets/` with the filename `{branch-last-segment}-{type}.md`.
+
+**Snippet type selection:**
+
+- Use `feature` for new **user-facing functionality**.
+- Use `bugfix` for fixes and chore/internal changes — including refactoring, dependency updates, configuration restructuring, and **documentation-only changes**.
+
 ## Aggregate Design
 
 Aggregates are the consistency units for write operations. Each aggregate is a cluster of domain objects treated as a single unit.

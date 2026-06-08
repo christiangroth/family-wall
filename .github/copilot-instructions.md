@@ -99,4 +99,4 @@ lines, describing the change without technical detail. Only include **user-facin
 internal structural changes (e.g. package renames, build task additions).
 
 **Type selection:** Use `feature` for new user-facing functionality. Use `bugfix` for fixes and chore/internal changes (e.g. refactoring, configuration restructuring, dependency
-updates).
+updates, documentation-only changes).

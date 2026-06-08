@@ -4,14 +4,14 @@
 
 ## Requirements Overview
 
-...
+The application is a private family organiser. It lets families share a calendar view based on iCal feeds.
 
 ### Roles
 
 | Role       | Description                                                               |
 |------------|---------------------------------------------------------------------------|
 | Admin      | App administrator. Manages users.                                         |
-| User       | ...                                                                       |
+| User       | Registered family member. Can create/join families and manage calendars.  |
 | Monitoring | Access to the Tools menu (health, config, logs, metrics, MongoDB viewer). |
 
 ### User Management
@@ -19,6 +19,28 @@
 - Self-registration is not supported; only an Admin can register new accounts.
 - An Admin can: register users, delete accounts, block/unblock accounts, reset passwords.
 - Every account has a unique username, a bcrypt password hash, and one or more roles.
+
+### Family Management
+
+- Any registered user can create a family. A family has a human-readable name and a UUID as its database identifier.
+- The creator of a family becomes its **Owner**. Only the Owner may invite other users, assign member emojis, and remove members.
+- Each family member can optionally be assigned an emoji by the Owner; this emoji is used for display purposes across the application.
+- When a user is invited to a family, the invitation appears on their personal dashboard. They can **accept** or **decline**; declining deletes the invitation.
+- After login:
+  - A user who belongs to **no** family is shown the top-level dashboard (`/ui/dashboard`), which offers the option to create a new family.
+  - A user who belongs to **exactly one** family is taken directly to the family dashboard (`/ui/{familyId}/dashboard`). Breadcrumb navigation allows returning to the top-level dashboard.
+  - A user who belongs to **more than one** family is shown the top-level dashboard (`/ui/dashboard`) to pick a family.
+- The family Owner sees an additional link to the user-management page (`/ui/{familyId}/users`). Access to this page is restricted to the Owner.
+
+### Appointments (Calendar)
+
+- Any family member can add one or more iCal calendars to the family. Each calendar requires an iCal URL (with optional authentication credentials) and is assigned a colour.
+- Calendars are **read-only**. Each calendar is polled every 15 minutes; events older than 14 days are automatically deleted from the database.
+- Per calendar, **filter rules** can be defined. A filter rule is a regex applied to the event title. When a rule matches, the associated family member is assigned to that event. Multiple rules can match the same event, resulting in multiple member assignments.
+- The family dashboard renders a calendar view:
+  - **Default (a):** All events are shown when the user has no assigned events.
+  - **Filtered (b):** Only the user's own assigned events are shown. This mode can be toggled when assignments exist.
+- The calendar always displays **today + next 2 days** by default. The user can switch to **today only** or **today + next 6 days**.
 
 ## Quality Goals
 
@@ -42,14 +64,14 @@
 
 ## Business Context
 
-...
+Family Wall is a private, invite-only family organiser. Families manage their shared calendar by connecting iCal feeds and optionally assigning events to individual family members.
 
 **External actors:**
 
-| Actor | Interaction                                                        |
-|-------|--------------------------------------------------------------------|
-| Admin | Registers, blocks, resets passwords for, and deletes user accounts |
-| User  | ...                                                                |
+| Actor | Interaction                                                                               |
+|-------|-------------------------------------------------------------------------------------------|
+| Admin | Registers, blocks, resets passwords for, and deletes user accounts                        |
+| User  | Creates or joins families; manages iCal calendars; views and filters the shared calendar  |
 
 ## Technical Context
 
