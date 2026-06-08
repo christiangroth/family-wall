@@ -110,7 +110,7 @@ class HealthPageTests {
       .then()
       .statusCode(200)
       .body(containsString("""data-testid="grafana-metrics-link""""))
-      .body(containsString("https://grafana.example.org/d/quarkus-template-app/quarkus-metrics"))
+      .body(containsString("https://grafana.example.org/d/quarkus-familywall/quarkus-metrics"))
   }
 
   @Test

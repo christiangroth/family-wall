@@ -3,6 +3,7 @@ package de.chrgroth.familywall.adapter.`in`.web
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import jakarta.ws.rs.core.MediaType
+import org.eclipse.microprofile.config.ConfigProvider
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
@@ -34,13 +35,15 @@ class LoginPageTests {
   }
 
   @Test
-  fun `login page displays Template App title`() {
+  fun `login page displays configured application title`() {
+    val appName = ConfigProvider.getConfig().getValue("quarkus.application.name", String::class.java)
+
     given()
       .`when`()
       .get("/")
       .then()
       .statusCode(200)
-      .body(containsString("Template App"))
+      .body(containsString(appName))
   }
 
   @Test

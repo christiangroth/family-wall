@@ -15,6 +15,9 @@ class AppTemplateGlobals {
   @field:ConfigProperty(name = "quarkus.application.version")
   lateinit var version: String
 
+  @field:ConfigProperty(name = "quarkus.application.name")
+  lateinit var appName: String
+
   @Inject
   private lateinit var securityIdentity: SecurityIdentity
 
@@ -24,6 +27,7 @@ class AppTemplateGlobals {
   fun onEngineBuilder(@Observes builder: EngineBuilder) {
     builder.addTemplateInstanceInitializer { instance ->
       instance.data("appBuildVersion", version)
+      instance.data("appName", appName)
       instance.data("csrfToken", csrfContext.token)
       val isAdmin = runCatching { securityIdentity.roles?.contains(UserRole.ADMIN.name) ?: false }.getOrDefault(false)
       instance.data("isAdmin", isAdmin)
