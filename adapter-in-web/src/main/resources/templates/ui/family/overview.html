@@ -1,0 +1,94 @@
+{#include layout.html}
+    {#title}{appName} – Family Wall{/title}
+    {#content}
+    <div class="container-fluid py-4 px-3 px-md-4">
+        <div class="d-flex align-items-center mb-4 gap-3">
+            <h1 class="fs-4 fw-semibold mb-0">Family Wall</h1>
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                Create Family
+            </button>
+        </div>
+
+        {#if invitations.isEmpty}{#else}
+        <div class="mb-4">
+            <div class="app-section-header mb-2">Pending Invitations</div>
+            <div id="invitations-list">
+                {#for invitation in invitations}
+                <div class="card app-card mb-2" data-testid="invitation-row">
+                    <div class="card-body d-flex align-items-center gap-3 py-2">
+                        <span>You have been invited to join <strong>{invitation.familyName}</strong> by {invitation.invitedBy}.</span>
+                        <div class="ms-auto d-flex gap-2">
+                            <button type="button" class="btn btn-app-primary btn-sm" data-action="accept-invitation" data-testid="accept-invitation-button">Accept</button>
+                            <button type="button" class="btn btn-app-secondary btn-sm" data-action="decline-invitation" data-testid="decline-invitation-button">Decline</button>
+                        </div>
+                    </div>
+                </div>
+                {/for}
+            </div>
+        </div>
+        {/if}
+
+        <div class="app-section-header mb-2">Your Families</div>
+        <div class="row g-3" data-testid="families-list">
+            {#for family in families}
+            <div class="col-12 col-md-6 col-lg-4">
+                <a href="/ui/{family.id}/dashboard" class="text-decoration-none" data-testid="family-card">
+                    <div class="card app-card h-100">
+                        <div class="card-body">
+                            <h2 class="fs-5 mb-2" data-testid="family-name">{family.name}</h2>
+                            <div data-testid="family-member-emojis">
+                                {#for member in family.members}
+                                <span title="{member.name}" class="me-1">{member.emoji}</span>
+                                {/for}
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {/for}
+        </div>
+    </div>
+
+    <!-- Create Family Modal -->
+    <div class="modal fade" id="createFamilyModal" tabindex="-1" aria-labelledby="createFamilyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createFamilyModalLabel">Create Family</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="createFamilyForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="newFamilyName" class="form-label">Family Name</label>
+                            <input type="text" class="form-control app-form-control" id="newFamilyName" required autocomplete="off" data-testid="create-family-name-input">
+                        </div>
+                        <p class="app-section-label mb-0">Prototype only – creating a family here does not persist any data yet.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button">Create</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {/content}
+    {#scripts}
+    <script>
+        (function () {
+            document.getElementById('createFamilyForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                bootstrap.Modal.getInstance(document.getElementById('createFamilyModal')).hide();
+            });
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-action="accept-invitation"], [data-action="decline-invitation"]');
+                if (!btn) { return; }
+                var row = btn.closest('[data-testid="invitation-row"]');
+                if (row) { row.remove(); }
+            });
+        }());
+    </script>
+    {/scripts}
+{/include}

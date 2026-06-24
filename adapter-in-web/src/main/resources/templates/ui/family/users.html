@@ -1,0 +1,139 @@
+{#include layout.html}
+    {#title}{appName} – {family.name} Members{/title}
+    {#content}
+    <div class="container-fluid py-4 px-3 px-md-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
+                <li class="breadcrumb-item"><a href="/ui/{family.id}/dashboard" class="breadcrumb-link" data-testid="breadcrumb-family">{family.name}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Members</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex align-items-center mb-4 gap-3">
+            <h1 class="fs-4 fw-semibold mb-0">Members</h1>
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#inviteUserModal" data-testid="invite-member-button">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                Invite Member
+            </button>
+        </div>
+
+        <div class="card app-card">
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0 app-table" data-testid="members-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Emoji</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="members-table-body">
+                        {#for member in family.members}
+                        <tr data-testid="member-row">
+                            <td data-testid="member-name">{member.name}{#if member.owner} <span class="badge border-0 app-badge-muted">Owner</span>{/if}</td>
+                            <td data-testid="member-emoji">
+                                <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#setEmojiModal" data-member-name="{member.name}" data-member-emoji="{member.emoji}" data-testid="set-emoji-button">{member.emoji}</button>
+                            </td>
+                            <td>
+                                <span class="badge border-0 {#if member.status == 'ACTIVE'}app-badge-processing{#else}app-badge-muted{/if}" data-testid="member-status">{member.status}</span>
+                            </td>
+                            <td class="text-end">
+                                {#if !member.owner}
+                                <button type="button" class="btn btn-app-danger btn-sm" data-action="remove-member" data-testid="remove-member-button" title="Remove member" aria-label="Remove member">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                </button>
+                                {/if}
+                            </td>
+                        </tr>
+                        {/for}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <p class="app-section-label mt-2 mb-0">Prototype only – members, invites and emojis are not persisted yet.</p>
+    </div>
+
+    <!-- Invite Member Modal -->
+    <div class="modal fade" id="inviteUserModal" tabindex="-1" aria-labelledby="inviteUserModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="inviteUserModalLabel">Invite Member</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="inviteUserForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="inviteUsername" class="form-label">Username</label>
+                            <input type="text" class="form-control app-form-control" id="inviteUsername" required autocomplete="off" data-testid="invite-username-input">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="invite-submit-button">Invite</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Set Emoji Modal -->
+    <div class="modal fade" id="setEmojiModal" tabindex="-1" aria-labelledby="setEmojiModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="setEmojiModalLabel">Set Emoji – <span id="setEmojiMemberName"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="setEmojiForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="setEmojiInput" class="form-label">Emoji</label>
+                            <input type="text" class="form-control app-form-control" id="setEmojiInput" maxlength="4" required data-testid="set-emoji-input">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="set-emoji-submit-button">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {/content}
+    {#scripts}
+    <script>
+        (function () {
+            document.getElementById('inviteUserForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                bootstrap.Modal.getInstance(document.getElementById('inviteUserModal')).hide();
+                this.reset();
+            });
+
+            var setEmojiModal = document.getElementById('setEmojiModal');
+            var setEmojiMemberName = document.getElementById('setEmojiMemberName');
+            var setEmojiInput = document.getElementById('setEmojiInput');
+            var activeButton = null;
+            setEmojiModal.addEventListener('show.bs.modal', function (event) {
+                activeButton = event.relatedTarget;
+                setEmojiMemberName.textContent = activeButton.getAttribute('data-member-name');
+                setEmojiInput.value = activeButton.getAttribute('data-member-emoji');
+            });
+            document.getElementById('setEmojiForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (activeButton) { activeButton.textContent = setEmojiInput.value; }
+                bootstrap.Modal.getInstance(setEmojiModal).hide();
+            });
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target.closest('[data-action="remove-member"]');
+                if (!btn) { return; }
+                if (!confirm('Remove this member from the family?')) { return; }
+                btn.closest('[data-testid="member-row"]').remove();
+            });
+        }());
+    </script>
+    {/scripts}
+{/include}
