@@ -107,20 +107,20 @@ These rules apply to all pages and modals:
 - **Delete / Remove / destructive actions** → red (`.btn-app-danger`)
 - **Cancel / neutral actions** → gray (`.btn-app-secondary`)
 
-### Button Alignment
+### Button Alignment / Order
 
-These rules apply to **page-level form bottom rows** (a destructive button standing apart from the Cancel/Save group, see the Implementation Pattern below). For **modals**
-(confirmation modals included), see "Modal Pattern" → "Confirmation (destructive action) modal" instead – the rule there differs on purpose, see below.
+One rule applies everywhere a row of action buttons appears – **page-level bottom rows, modal footers, and inline action pairs shown on a page (e.g. invitations)**. There is no
+separate "page" vs. "modal" rule anymore; keep the same left-to-right order in both places:
 
-- **Destructive buttons** (Delete, Remove) → always **left-aligned** in the bottom row
-- **Positive and neutral buttons** (Save, Cancel) → always **right-aligned** in the bottom row
-- When neutral and positive buttons appear together in the right-aligned group: neutral (Cancel) on the **left**, positive (Save) on the **right**
-- This also applies to accept/decline-style action pairs (e.g. invitations) shown inline on a page (not in a modal): the positive response (Accept) is always
-  **right-aligned**, the negative response (Decline) is always **left-aligned** – same positioning as Cancel, even though declining is not a delete action
+**Left → right: Cancel/Back, then destructive (red), then constructive (blue).**
 
-**Inside modals, the rule is simpler and takes priority over the above:** the action button (Save, Delete, Decline, Remove – whatever the modal's primary purpose is) is always
-**right-aligned**, and Cancel/Abort is always **left-aligned**. This applies uniformly to every modal, including destructive confirmation modals – do not move the destructive
-button to the left inside a modal.
+- Cancel/Abort (`.btn-app-secondary`) is always the **leftmost** button when present.
+- Destructive actions (Delete, Remove, Decline) come **next**.
+- Constructive/positive actions (Save, Submit, Accept) are always the **rightmost** button.
+- When only two of the three categories are present (e.g. a modal with just Cancel + Save, or an inline Decline/Accept pair with no Cancel), keep their relative order from the
+  rule above – e.g. Decline (destructive) left, Accept (constructive) right.
+- This also applies to accept/decline-style action pairs shown inline on a page (not in a modal), such as invitation actions: Decline is always positioned like the destructive
+  slot (left of Accept), Accept like the constructive slot (right).
 
 ### Implementation Pattern
 
@@ -128,25 +128,21 @@ For pages with a form bottom row:
 
 ```html
 
-<div class="d-flex justify-content-between mt-4">
+<div class="d-flex gap-2 mt-4">
+  <a href="..." class="btn btn-app-secondary btn-sm">Cancel</a>
   <button type="button" class="btn btn-app-danger btn-sm" ...>Delete</button>
-  <div class="d-flex gap-2">
-    <a href="..." class="btn btn-app-secondary btn-sm">Cancel</a>
-    <button type="submit" class="btn btn-app-primary btn-sm">Save</button>
-  </div>
+  <button type="submit" class="btn btn-app-primary btn-sm">Save</button>
 </div>
 ```
 
-For modals:
+For modals (see "Modal Pattern" below for the icon-only button convention):
 
 ```html
 
-<div class="modal-footer justify-content-between">
+<div class="modal-footer">
+  <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
   <button type="button" class="btn btn-app-danger" ...>Delete</button>
-  <div class="d-flex gap-2">
-    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-    <button type="submit" class="btn btn-app-primary">Save</button>
-  </div>
+  <button type="submit" class="btn btn-app-primary">Save</button>
 </div>
 ```
 
@@ -251,6 +247,10 @@ All data tables must follow this structure. See also the CSS classes table above
 
 All modals must follow this structure.
 
+**Modal footer buttons are icon-only, not icon-plus-text** – see "Icon-Only Compact Buttons" below. Every footer button still needs `title`/`aria-label` with the full German
+action description, since the icon alone is not sufficient for accessibility. In the examples below, `{#cancel-icon}`, `{#check-icon}` and `{#trash-icon}` are placeholders for
+the inline SVG markup (there is no actual Qute tag with that name) – copy the existing inline SVGs from `users.html`/`calendars.html`/`overview.html` for the real markup.
+
 ### Basic edit / create modal
 
 ```html
@@ -270,8 +270,8 @@ All modals must follow this structure.
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-app-primary" data-testid="foo-submit-button">Save</button>
+          <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel">{#cancel-icon}</button>
+          <button type="submit" class="btn btn-app-primary" data-testid="foo-submit-button" title="Save" aria-label="Save">{#check-icon}</button>
         </div>
       </form>
     </div>
@@ -281,8 +281,8 @@ All modals must follow this structure.
 
 ### Confirmation (destructive action) modal
 
-When a destructive action button exists alongside Cancel/OK. Note that, unlike the page-level bottom row, the destructive button is **right-aligned** here and Cancel is
-**left-aligned** – the same left-to-right order as the basic edit modal's Cancel/Save pair:
+When a destructive action button exists alongside Cancel/OK. Cancel is **left-aligned**, the destructive action is **right-aligned** – the same left-to-right order as the basic
+edit modal's Cancel/Save pair:
 
 ```html
 
@@ -297,8 +297,8 @@ When a destructive action button exists alongside Cancel/OK. Note that, unlike t
         <p>Are you sure you want to delete <strong id="deleteFooName" data-testid="delete-foo-name"></strong>? This action cannot be undone.</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-        <button type="button" class="btn btn-app-danger" id="confirmDeleteBtn" data-testid="confirm-delete-button">Delete</button>
+        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel">{#cancel-icon}</button>
+        <button type="button" class="btn btn-app-danger" id="confirmDeleteBtn" data-testid="confirm-delete-button" title="Delete" aria-label="Delete">{#trash-icon}</button>
       </div>
     </div>
   </div>
@@ -314,8 +314,9 @@ When a destructive action button exists alongside Cancel/OK. Note that, unlike t
 - Always use `btn-close-white` on the close button so it is visible on dark backgrounds.
 - Forms inside modals must be reset and submit buttons re-enabled in the `hidden.bs.modal` event handler.
 - Pre-fill modal fields from the trigger button's `data-*` attributes in the `show.bs.modal` event handler.
-- Every modal footer – including confirmation modals that pair Cancel with a destructive action – uses the default `modal-footer` layout (no `justify-content-between`): Cancel/Abort
-  first in the markup (left), the action button (Save, Delete, Decline, Remove, …) second (right). See Button Placement Rules.
+- Every modal footer uses the default `modal-footer` layout (no `justify-content-between`); button order in the markup follows "Button Alignment / Order" above: Cancel/Abort,
+  then destructive, then constructive – left to right.
+- **Modal footer buttons are icon-only, not icon-plus-text** (see "Icon-Only Compact Buttons"). Always add `title`/`aria-label` with the full German action description.
 - Use `autocomplete="off"` on text inputs inside modals (and on search/filter fields) to prevent the browser from suggesting values that belong to other users or contexts. Use
   `autocomplete="new-password"` for password inputs in create/change-password flows.
 
@@ -368,8 +369,10 @@ button competing for space in a row of other controls should be icon-only, not i
 
 - Use icon-only buttons (no visible label) for repeated header-row actions such as "create", "add" and "invite" – keep the `+` icon, drop the text.
 - Always add `title` and `aria-label` with the full German action description on icon-only buttons (see Accessibility rules).
-- Keep a visible text label only where the action is the single, primary call-to-action of a flow and the icon alone would be ambiguous (e.g. "Annehmen" / "Ablehnen" on an
-  invitation – these stay as labelled buttons because users must be able to read the consequence of each option directly, not infer it from an icon).
+- Modal footer buttons and binary-choice action pairs shown inline on a page (e.g. "Annehmen" / "Ablehnen" on an invitation) are icon-only too – a checkmark for the
+  constructive/accept side, an X for the destructive/decline side. The `title`/`aria-label` carries the readable consequence, not visible text.
+- Status/role badges (e.g. a member's "owner" or "active" state) follow the same idea: prefer an icon with `title`/`aria-label` over a text label when the badge is repeated per
+  row in a table.
 - Row-level and table action buttons (`{#btn-icon-edit}`, `{#btn-icon-delete}`, etc.) are already icon-only by convention – keep following that pattern for any new row actions.
 - When in doubt: prefer an icon-only button with `title`/`aria-label` over an icon-plus-text button to save horizontal space, unless doing so would make the action ambiguous.
 

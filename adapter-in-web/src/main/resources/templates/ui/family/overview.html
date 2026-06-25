@@ -18,8 +18,12 @@
                     <div class="card-body d-flex align-items-center gap-3 py-2">
                         <span>Du wurdest von {invitation.invitedBy} eingeladen, der Familie <strong>{invitation.familyName}</strong> beizutreten.</span>
                         <div class="ms-auto d-flex gap-2">
-                            <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button">Ablehnen</button>
-                            <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button">Annehmen</button>
+                            <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button" title="Ablehnen" aria-label="Ablehnen">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                            </button>
+                            <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button" title="Annehmen" aria-label="Annehmen">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -66,8 +70,12 @@
                         <p class="app-section-label mb-0">Nur Prototyp – das Erstellen einer Familie wird hier noch nicht gespeichert.</p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button">Erstellen</button>
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                        </button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button" title="Erstellen" aria-label="Erstellen">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        </button>
                     </div>
                 </form>
             </div>
@@ -86,8 +94,12 @@
                     <p>Möchtest du die Einladung zur Familie <strong id="declineInvitationFamilyName" data-testid="decline-invitation-family-name"></strong> wirklich ablehnen?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                    <button type="button" class="btn btn-app-danger" id="confirmDeclineInvitationBtn" data-testid="confirm-decline-invitation-button">Ablehnen</button>
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                    </button>
+                    <button type="button" class="btn btn-app-danger" id="confirmDeclineInvitationBtn" data-testid="confirm-decline-invitation-button" title="Ablehnen" aria-label="Ablehnen">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                    </button>
                 </div>
             </div>
         </div>
@@ -105,8 +117,12 @@
                     <p>Möchtest du die Einladung zur Familie <strong id="acceptInvitationFamilyName" data-testid="accept-invitation-family-name"></strong> annehmen?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
-                    <button type="button" class="btn btn-app-primary" id="confirmAcceptInvitationBtn" data-testid="confirm-accept-invitation-button">Annehmen</button>
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                    </button>
+                    <button type="button" class="btn btn-app-primary" id="confirmAcceptInvitationBtn" data-testid="confirm-accept-invitation-button" title="Annehmen" aria-label="Annehmen">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                    </button>
                 </div>
             </div>
         </div>
