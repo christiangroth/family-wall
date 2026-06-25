@@ -1,3 +1,12 @@
+# 0.3.2 (2026.06.25)
+
+## Bugfixes / Chore
+* Im Family Wall Prototyp zeigt der "Einladung ablehnen" Button jetzt ein Mülleimer-Icon statt eines roten X.
+
+
+
+---
+
 # 0.3.1 (2026.06.25)
 
 ## Bugfixes / Chore
