@@ -1,3 +1,14 @@
+# 0.3.0 (2026.06.25)
+
+## New Features
+* Family Wall prototype: invite/add buttons are now icon-only to save space.
+* Accepting a family invitation now requires confirmation, just like declining.
+* Member management now has buttons to delete a family (owner) or leave a family (non-owner).
+
+
+
+---
+
 # 0.2.2 (2026.06.25)
 
 ## Bugfixes / Chore
