@@ -1,3 +1,16 @@
+# 0.3.1 (2026.06.25)
+
+## Bugfixes / Chore
+* Im Family Wall Prototyp sind Buttons in Bestätigungs-Dialogen jetzt nur noch Icons statt Text.
+* Die Reihenfolge von Buttons folgt jetzt überall der gleichen Regel: Abbrechen, dann destruktive Aktionen, dann positive Aktionen.
+* Das Besitzer-Abzeichen bei Mitgliedern zeigt jetzt ein Haus-Symbol statt Text.
+* Der Mitgliedsstatus wird jetzt als Symbol statt als Text angezeigt.
+* Die Buttons zum Annehmen und Ablehnen einer Einladung sind jetzt nur noch Icons (Ablehnen rot, Annehmen blau).
+
+
+
+---
+
 # 0.3.0 (2026.06.25)
 
 ## New Features
