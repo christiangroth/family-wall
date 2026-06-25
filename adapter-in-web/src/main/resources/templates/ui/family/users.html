@@ -12,10 +12,20 @@
 
         <div class="d-flex align-items-center mb-4 gap-3">
             <h1 class="fs-4 fw-semibold mb-0">Mitglieder</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#inviteUserModal" data-testid="invite-member-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
-                Mitglied einladen
-            </button>
+            <div class="ms-auto d-flex gap-2">
+                <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#inviteUserModal" data-testid="invite-member-button" title="Mitglied einladen" aria-label="Mitglied einladen">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                </button>
+                {#if family.currentUserIsOwner}
+                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteFamilyModal" data-testid="delete-family-button" title="Familie löschen" aria-label="Familie löschen">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                </button>
+                {#else}
+                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#leaveFamilyModal" data-testid="leave-family-button" title="Familie verlassen" aria-label="Familie verlassen">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 12.5a.5.5 0 0 0 .5.5h8a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5h-8a.5.5 0 0 0-.5.5v2a.5.5 0 0 1-1 0v-2A1.5 1.5 0 0 1 6.5 2h8A1.5 1.5 0 0 1 16 3.5v9a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 5 12.5v-2a.5.5 0 0 1 1 0z"/><path d="M.146 8.354a.5.5 0 0 1 0-.708l3-3a.5.5 0 1 1 .708.708L1.707 7.5H10.5a.5.5 0 0 1 0 1H1.707l2.147 2.146a.5.5 0 0 1-.708.708z"/></svg>
+                </button>
+                {/if}
+            </div>
         </div>
 
         <div class="card app-card">
@@ -121,6 +131,43 @@
             </div>
         </div>
     </div>
+    <!-- Delete Family Confirmation Modal -->
+    <div class="modal fade" id="deleteFamilyModal" tabindex="-1" aria-labelledby="deleteFamilyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deleteFamilyModalLabel">Familie löschen</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Möchtest du die Familie <strong data-testid="delete-family-name">{family.name}</strong> wirklich löschen? Dies kann nicht rückgängig gemacht werden.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                    <button type="button" class="btn btn-app-danger" id="confirmDeleteFamilyBtn" data-testid="confirm-delete-family-button">Löschen</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Family Confirmation Modal -->
+    <div class="modal fade" id="leaveFamilyModal" tabindex="-1" aria-labelledby="leaveFamilyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="leaveFamilyModalLabel">Familie verlassen</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Möchtest du die Familie <strong data-testid="leave-family-name">{family.name}</strong> wirklich verlassen?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                    <button type="button" class="btn btn-app-danger" id="confirmLeaveFamilyBtn" data-testid="confirm-leave-family-button">Verlassen</button>
+                </div>
+            </div>
+        </div>
+    </div>
     {/content}
     {#scripts}
     <script>
@@ -157,6 +204,20 @@
                 if (rowToRemove) { rowToRemove.remove(); }
                 bootstrap.Modal.getInstance(removeMemberModal).hide();
             });
+
+            var confirmDeleteFamilyBtn = document.getElementById('confirmDeleteFamilyBtn');
+            if (confirmDeleteFamilyBtn) {
+                confirmDeleteFamilyBtn.addEventListener('click', function () {
+                    window.location.href = '/ui/dashboard';
+                });
+            }
+
+            var confirmLeaveFamilyBtn = document.getElementById('confirmLeaveFamilyBtn');
+            if (confirmLeaveFamilyBtn) {
+                confirmLeaveFamilyBtn.addEventListener('click', function () {
+                    window.location.href = '/ui/dashboard';
+                });
+            }
         }());
     </script>
     {/scripts}

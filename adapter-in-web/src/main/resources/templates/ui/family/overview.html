@@ -4,9 +4,8 @@
     <div class="container-fluid py-4 px-3 px-md-4">
         <div class="d-flex align-items-center mb-4 gap-3">
             <h1 class="fs-4 fw-semibold mb-0">Family Wall</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
-                Familie erstellen
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button" title="Familie erstellen" aria-label="Familie erstellen">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
             </button>
         </div>
 
@@ -20,7 +19,7 @@
                         <span>Du wurdest von {invitation.invitedBy} eingeladen, der Familie <strong>{invitation.familyName}</strong> beizutreten.</span>
                         <div class="ms-auto d-flex gap-2">
                             <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button">Ablehnen</button>
-                            <button type="button" class="btn btn-app-primary btn-sm" data-action="accept-invitation" data-testid="accept-invitation-button">Annehmen</button>
+                            <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button">Annehmen</button>
                         </div>
                     </div>
                 </div>
@@ -93,6 +92,25 @@
             </div>
         </div>
     </div>
+
+    <!-- Accept Invitation Confirmation Modal -->
+    <div class="modal fade" id="acceptInvitationModal" tabindex="-1" aria-labelledby="acceptInvitationModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="acceptInvitationModalLabel">Einladung annehmen</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Möchtest du die Einladung zur Familie <strong id="acceptInvitationFamilyName" data-testid="accept-invitation-family-name"></strong> annehmen?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                    <button type="button" class="btn btn-app-primary" id="confirmAcceptInvitationBtn" data-testid="confirm-accept-invitation-button">Annehmen</button>
+                </div>
+            </div>
+        </div>
+    </div>
     {/content}
     {#scripts}
     <script>
@@ -102,11 +120,16 @@
                 bootstrap.Modal.getInstance(document.getElementById('createFamilyModal')).hide();
             });
 
-            document.addEventListener('click', function (e) {
-                var btn = e.target.closest('[data-action="accept-invitation"]');
-                if (!btn) { return; }
-                var row = btn.closest('[data-testid="invitation-row"]');
-                if (row) { row.remove(); }
+            var acceptInvitationModal = document.getElementById('acceptInvitationModal');
+            var acceptInvitationFamilyName = document.getElementById('acceptInvitationFamilyName');
+            var rowToAccept = null;
+            acceptInvitationModal.addEventListener('show.bs.modal', function (event) {
+                rowToAccept = event.relatedTarget.closest('[data-testid="invitation-row"]');
+                acceptInvitationFamilyName.textContent = event.relatedTarget.getAttribute('data-family-name');
+            });
+            document.getElementById('confirmAcceptInvitationBtn').addEventListener('click', function () {
+                if (rowToAccept) { rowToAccept.remove(); }
+                bootstrap.Modal.getInstance(acceptInvitationModal).hide();
             });
 
             var declineInvitationModal = document.getElementById('declineInvitationModal');

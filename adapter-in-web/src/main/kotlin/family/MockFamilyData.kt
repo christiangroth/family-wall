@@ -2,7 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web.family
 
 data class MockMember(val name: String, val emoji: String, val status: String, val owner: Boolean)
 
-data class MockFamily(val id: String, val name: String, val members: List<MockMember>)
+data class MockFamily(val id: String, val name: String, val members: List<MockMember>, val currentUserIsOwner: Boolean)
 
 data class MockInvitation(val familyName: String, val invitedBy: String)
 
@@ -26,6 +26,16 @@ object MockFamilyData {
         MockMember("Lisa Schmidt", "🧒", "ACTIVE", false),
         MockMember("Tom Müller", "👨‍🦱", "INVITED", false),
       ),
+      currentUserIsOwner = true,
+    ),
+    MockFamily(
+      "weber-family",
+      "Familie Weber",
+      listOf(
+        MockMember("Lukas Weber", "👨", "ACTIVE", true),
+        MockMember("Anna Schmidt", "👩", "ACTIVE", false),
+      ),
+      currentUserIsOwner = false,
     ),
   )
 

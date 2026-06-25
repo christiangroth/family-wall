@@ -307,8 +307,9 @@ When a destructive action button exists alongside Cancel/OK. Note that, unlike t
 
 ### Modal rules
 
-- **Never use the native browser `confirm()` or `alert()` dialog.** Every confirmation – including non-destructive ones such as declining an invitation – uses a Bootstrap
-  confirmation modal (see "Confirmation (destructive action) modal" above), so the dark theme and styling stay consistent.
+- **Never use the native browser `confirm()` or `alert()` dialog.** Every confirmation – including non-destructive ones such as accepting or declining an invitation, or leaving a
+  family – uses a Bootstrap confirmation modal (see "Confirmation (destructive action) modal" above), so the dark theme and styling stay consistent. Both sides of a binary
+  choice (accept/decline, join/leave) get the same confirmation treatment – don't confirm only the negative or only the destructive option.
 - Always use `app-modal-content` on `<div class="modal-content">`.
 - Always use `btn-close-white` on the close button so it is visible on dark backgrounds.
 - Forms inside modals must be reset and submit buttons re-enabled in the `hidden.bs.modal` event handler.
@@ -359,6 +360,18 @@ function cycleToggle(btn) {
 - `data-values` / `data-labels` hold the full cyclable option set in order; `data-value` always holds the option currently displayed.
 - Clicking the button advances to the next option, wrapping back to the first after the last.
 - Apply this pattern to any binary or small multi-state filter/control (e.g. date range, "all" vs. "mine" event filter).
+
+## Icon-Only Compact Buttons
+
+Compactness is a goal, not just a nice-to-have, especially for the mobile-first target. Header-row action buttons that are repeated across pages (invite, add, create) and any
+button competing for space in a row of other controls should be icon-only, not icon-plus-text.
+
+- Use icon-only buttons (no visible label) for repeated header-row actions such as "create", "add" and "invite" – keep the `+` icon, drop the text.
+- Always add `title` and `aria-label` with the full German action description on icon-only buttons (see Accessibility rules).
+- Keep a visible text label only where the action is the single, primary call-to-action of a flow and the icon alone would be ambiguous (e.g. "Annehmen" / "Ablehnen" on an
+  invitation – these stay as labelled buttons because users must be able to read the consequence of each option directly, not infer it from an icon).
+- Row-level and table action buttons (`{#btn-icon-edit}`, `{#btn-icon-delete}`, etc.) are already icon-only by convention – keep following that pattern for any new row actions.
+- When in doubt: prefer an icon-only button with `title`/`aria-label` over an icon-plus-text button to save horizontal space, unless doing so would make the action ambiguous.
 
 ## Standard Qute Tags
 
