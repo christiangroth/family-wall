@@ -109,11 +109,18 @@ These rules apply to all pages and modals:
 
 ### Button Alignment
 
+These rules apply to **page-level form bottom rows** (a destructive button standing apart from the Cancel/Save group, see the Implementation Pattern below). For **modals**
+(confirmation modals included), see "Modal Pattern" → "Confirmation (destructive action) modal" instead – the rule there differs on purpose, see below.
+
 - **Destructive buttons** (Delete, Remove) → always **left-aligned** in the bottom row
 - **Positive and neutral buttons** (Save, Cancel) → always **right-aligned** in the bottom row
 - When neutral and positive buttons appear together in the right-aligned group: neutral (Cancel) on the **left**, positive (Save) on the **right**
-- This also applies to accept/decline-style action pairs (e.g. invitations): the positive response (Accept) is always **right-aligned**, the negative response (Decline) is always
-  **left-aligned** – same positioning as Cancel, even though declining is not a delete action
+- This also applies to accept/decline-style action pairs (e.g. invitations) shown inline on a page (not in a modal): the positive response (Accept) is always
+  **right-aligned**, the negative response (Decline) is always **left-aligned** – same positioning as Cancel, even though declining is not a delete action
+
+**Inside modals, the rule is simpler and takes priority over the above:** the action button (Save, Delete, Decline, Remove – whatever the modal's primary purpose is) is always
+**right-aligned**, and Cancel/Abort is always **left-aligned**. This applies uniformly to every modal, including destructive confirmation modals – do not move the destructive
+button to the left inside a modal.
 
 ### Implementation Pattern
 
@@ -274,7 +281,8 @@ All modals must follow this structure.
 
 ### Confirmation (destructive action) modal
 
-When a destructive action button exists alongside Cancel/OK:
+When a destructive action button exists alongside Cancel/OK. Note that, unlike the page-level bottom row, the destructive button is **right-aligned** here and Cancel is
+**left-aligned** – the same left-to-right order as the basic edit modal's Cancel/Save pair:
 
 ```html
 
@@ -288,9 +296,9 @@ When a destructive action button exists alongside Cancel/OK:
       <div class="modal-body">
         <p>Are you sure you want to delete <strong id="deleteFooName" data-testid="delete-foo-name"></strong>? This action cannot be undone.</p>
       </div>
-      <div class="modal-footer justify-content-between">
-        <button type="button" class="btn btn-app-danger" id="confirmDeleteBtn" data-testid="confirm-delete-button">Delete</button>
+      <div class="modal-footer">
         <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-app-danger" id="confirmDeleteBtn" data-testid="confirm-delete-button">Delete</button>
       </div>
     </div>
   </div>
@@ -305,9 +313,8 @@ When a destructive action button exists alongside Cancel/OK:
 - Always use `btn-close-white` on the close button so it is visible on dark backgrounds.
 - Forms inside modals must be reset and submit buttons re-enabled in the `hidden.bs.modal` event handler.
 - Pre-fill modal fields from the trigger button's `data-*` attributes in the `show.bs.modal` event handler.
-- When the modal footer contains both a destructive and a positive button, use `justify-content-between` on the footer so the destructive button sits on the left and the positive
-  button on the right (see Button Placement Rules).
-- When the modal footer has only positive/neutral buttons (no destructive action), right-align them using the default `modal-footer` layout.
+- Every modal footer – including confirmation modals that pair Cancel with a destructive action – uses the default `modal-footer` layout (no `justify-content-between`): Cancel/Abort
+  first in the markup (left), the action button (Save, Delete, Decline, Remove, …) second (right). See Button Placement Rules.
 - Use `autocomplete="off"` on text inputs inside modals (and on search/filter fields) to prevent the browser from suggesting values that belong to other users or contexts. Use
   `autocomplete="new-password"` for password inputs in create/change-password flows.
 
