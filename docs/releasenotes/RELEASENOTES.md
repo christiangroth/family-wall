@@ -1,3 +1,12 @@
+# 0.2.1 (2026.06.25)
+
+## Bugfixes / Chore
+* Reworked the Family Wall click-through prototype: merged the personal welcome page into the Family Wall overview, added confirmation modals for declining invitations, removing members and deleting calendars, replaced multi-button range/filter controls with compact toggle buttons, replaced the "Manage Calendars"/"Manage Members" text buttons with icons, and translated all prototype texts to German.
+
+
+
+---
+
 # 0.2.0 (2026.06.24)
 
 ## New Features
