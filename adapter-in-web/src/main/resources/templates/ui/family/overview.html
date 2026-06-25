@@ -6,21 +6,21 @@
             <h1 class="fs-4 fw-semibold mb-0">Family Wall</h1>
             <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" class="me-1" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
-                Create Family
+                Familie erstellen
             </button>
         </div>
 
         {#if invitations.isEmpty}{#else}
         <div class="mb-4">
-            <div class="app-section-header mb-2">Pending Invitations</div>
+            <div class="app-section-header mb-2">Ausstehende Einladungen</div>
             <div id="invitations-list">
                 {#for invitation in invitations}
-                <div class="card app-card mb-2" data-testid="invitation-row">
+                <div class="card app-card mb-2" data-testid="invitation-row" data-family-name="{invitation.familyName}">
                     <div class="card-body d-flex align-items-center gap-3 py-2">
-                        <span>You have been invited to join <strong>{invitation.familyName}</strong> by {invitation.invitedBy}.</span>
+                        <span>Du wurdest von {invitation.invitedBy} eingeladen, der Familie <strong>{invitation.familyName}</strong> beizutreten.</span>
                         <div class="ms-auto d-flex gap-2">
-                            <button type="button" class="btn btn-app-primary btn-sm" data-action="accept-invitation" data-testid="accept-invitation-button">Accept</button>
-                            <button type="button" class="btn btn-app-secondary btn-sm" data-action="decline-invitation" data-testid="decline-invitation-button">Decline</button>
+                            <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button">Ablehnen</button>
+                            <button type="button" class="btn btn-app-primary btn-sm" data-action="accept-invitation" data-testid="accept-invitation-button">Annehmen</button>
                         </div>
                     </div>
                 </div>
@@ -29,7 +29,7 @@
         </div>
         {/if}
 
-        <div class="app-section-header mb-2">Your Families</div>
+        <div class="app-section-header mb-2">Deine Familien</div>
         <div class="row g-3" data-testid="families-list">
             {#for family in families}
             <div class="col-12 col-md-6 col-lg-4">
@@ -55,22 +55,41 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="createFamilyModalLabel">Create Family</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title" id="createFamilyModalLabel">Familie erstellen</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
                 </div>
                 <form id="createFamilyForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="newFamilyName" class="form-label">Family Name</label>
+                            <label for="newFamilyName" class="form-label">Familienname</label>
                             <input type="text" class="form-control app-form-control" id="newFamilyName" required autocomplete="off" data-testid="create-family-name-input">
                         </div>
-                        <p class="app-section-label mb-0">Prototype only – creating a family here does not persist any data yet.</p>
+                        <p class="app-section-label mb-0">Nur Prototyp – das Erstellen einer Familie wird hier noch nicht gespeichert.</p>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button">Create</button>
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button">Erstellen</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Decline Invitation Confirmation Modal -->
+    <div class="modal fade" id="declineInvitationModal" tabindex="-1" aria-labelledby="declineInvitationModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="declineInvitationModalLabel">Einladung ablehnen</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Möchtest du die Einladung zur Familie <strong id="declineInvitationFamilyName" data-testid="decline-invitation-family-name"></strong> wirklich ablehnen?</p>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-app-danger" id="confirmDeclineInvitationBtn" data-testid="confirm-decline-invitation-button">Ablehnen</button>
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Abbrechen</button>
+                </div>
             </div>
         </div>
     </div>
@@ -82,11 +101,24 @@
                 e.preventDefault();
                 bootstrap.Modal.getInstance(document.getElementById('createFamilyModal')).hide();
             });
+
             document.addEventListener('click', function (e) {
-                var btn = e.target.closest('[data-action="accept-invitation"], [data-action="decline-invitation"]');
+                var btn = e.target.closest('[data-action="accept-invitation"]');
                 if (!btn) { return; }
                 var row = btn.closest('[data-testid="invitation-row"]');
                 if (row) { row.remove(); }
+            });
+
+            var declineInvitationModal = document.getElementById('declineInvitationModal');
+            var declineInvitationFamilyName = document.getElementById('declineInvitationFamilyName');
+            var rowToDecline = null;
+            declineInvitationModal.addEventListener('show.bs.modal', function (event) {
+                rowToDecline = event.relatedTarget.closest('[data-testid="invitation-row"]');
+                declineInvitationFamilyName.textContent = event.relatedTarget.getAttribute('data-family-name');
+            });
+            document.getElementById('confirmDeclineInvitationBtn').addEventListener('click', function () {
+                if (rowToDecline) { rowToDecline.remove(); }
+                bootstrap.Modal.getInstance(declineInvitationModal).hide();
             });
         }());
     </script>

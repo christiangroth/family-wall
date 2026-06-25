@@ -17,22 +17,20 @@
                 {/for}
             </div>
             <div class="ms-auto d-flex gap-2">
-                <a href="/ui/{family.id}/calendars" class="btn btn-app-secondary btn-sm" data-testid="manage-calendars-link">Manage Calendars</a>
-                <a href="/ui/{family.id}/users" class="btn btn-app-secondary btn-sm" data-testid="manage-users-link">Manage Members</a>
+                <a href="/ui/{family.id}/calendars" class="btn btn-app-secondary btn-sm" data-testid="manage-calendars-link" title="Kalender verwalten" aria-label="Kalender verwalten">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"/></svg>
+                </a>
+                <a href="/ui/{family.id}/users" class="btn btn-app-secondary btn-sm" data-testid="manage-users-link" title="Mitglieder verwalten" aria-label="Mitglieder verwalten">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1zm-7.978-1L7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002-.014.002zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4m3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6.936 9.28a5.88 5.88 0 0 0-1.23-.247A7.35 7.35 0 0 0 5 9c-4 0-5 3-5 4q0 1 1 1h4.216A2.238 2.238 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816M4.92 10A5.5 5.5 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275ZM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0M4.5 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4"/></svg>
+                </a>
             </div>
         </div>
 
         <div class="card app-card">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3 gap-2 flex-wrap">
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Date range" data-testid="calendar-range-toggle">
-                        <button type="button" class="btn btn-app-secondary active" data-range="3" data-testid="range-3-button">Today + 2 days</button>
-                        <button type="button" class="btn btn-app-secondary" data-range="7" data-testid="range-7-button">Today + 6 days</button>
-                    </div>
-                    <div class="btn-group btn-group-sm ms-auto" role="group" aria-label="Event filter" data-testid="calendar-member-toggle">
-                        <button type="button" class="btn btn-app-secondary active" data-filter="all" data-testid="filter-all-button">All Events</button>
-                        <button type="button" class="btn btn-app-secondary" data-filter="mine" data-testid="filter-mine-button">My Events</button>
-                    </div>
+                    <button type="button" class="btn btn-app-secondary btn-sm" data-values="3,7" data-labels="Heute + 2 Tage,Heute + 6 Tage" data-value="3" data-testid="range-toggle-button">Heute + 2 Tage</button>
+                    <button type="button" class="btn btn-app-secondary btn-sm ms-auto" data-values="all,mine" data-labels="Alle Termine,Meine Termine" data-value="all" data-testid="filter-toggle-button">Alle Termine</button>
                 </div>
                 <div id="events-list">
                     {#for event in events}
@@ -54,13 +52,21 @@
     <script>
         (function () {
             var dayOrder = { 'today': 0, 'tomorrow': 1, 'in6days': 6 };
-            var rangeGroup = document.querySelector('[data-testid="calendar-range-toggle"]');
-            var filterGroup = document.querySelector('[data-testid="calendar-member-toggle"]');
+            var rangeToggle = document.querySelector('[data-testid="range-toggle-button"]');
+            var filterToggle = document.querySelector('[data-testid="filter-toggle-button"]');
             var rows = document.querySelectorAll('[data-testid="event-row"]');
 
+            function cycleToggle(btn) {
+                var values = btn.getAttribute('data-values').split(',');
+                var labels = btn.getAttribute('data-labels').split(',');
+                var nextIndex = (values.indexOf(btn.getAttribute('data-value')) + 1) % values.length;
+                btn.setAttribute('data-value', values[nextIndex]);
+                btn.textContent = labels[nextIndex];
+            }
+
             function applyFilters() {
-                var range = parseInt(rangeGroup.querySelector('.active').getAttribute('data-range'), 10);
-                var filter = filterGroup.querySelector('.active').getAttribute('data-filter');
+                var range = parseInt(rangeToggle.getAttribute('data-value'), 10);
+                var filter = filterToggle.getAttribute('data-value');
                 rows.forEach(function (row) {
                     var dayIndex = dayOrder[row.getAttribute('data-day')] ?? 0;
                     var mine = row.getAttribute('data-mine') === 'true';
@@ -69,13 +75,10 @@
                 });
             }
 
-            [rangeGroup, filterGroup].forEach(function (group) {
-                group.querySelectorAll('button').forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        group.querySelectorAll('button').forEach(function (b) { b.classList.remove('active'); });
-                        btn.classList.add('active');
-                        applyFilters();
-                    });
+            [rangeToggle, filterToggle].forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    cycleToggle(btn);
+                    applyFilters();
                 });
             });
 

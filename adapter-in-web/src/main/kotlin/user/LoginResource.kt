@@ -85,11 +85,11 @@ class LoginResource {
           .httpOnly(true)
           .maxAge(CookieAuthMechanism.COOKIE_MAX_AGE_SECONDS)
           .build()
-        val primaryRole = when {
-          user.roles.contains(UserRole.ADMIN) -> "admin"
-          else -> "user"
+        val redirectUri = when {
+          user.roles.contains(UserRole.ADMIN) -> "/ui/admin/dashboard"
+          else -> "/ui/dashboard"
         }
-        Response.seeOther(URI.create("/ui/$primaryRole/dashboard"))
+        Response.seeOther(URI.create(redirectUri))
           .cookie(cookie)
           .build()
       },
@@ -115,7 +115,7 @@ class LoginResource {
     val roles = identity.roles
     return when {
       roles.contains(UserRole.ADMIN.name) -> "/ui/admin/dashboard"
-      else -> "/ui/user/dashboard"
+      else -> "/ui/dashboard"
     }
   }
 

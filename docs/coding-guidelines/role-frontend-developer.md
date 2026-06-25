@@ -112,6 +112,8 @@ These rules apply to all pages and modals:
 - **Destructive buttons** (Delete, Remove) → always **left-aligned** in the bottom row
 - **Positive and neutral buttons** (Save, Cancel) → always **right-aligned** in the bottom row
 - When neutral and positive buttons appear together in the right-aligned group: neutral (Cancel) on the **left**, positive (Save) on the **right**
+- This also applies to accept/decline-style action pairs (e.g. invitations): the positive response (Accept) is always **right-aligned**, the negative response (Decline) is always
+  **left-aligned** – same positioning as Cancel, even though declining is not a delete action
 
 ### Implementation Pattern
 
@@ -191,7 +193,7 @@ Each page with a depth greater than 1 must include a Bootstrap breadcrumb immedi
 
 | User role | Root                      | Level 1               | Level 2          | Level 3                |
 |-----------|---------------------------|-----------------------|------------------|------------------------|
-| User      | `/ui/user/dashboard`      | App detail, App Store | App Store detail | –                      |
+| User      | `/ui/dashboard`           | App detail, App Store | App Store detail | –                      |
 | Developer | `/ui/developer/dashboard` | App overview          | Version editor   | Entity / Report editor |
 | Admin     | `/ui/admin/dashboard`     | Users                 | –                | –                      |
 
@@ -297,6 +299,8 @@ When a destructive action button exists alongside Cancel/OK:
 
 ### Modal rules
 
+- **Never use the native browser `confirm()` or `alert()` dialog.** Every confirmation – including non-destructive ones such as declining an invitation – uses a Bootstrap
+  confirmation modal (see "Confirmation (destructive action) modal" above), so the dark theme and styling stay consistent.
 - Always use `app-modal-content` on `<div class="modal-content">`.
 - Always use `btn-close-white` on the close button so it is visible on dark backgrounds.
 - Forms inside modals must be reset and submit buttons re-enabled in the `hidden.bs.modal` event handler.
@@ -320,6 +324,34 @@ fooModalEl.addEventListener('hidden.bs.modal', function () {
   document.getElementById('editFooForm').querySelector('[type="submit"]').disabled = false;
 });
 ```
+
+## Compact Toggle Button Pattern
+
+When a control represents a small, closed set of mutually exclusive options (e.g. a date range, an event filter), do **not** render one button per option in a `btn-group`. Use a
+single compact button that displays the current option's label and cycles to the next option on click instead. This keeps controls compact, especially on narrow screens.
+
+```html
+<button type="button" class="btn btn-app-secondary btn-sm" data-values="3,7" data-labels="Heute + 2 Tage,Heute + 6 Tage" data-value="3" data-testid="range-toggle-button">
+  Heute + 2 Tage
+</button>
+```
+
+```js
+function cycleToggle(btn) {
+  var values = btn.getAttribute('data-values').split(',');
+  var labels = btn.getAttribute('data-labels').split(',');
+  var nextIndex = (values.indexOf(btn.getAttribute('data-value')) + 1) % values.length;
+  btn.setAttribute('data-value', values[nextIndex]);
+  btn.textContent = labels[nextIndex];
+}
+```
+
+### Rules
+
+- One button per toggle, not one button per option.
+- `data-values` / `data-labels` hold the full cyclable option set in order; `data-value` always holds the option currently displayed.
+- Clicking the button advances to the next option, wrapping back to the first after the last.
+- Apply this pattern to any binary or small multi-state filter/control (e.g. date range, "all" vs. "mine" event filter).
 
 ## Standard Qute Tags
 
@@ -398,7 +430,7 @@ btn.addEventListener('click', function () {
 // Live-update a fragment via SSE
 connectSse('/dashboard/events', function (event) {
   if (event.data === 'refresh-playback-data') {
-    fadeUpdate('playback-container', '/ui/user/dashboard/playback');
+    fadeUpdate('playback-container', '/ui/dashboard/playback');
   }
 });
 ```

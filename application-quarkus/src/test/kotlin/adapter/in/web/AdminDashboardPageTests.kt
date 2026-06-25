@@ -7,18 +7,17 @@ import org.hamcrest.CoreMatchers.containsString
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
-@TestSecurity(user = "test-user", roles = ["USER"])
-class UserDashboardPageTests {
+@TestSecurity(user = "test-admin", roles = ["ADMIN"])
+class AdminDashboardPageTests {
 
   @Test
-  fun `user dashboard shows greeting after login`() {
+  fun `admin dashboard shows user count tile`() {
     given()
       .`when`()
-      .get("/ui/user/dashboard")
+      .get("/ui/admin/dashboard")
       .then()
       .statusCode(200)
       .contentType(containsString("text/html"))
-      .body(containsString("""data-testid="welcome-message""""))
-      .body(containsString("Welcome, test-user!"))
+      .body(containsString("""data-testid="user-count-tile""""))
   }
 }
