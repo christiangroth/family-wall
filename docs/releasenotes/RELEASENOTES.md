@@ -1,3 +1,12 @@
+# 0.2.2 (2026.06.25)
+
+## Bugfixes / Chore
+* Im Family Wall Prototyp wird in den Bestätigungs-Dialogen für das Löschen von Kalendern, Mitgliedern und das Ablehnen von Einladungen die Aktion jetzt immer rechts und Abbrechen immer links angezeigt.
+
+
+
+---
+
 # 0.2.1 (2026.06.25)
 
 ## Bugfixes / Chore
