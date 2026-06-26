@@ -22,6 +22,7 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import java.net.URI
 
 @Path("/ui")
 @ApplicationScoped
@@ -59,7 +60,14 @@ class FamilyResource {
   @GET
   @Path("/dashboard")
   @Produces(MediaType.TEXT_HTML)
-  fun overview(): Any = renderOverview()
+  fun overview(): Response {
+    val username = securityIdentity.principal.name
+    val soleFamilyId = soleFamilyRedirectTarget(username)
+    if (soleFamilyId != null) {
+      return Response.seeOther(URI.create("/ui/$soleFamilyId/dashboard")).build()
+    }
+    return Response.ok(renderOverview()).build()
+  }
 
   @GET
   @Path("/dashboard/families")
@@ -207,6 +215,13 @@ class FamilyResource {
   }
 
   // -- helpers -------------------------------------------------------------
+
+  private fun soleFamilyRedirectTarget(username: String): String? {
+    val families = familyManagement.listFamilies(username)
+    if (families.size != 1) return null
+    if (familyManagement.listInvitations(username).isNotEmpty()) return null
+    return families.first().id.value
+  }
 
   private fun renderOverview(fragment: Boolean = false): Any {
     val username = securityIdentity.principal.name

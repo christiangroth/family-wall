@@ -8,12 +8,9 @@ It covers **Family Management** and **Appointments (Calendar)** as defined in th
 ## Family Management
 
 Family and member management (create/delete families, invite/manage members, accept/decline
-invitations, remove members, self-service emoji) is implemented. Remaining open item:
-
-- [ ] Post-login redirect logic:
-  - 0 families → `/ui/dashboard`
-  - 1 family → `/ui/{familyId}/dashboard`
-  - \>1 families → `/ui/dashboard` (user picks)
+invitations, remove members, self-service emoji) is implemented, including the post-login
+redirect logic (0 families or pending invitations → `/ui/dashboard`; exactly 1 family and no
+pending invitations → `/ui/{familyId}/dashboard`; otherwise → `/ui/dashboard` for the user to pick).
 
 ---
 
