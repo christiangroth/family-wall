@@ -1,3 +1,12 @@
+# 0.7.1 (2026.06.26)
+
+## Bugfixes / Chore
+* Die Grafana-Dashboards für Metriken und Logs zeigten viele Kacheln dauerhaft als "No Data" an, weil sie auf Metriken und Labels verwiesen, die die App nicht liefert. Tote Kacheln (App-Version, Outbox, Starter-Status) wurden entfernt, das Logging-Dashboard zeigt jetzt echte Log-Zahlen pro Level, und das Logs-Dashboard verwendet den korrekten Service-Namen.
+
+
+
+---
+
 # 0.7.0 (2026.06.26)
 
 ## New Features
