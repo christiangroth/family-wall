@@ -1,3 +1,16 @@
+# 0.6.0 (2026.06.26)
+
+## New Features
+* Kalender von Google Kalender und Apple/iCloud (öffentliche/geteilte Kalender) können jetzt direkt über ihre Abo-Links eingebunden werden.
+* Der Familien-Terminkalender aktualisiert sich jetzt live, ohne dass die Seite neu geladen werden muss.
+
+## Bugfixes / Chore
+* Kalenderaktualisierungen werden jetzt zuverlässig sofort übernommen: Hinzufügen oder Bearbeiten eines Kalenders (z. B. Filterregeln) löst immer eine direkte Aktualisierung der Termine aus, egal über welchen Weg die Änderung erfolgt.
+
+
+
+---
+
 # 0.5.0 (2026.06.26)
 
 ## New Features
