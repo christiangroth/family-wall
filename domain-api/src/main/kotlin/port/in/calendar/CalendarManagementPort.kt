@@ -2,6 +2,7 @@ package de.chrgroth.familywall.domain.port.`in`.calendar
 
 import arrow.core.Either
 import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.model.calendar.CalendarConnectionTestResult
 import de.chrgroth.familywall.domain.model.calendar.CalendarEvent
 import de.chrgroth.familywall.domain.model.calendar.CalendarFilterRule
 import de.chrgroth.familywall.domain.model.calendar.FamilyCalendar
@@ -23,4 +24,5 @@ interface CalendarManagementPort {
   fun getEvents(familyId: String, username: String, memberOnly: Boolean): Either<DomainError, List<CalendarEvent>>
   fun pollCalendar(calendarId: String): Either<DomainError, Unit>
   fun pollAllCalendars()
+  fun testConnection(familyId: String, username: String, icalUrl: String): Either<DomainError, CalendarConnectionTestResult>
 }

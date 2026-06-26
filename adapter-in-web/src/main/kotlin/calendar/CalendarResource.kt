@@ -123,6 +123,18 @@ class CalendarResource {
     )
   }
 
+  @POST
+  @Path("/test")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun testConnection(@PathParam("familyId") familyId: String, @FormParam("url") url: String?): Response {
+    val username = securityIdentity.principal.name
+    return calendarManagement.testConnection(familyId, username, url.orEmpty()).fold(
+      ifLeft = { error -> Response.ok(CalendarTestResult(false, errorMessage(error.code))).build() },
+      ifRight = { result -> Response.ok(result.toApiResult()).build() },
+    )
+  }
+
   // -- helpers -------------------------------------------------------------
 
   private fun buildInput(

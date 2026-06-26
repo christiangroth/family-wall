@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web.calendar
 
+import de.chrgroth.familywall.domain.model.calendar.CalendarConnectionTestResult
 import de.chrgroth.familywall.domain.model.calendar.CalendarEvent
 import de.chrgroth.familywall.domain.model.calendar.FamilyCalendar
 import de.chrgroth.familywall.domain.model.family.Family
@@ -22,6 +23,8 @@ data class CalendarView(
 
 data class EventView(val title: String, val dayOffset: Int, val time: String, val color: String, val emojis: List<String>, val mine: Boolean)
 
+data class CalendarTestResult(val ok: Boolean, val message: String)
+
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 fun FamilyCalendar.toView(userRepository: UserRepositoryPort): CalendarView {
@@ -37,6 +40,29 @@ fun FamilyCalendar.toView(userRepository: UserRepositoryPort): CalendarView {
     filterPattern = rule?.pattern.orEmpty(),
     filterMemberUsername = memberUsername,
   )
+}
+
+fun CalendarConnectionTestResult.toApiResult(): CalendarTestResult {
+  if (totalEventCount == 0) {
+    return CalendarTestResult(true, "Verbindung erfolgreich, aber der Kalender enthält keine Termine.")
+  }
+
+  val message = buildString {
+    append("Verbindung erfolgreich: $totalEventCount Termin(e) gefunden, davon $upcomingEventCount in den nächsten 7 Tagen.")
+    if (upcomingEventCount == 0) {
+      append(" Im Dashboard wird daher aktuell nichts angezeigt.")
+    }
+    if (recurringEventCount > 0) {
+      append(
+        " Hinweis: $recurringEventCount Termin(e) stammen aus wiederkehrenden Serien (RRULE) und wurden bereits " +
+          "inklusive anstehender Wiederholungen berücksichtigt.",
+      )
+    }
+    if (sampleTitles.isNotEmpty()) {
+      append(" Beispiele: ${sampleTitles.joinToString(", ")}.")
+    }
+  }
+  return CalendarTestResult(true, message)
 }
 
 fun CalendarEvent.dayOffset(zoneId: ZoneId = ZoneId.systemDefault()): Int =

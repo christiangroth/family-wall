@@ -1,26 +1,45 @@
 package de.chrgroth.familywall.adapter.out.ical
 
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
+import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 /**
- * Minimal iCal (RFC 5545) parser covering exactly what this app needs: VEVENT SUMMARY/DTSTART/DTEND.
+ * Minimal iCal (RFC 5545) parser covering exactly what this app needs: VEVENT SUMMARY/DTSTART/DTEND/RRULE/EXDATE.
  * Floating and TZID date-times are interpreted as UTC – good enough for a first version, see ADR backlog.
+ *
+ * Recurring events (RRULE) are expanded into concrete occurrences rather than kept as a single far-away DTSTART.
+ * To keep this cheap to recompute on every poll, only two kinds of occurrences are produced per series:
+ * the last occurrence before "now" (the baseline, so a series never disappears just because its window is empty)
+ * and every occurrence within the next [RECURRENCE_WINDOW_DAYS] days. Only FREQ=DAILY/WEEKLY/MONTHLY/YEARLY with a
+ * plain BYDAY weekday list (no ordinals) is supported; anything fancier (BYMONTHDAY, BYSETPOS, SECONDLY, ...) falls
+ * back to the original single, un-expanded occurrence.
  */
 object ICalParser {
+
+  private const val RECURRENCE_WINDOW_DAYS = 14L
+  private const val MAX_OCCURRENCES = 10_000
 
   private val dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
   private val dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
 
-  fun parse(icalContent: String): List<FetchedICalEvent> {
+  private enum class Freq { DAILY, WEEKLY, MONTHLY, YEARLY }
+
+  private data class RecurrenceRule(val freq: Freq, val interval: Long, val count: Int?, val until: Instant?, val byDay: Set<DayOfWeek>?)
+
+  fun parse(icalContent: String, now: Instant = Instant.now()): List<FetchedICalEvent> {
     val events = mutableListOf<FetchedICalEvent>()
     var title: String? = null
     var start: Instant? = null
     var end: Instant? = null
+    var rruleLine: String? = null
+    var excluded = mutableSetOf<Instant>()
     var inEvent = false
 
     unfoldLines(icalContent).forEach { line ->
@@ -30,6 +49,8 @@ object ICalParser {
           title = null
           start = null
           end = null
+          rruleLine = null
+          excluded = mutableSetOf()
         }
 
         line == "END:VEVENT" -> {
@@ -38,17 +59,139 @@ object ICalParser {
           val resolvedStart = start
           val resolvedEnd = end ?: resolvedStart
           if (resolvedTitle != null && resolvedStart != null && resolvedEnd != null) {
-            events += FetchedICalEvent(resolvedTitle, resolvedStart, resolvedEnd)
+            events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd, rruleLine, excluded, now)
           }
         }
 
         inEvent && line.startsWith("SUMMARY") -> title = valueOf(line)
         inEvent && line.startsWith("DTSTART") -> start = parseDateTime(line)
         inEvent && line.startsWith("DTEND") -> end = parseDateTime(line)
+        inEvent && line.startsWith("RRULE") -> rruleLine = line
+        inEvent && line.startsWith("EXDATE") -> excluded += line.substringAfter(':').split(",").mapNotNull(::parseDateTimeValue)
       }
     }
 
     return events
+  }
+
+  private fun eventOccurrences(
+    title: String,
+    start: Instant,
+    end: Instant,
+    rruleLine: String?,
+    excluded: Set<Instant>,
+    now: Instant,
+  ): List<FetchedICalEvent> {
+    if (rruleLine == null) {
+      return listOf(FetchedICalEvent(title, start, end, hasRecurrenceRule = false))
+    }
+
+    val rule = parseRecurrenceRule(rruleLine)
+    val duration = Duration.between(start, end)
+    val windowEnd = now.plus(RECURRENCE_WINDOW_DAYS, ChronoUnit.DAYS)
+    val occurrenceStarts = rule?.let { expandOccurrences(it, start, excluded, now, windowEnd) }.orEmpty()
+
+    val starts = occurrenceStarts.ifEmpty { listOf(start) }
+    return starts.map { occurrenceStart -> FetchedICalEvent(title, occurrenceStart, occurrenceStart.plus(duration), hasRecurrenceRule = true) }
+  }
+
+  private fun expandOccurrences(rule: RecurrenceRule, start: Instant, excluded: Set<Instant>, now: Instant, windowEnd: Instant): List<Instant> {
+    val zone = ZoneOffset.UTC
+    val startDateTime = LocalDateTime.ofInstant(start, zone)
+    var baseline: Instant? = null
+    val window = mutableListOf<Instant>()
+    var emitted = 0
+    var periodIndex = 0
+
+    while (emitted < MAX_OCCURRENCES) {
+      val candidates = candidatesForPeriod(rule, startDateTime, periodIndex).sorted()
+      if (candidates.isEmpty()) break
+
+      var stop = false
+      for (candidateDateTime in candidates) {
+        if (candidateDateTime.isBefore(startDateTime)) continue
+        val candidateInstant = candidateDateTime.toInstant(zone)
+        if (rule.until != null && candidateInstant.isAfter(rule.until)) {
+          stop = true
+          break
+        }
+        if (rule.count != null && emitted >= rule.count) {
+          stop = true
+          break
+        }
+        emitted++
+        if (candidateInstant !in excluded) {
+          when {
+            candidateInstant.isBefore(now) -> baseline = candidateInstant
+            !candidateInstant.isAfter(windowEnd) -> window += candidateInstant
+          }
+        }
+        if (candidateInstant.isAfter(windowEnd)) {
+          stop = true
+          break
+        }
+      }
+      if (stop) break
+      periodIndex++
+    }
+
+    return (listOfNotNull(baseline) + window).distinct().sorted()
+  }
+
+  private fun candidatesForPeriod(rule: RecurrenceRule, startDateTime: LocalDateTime, periodIndex: Int): List<LocalDateTime> {
+    val byDay = rule.byDay
+    if (rule.freq == Freq.WEEKLY && byDay != null) {
+      val weekMonday = startDateTime.toLocalDate().minusDays((startDateTime.dayOfWeek.value - 1).toLong()).plusWeeks(periodIndex.toLong() * rule.interval)
+      return byDay.sortedBy { it.value }.map { day -> weekMonday.plusDays((day.value - 1).toLong()).atTime(startDateTime.toLocalTime()) }
+    }
+    val n = periodIndex.toLong() * rule.interval
+    return listOf(
+      when (rule.freq) {
+        Freq.DAILY -> startDateTime.plusDays(n)
+        Freq.WEEKLY -> startDateTime.plusWeeks(n)
+        Freq.MONTHLY -> startDateTime.plusMonths(n)
+        Freq.YEARLY -> startDateTime.plusYears(n)
+      },
+    )
+  }
+
+  private fun parseRecurrenceRule(line: String): RecurrenceRule? {
+    val params = line.substringAfter(':').split(";").mapNotNull { part ->
+      val separatorIndex = part.indexOf('=')
+      if (separatorIndex < 0) null else part.substring(0, separatorIndex) to part.substring(separatorIndex + 1)
+    }.toMap()
+
+    val freq = when (params["FREQ"]) {
+      "DAILY" -> Freq.DAILY
+      "WEEKLY" -> Freq.WEEKLY
+      "MONTHLY" -> Freq.MONTHLY
+      "YEARLY" -> Freq.YEARLY
+      else -> return null
+    }
+    val interval = params["INTERVAL"]?.toLongOrNull()?.takeIf { it > 0 } ?: 1L
+    val count = params["COUNT"]?.toIntOrNull()
+    val until = params["UNTIL"]?.let(::parseDateTimeValue)
+    val byDayCodes = params["BYDAY"]?.split(",")
+    if (byDayCodes != null && (freq != Freq.WEEKLY || byDayCodes.any { it.length != 2 })) {
+      return null
+    }
+    val byDay = byDayCodes?.mapNotNull(::dayOfWeekOf)?.toSet()
+    if (byDayCodes != null && (byDay == null || byDay.size != byDayCodes.size)) {
+      return null
+    }
+
+    return RecurrenceRule(freq, interval, count, until, byDay)
+  }
+
+  private fun dayOfWeekOf(code: String): DayOfWeek? = when (code) {
+    "MO" -> DayOfWeek.MONDAY
+    "TU" -> DayOfWeek.TUESDAY
+    "WE" -> DayOfWeek.WEDNESDAY
+    "TH" -> DayOfWeek.THURSDAY
+    "FR" -> DayOfWeek.FRIDAY
+    "SA" -> DayOfWeek.SATURDAY
+    "SU" -> DayOfWeek.SUNDAY
+    else -> null
   }
 
   private fun unfoldLines(icalContent: String): List<String> {
@@ -68,8 +211,10 @@ object ICalParser {
 
   private fun String.unescape(): String = replace("\\,", ",").replace("\\;", ";").replace("\\n", "\n").replace("\\\\", "\\")
 
-  private fun parseDateTime(line: String): Instant? {
-    val value = line.substringAfter(':')
+  private fun parseDateTime(line: String): Instant? = parseDateTimeValue(line.substringAfter(':'))
+
+  private fun parseDateTimeValue(rawValue: String): Instant? {
+    val value = rawValue.substringAfterLast(':')
     return try {
       when {
         value.endsWith("Z") -> LocalDateTime.parse(value.dropLast(1), dateTimeFormatter).toInstant(ZoneOffset.UTC)

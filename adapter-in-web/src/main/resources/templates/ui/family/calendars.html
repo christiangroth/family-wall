@@ -91,8 +91,13 @@
                                 {/for}
                             </select>
                         </div>
+                        <div id="calendarTestResult" class="alert d-none mb-0" role="status" data-testid="calendar-test-result"></div>
                     </div>
                     <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary me-auto" id="testCalendarConnectionBtn" title="Verbindung testen" aria-label="Verbindung testen" data-testid="test-calendar-connection-button">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M6.5 7.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm5 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM8 13c2.5 0 3.5-1.5 3.5-1.5s-1 .5-3.5.5-3.5-.5-3.5-.5S5.5 13 8 13z"/></svg>
+                            Verbindung testen
+                        </button>
                         <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
                         </button>
@@ -189,11 +194,24 @@
             var addCalendarModal = document.getElementById('addCalendarModal');
             var addCalendarModalLabel = document.getElementById('addCalendarModalLabel');
             var addCalendarForm = document.getElementById('addCalendarForm');
+            var calendarTestResult = document.getElementById('calendarTestResult');
+            var testCalendarConnectionBtn = document.getElementById('testCalendarConnectionBtn');
             var calendarIdToEdit = null;
+
+            function hideTestResult() {
+                calendarTestResult.className = 'alert d-none mb-0';
+                calendarTestResult.textContent = '';
+            }
+
+            function showTestResult(ok, message) {
+                calendarTestResult.className = 'alert mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+                calendarTestResult.textContent = message;
+            }
 
             addCalendarModal.addEventListener('show.bs.modal', function (event) {
                 var trigger = event.relatedTarget;
                 calendarIdToEdit = trigger.getAttribute('data-calendar-id');
+                hideTestResult();
                 if (calendarIdToEdit) {
                     addCalendarModalLabel.textContent = 'Kalender bearbeiten';
                     document.getElementById('calendarName').value = trigger.getAttribute('data-calendar-name') || '';
@@ -205,6 +223,19 @@
                     addCalendarModalLabel.textContent = 'Kalender';
                     addCalendarForm.reset();
                 }
+            });
+
+            testCalendarConnectionBtn.addEventListener('click', async function () {
+                var url = document.getElementById('calendarUrl').value.trim();
+                if (!url) {
+                    showTestResult(false, 'Bitte zuerst eine iCal-URL eingeben.');
+                    return;
+                }
+                testCalendarConnectionBtn.disabled = true;
+                showTestResult(true, 'Verbindung wird getestet …');
+                var result = await fetchForm('POST', '/ui/' + encodeURIComponent(familyId) + '/calendars/test', { url: url });
+                testCalendarConnectionBtn.disabled = false;
+                showTestResult(result.ok, result.message);
             });
 
             addCalendarForm.addEventListener('submit', async function (e) {

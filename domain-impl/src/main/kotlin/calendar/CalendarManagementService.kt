@@ -8,6 +8,7 @@ import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
+import de.chrgroth.familywall.domain.model.calendar.CalendarConnectionTestResult
 import de.chrgroth.familywall.domain.model.calendar.CalendarEvent
 import de.chrgroth.familywall.domain.model.calendar.CalendarEventId
 import de.chrgroth.familywall.domain.model.calendar.CalendarId
@@ -143,6 +144,31 @@ class CalendarManagementService(
     calendars.forEach { calendar -> pollCalendarBestEffort(calendar.id) }
   }
 
+  override fun testConnection(familyId: String, username: String, icalUrl: String): Either<DomainError, CalendarConnectionTestResult> {
+    requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val normalizedUrl = normalizeIcalUrl(icalUrl.trim())
+    if (normalizedUrl.isBlank()) {
+      return CalendarError.BLANK_INPUT.left()
+    }
+    if (!normalizedUrl.startsWith("http://") && !normalizedUrl.startsWith("https://")) {
+      return CalendarError.INVALID_URL.left()
+    }
+
+    val fetched = icalFetch.fetch(normalizedUrl, null, null).getOrElse { error ->
+      logger.warn { "Testing calendar connection failed for $normalizedUrl: ${error.code}" }
+      return error.left()
+    }
+
+    val now = Instant.now()
+    val upcomingWindowEnd = now.plus(UPCOMING_WINDOW_DAYS, ChronoUnit.DAYS)
+    return CalendarConnectionTestResult(
+      totalEventCount = fetched.size,
+      upcomingEventCount = fetched.count { it.end.isAfter(now) && it.start.isBefore(upcomingWindowEnd) },
+      recurringEventCount = fetched.count { it.hasRecurrenceRule },
+      sampleTitles = fetched.sortedBy { it.start }.take(SAMPLE_TITLE_LIMIT).map { it.title },
+    ).right()
+  }
+
   private fun pollCalendarBestEffort(calendarId: CalendarId) {
     pollCalendar(calendarId.value).onLeft { error ->
       logger.warn { "Best-effort calendar poll failed for ${calendarId.value}: ${error.code}" }
@@ -194,6 +220,8 @@ class CalendarManagementService(
 
   companion object : KLogging() {
     private const val EVENT_RETENTION_DAYS = 14L
+    private const val UPCOMING_WINDOW_DAYS = 7L
+    private const val SAMPLE_TITLE_LIMIT = 5
     private const val WEBCAL_SCHEME = "webcal://"
   }
 }

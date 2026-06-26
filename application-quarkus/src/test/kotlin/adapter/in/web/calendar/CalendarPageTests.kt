@@ -374,6 +374,62 @@ class CalendarPageTests {
     subscription.cancel()
   }
 
+  @Test
+  fun `test connection reports event counts without persisting a calendar`() {
+    setUp()
+    val icalUrl = startIcalServer(
+      "BEGIN:VEVENT\nSUMMARY:Schule Lisa\nDTSTART:" + utcNowPlusHours(2) + "\nDTEND:" + utcNowPlusHours(3) + "\nEND:VEVENT",
+    )
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("url", icalUrl)
+      .`when`()
+      .post("/ui/${family.id.value}/calendars/test")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+      .body(containsString("1 Termin"))
+      .body(containsString("Schule Lisa"))
+
+    assertThat(calendarRepository.findByFamilyId(family.id)).isEmpty()
+    assertThat(eventRepository.findByFamilyId(family.id)).isEmpty()
+  }
+
+  @Test
+  fun `test connection reports a clear error when the feed cannot be reached`() {
+    setUp()
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("url", "http://localhost:1/calendar.ics")
+      .`when`()
+      .post("/ui/${family.id.value}/calendars/test")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
+      .body(containsString("Der Kalender konnte nicht abgerufen werden."))
+  }
+
+  @Test
+  fun `test connection warns when a calendar only contains events outside the upcoming window`() {
+    setUp()
+    val icalUrl = startIcalServer(
+      "BEGIN:VEVENT\nSUMMARY:Wöchentliches Treffen\nDTSTART:20200101T080000Z\nDTEND:20200101T090000Z\nRRULE:FREQ=WEEKLY;UNTIL=20200301T080000Z\nEND:VEVENT",
+    )
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("url", icalUrl)
+      .`when`()
+      .post("/ui/${family.id.value}/calendars/test")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+      .body(containsString("wird daher aktuell nichts angezeigt"))
+      .body(containsString("wiederkehrend"))
+  }
+
   private fun utcNowPlusHours(hours: Long): String {
     val instant = Instant.now().plusSeconds(hours * 3600)
     return java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")

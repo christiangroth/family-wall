@@ -336,6 +336,75 @@ class CalendarManagementServiceTests {
   }
 
   @Test
+  fun `testConnection fails when caller is not an active member`() {
+    val f = family()
+    mockUsers(stranger)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.testConnection(f.id.value, "stranger", "https://schule.example/lisa.ics")
+
+    assertThat(result.leftOrNull()).isEqualTo(CalendarError.NOT_MEMBER)
+  }
+
+  @Test
+  fun `testConnection fails with invalid url`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.testConnection(f.id.value, "owner", "not-a-url")
+
+    assertThat(result.leftOrNull()).isEqualTo(CalendarError.INVALID_URL)
+  }
+
+  @Test
+  fun `testConnection propagates fetch failure without persisting anything`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { icalFetch.fetch("https://schule.example/lisa.ics", null, null) } returns CalendarError.FETCH_FAILED.left()
+
+    val result = service.testConnection(f.id.value, "owner", "https://schule.example/lisa.ics")
+
+    assertThat(result.leftOrNull()).isEqualTo(CalendarError.FETCH_FAILED)
+    verify(exactly = 0) { eventRepository.replaceEventsForCalendar(any(), any()) }
+    verify(exactly = 0) { calendarRepository.save(any()) }
+  }
+
+  @Test
+  fun `testConnection normalizes webcal urls before fetching`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { icalFetch.fetch("https://schule.example/lisa.ics", null, null) } returns emptyList<FetchedICalEvent>().right()
+
+    val result = service.testConnection(f.id.value, "owner", "webcal://schule.example/lisa.ics")
+
+    assertThat(result.isRight()).isTrue()
+    verify { icalFetch.fetch("https://schule.example/lisa.ics", null, null) }
+  }
+
+  @Test
+  fun `testConnection reports total, upcoming and recurring event counts`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    val now = Instant.now()
+    val upcoming = FetchedICalEvent("Bald", now.plusSeconds(3600), now.plusSeconds(7200))
+    val farFuture = FetchedICalEvent("Weit weg", now.plus(30, java.time.temporal.ChronoUnit.DAYS), now.plus(30, java.time.temporal.ChronoUnit.DAYS).plusSeconds(3600))
+    val recurringInPast = FetchedICalEvent("Wiederholt sich", now.minus(60, java.time.temporal.ChronoUnit.DAYS), now.minus(60, java.time.temporal.ChronoUnit.DAYS).plusSeconds(3600), hasRecurrenceRule = true)
+    every { icalFetch.fetch("https://schule.example/lisa.ics", null, null) } returns listOf(upcoming, farFuture, recurringInPast).right()
+
+    val result = service.testConnection(f.id.value, "owner", "https://schule.example/lisa.ics")
+
+    val testResult = result.getOrNull()!!
+    assertThat(testResult.totalEventCount).isEqualTo(3)
+    assertThat(testResult.upcomingEventCount).isEqualTo(1)
+    assertThat(testResult.recurringEventCount).isEqualTo(1)
+    assertThat(testResult.sampleTitles).containsExactly("Wiederholt sich", "Bald", "Weit weg")
+  }
+
+  @Test
   fun `listCalendars fails when family does not exist`() {
     mockUsers(owner)
     every { familyRepository.findById(any()) } returns null
