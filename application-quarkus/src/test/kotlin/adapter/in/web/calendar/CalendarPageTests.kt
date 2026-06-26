@@ -1,6 +1,8 @@
 package de.chrgroth.familywall.adapter.`in`.web.calendar
 
 import com.sun.net.httpserver.HttpServer
+import de.chrgroth.familywall.domain.model.calendar.CalendarEvent
+import de.chrgroth.familywall.domain.model.calendar.CalendarEventId
 import de.chrgroth.familywall.domain.model.calendar.CalendarFilterRule
 import de.chrgroth.familywall.domain.model.calendar.CalendarId
 import de.chrgroth.familywall.domain.model.calendar.FamilyCalendar
@@ -12,6 +14,7 @@ import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.calendar.CalendarEventRepositoryPort
 import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
@@ -48,6 +51,9 @@ class CalendarPageTests {
 
   @Inject
   lateinit var calendarRepository: FamilyCalendarRepositoryPort
+
+  @Inject
+  lateinit var eventRepository: CalendarEventRepositoryPort
 
   private lateinit var owner: User
   private lateinit var family: Family
@@ -180,13 +186,16 @@ class CalendarPageTests {
   }
 
   @Test
-  fun `update calendar changes name and filter rule`() {
+  fun `update calendar changes name and filter rule and re-polls events accordingly`() {
     setUp()
+    val icalUrl = startIcalServer(
+      "BEGIN:VEVENT\nSUMMARY:Schule Lisa\nDTSTART:" + utcNowPlusHours(2) + "\nDTEND:" + utcNowPlusHours(3) + "\nEND:VEVENT",
+    )
     val calendar = FamilyCalendar(
       id = CalendarId(UUID.randomUUID().toString()),
       familyId = family.id,
       name = "Schule",
-      icalUrl = "https://example.com/calendar.ics",
+      icalUrl = icalUrl,
       color = "#1db954",
     )
     calendarRepository.save(calendar)
@@ -208,6 +217,10 @@ class CalendarPageTests {
     assertThat(updated.name).isEqualTo("Schule Lisa")
     assertThat(updated.color).isEqualTo("#ff0000")
     assertThat(updated.filterRules).containsExactly(CalendarFilterRule("Schule.*", owner.id))
+
+    val events = eventRepository.findByFamilyId(family.id)
+    assertThat(events).hasSize(1)
+    assertThat(events.first().assignedMemberIds).containsExactly(owner.id)
   }
 
   @Test
@@ -245,7 +258,7 @@ class CalendarPageTests {
   }
 
   @Test
-  fun `delete calendar removes it from the family`() {
+  fun `delete calendar removes it from the family and removes its events`() {
     setUp()
     val calendar = FamilyCalendar(
       id = CalendarId(UUID.randomUUID().toString()),
@@ -255,6 +268,20 @@ class CalendarPageTests {
       color = "#1db954",
     )
     calendarRepository.save(calendar)
+    eventRepository.replaceEventsForCalendar(
+      calendar.id,
+      listOf(
+        CalendarEvent(
+          id = CalendarEventId(UUID.randomUUID().toString()),
+          calendarId = calendar.id,
+          familyId = family.id,
+          title = "Schule Lisa",
+          start = Instant.now(),
+          end = Instant.now().plusSeconds(3600),
+          assignedMemberIds = emptyList(),
+        ),
+      ),
+    )
 
     given()
       .`when`()
@@ -264,6 +291,7 @@ class CalendarPageTests {
       .body(containsString(""""ok":true"""))
 
     assertThat(calendarRepository.findById(calendar.id)).isNull()
+    assertThat(eventRepository.findByFamilyId(family.id)).isEmpty()
   }
 
   @Test

@@ -60,6 +60,7 @@ class CalendarManagementService(
     )
     calendarRepository.save(calendar)
     logger.info { "Calendar created: ${calendar.name} for family $familyId by $username" }
+    pollCalendarBestEffort(calendar.id)
     return calendar.right()
   }
 
@@ -81,6 +82,7 @@ class CalendarManagementService(
     )
     calendarRepository.save(updated)
     logger.info { "Calendar updated: ${updated.name} for family $familyId by $username" }
+    pollCalendarBestEffort(updated.id)
     return updated.right()
   }
 
@@ -132,10 +134,12 @@ class CalendarManagementService(
 
   override fun pollAllCalendars() {
     val calendars = calendarRepository.findAll()
-    calendars.forEach { calendar ->
-      pollCalendar(calendar.id.value).onLeft { error ->
-        logger.warn { "Best-effort calendar poll failed for ${calendar.id.value}: ${error.code}" }
-      }
+    calendars.forEach { calendar -> pollCalendarBestEffort(calendar.id) }
+  }
+
+  private fun pollCalendarBestEffort(calendarId: CalendarId) {
+    pollCalendar(calendarId.value).onLeft { error ->
+      logger.warn { "Best-effort calendar poll failed for ${calendarId.value}: ${error.code}" }
     }
   }
 

@@ -120,7 +120,10 @@ class CalendarManagementServiceTests {
     val f = family()
     mockUsers(owner)
     every { familyRepository.findById(f.id) } returns f
-    justRun { calendarRepository.save(any()) }
+    var saved: FamilyCalendar? = null
+    every { calendarRepository.save(any()) } answers { saved = firstArg() }
+    every { calendarRepository.findById(any()) } answers { saved }
+    every { icalFetch.fetch(any(), null, null) } returns CalendarError.FETCH_FAILED.left()
 
     val result = service.addCalendar(f.id.value, "owner", input())
 
@@ -128,6 +131,40 @@ class CalendarManagementServiceTests {
     val created = result.getOrNull()!!
     assertThat(created.familyId).isEqualTo(f.id)
     verify { calendarRepository.save(created) }
+  }
+
+  @Test
+  fun `addCalendar triggers an immediate poll so events are up to date`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    var saved: FamilyCalendar? = null
+    every { calendarRepository.save(any()) } answers { saved = firstArg() }
+    every { calendarRepository.findById(any()) } answers { saved }
+    every { icalFetch.fetch(any(), null, null) } returns emptyList<FetchedICalEvent>().right()
+    justRun { eventRepository.replaceEventsForCalendar(any(), any()) }
+    justRun { eventRepository.deleteEventsEndingBefore(any()) }
+
+    val result = service.addCalendar(f.id.value, "owner", input())
+
+    val created = result.getOrNull()!!
+    verify { icalFetch.fetch(created.icalUrl, null, null) }
+    verify { eventRepository.replaceEventsForCalendar(created.id, any()) }
+  }
+
+  @Test
+  fun `addCalendar still succeeds when the immediate poll fails`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    var saved: FamilyCalendar? = null
+    every { calendarRepository.save(any()) } answers { saved = firstArg() }
+    every { calendarRepository.findById(any()) } answers { saved }
+    every { icalFetch.fetch(any(), null, null) } returns CalendarError.FETCH_FAILED.left()
+
+    val result = service.addCalendar(f.id.value, "owner", input())
+
+    assertThat(result.isRight()).isTrue()
   }
 
   @Test
@@ -158,6 +195,48 @@ class CalendarManagementServiceTests {
     assertThat(result.isRight()).isTrue()
     verify { calendarRepository.delete(c.id) }
     verify { eventRepository.deleteByCalendarId(c.id) }
+  }
+
+  @Test
+  fun `updateCalendar triggers an immediate poll so events reflect the new filter rules`() {
+    val f = family()
+    val rule = CalendarFilterRule(pattern = "Schule.*", memberId = owner.id)
+    val c = calendar(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    var current = c
+    every { calendarRepository.findById(c.id) } answers { current }
+    every { calendarRepository.save(any()) } answers { current = firstArg() }
+    val start = Instant.now()
+    val end = start.plusSeconds(3600)
+    every { icalFetch.fetch(c.icalUrl, null, null) } returns listOf(FetchedICalEvent("Schule Lisa", start, end)).right()
+    justRun { eventRepository.replaceEventsForCalendar(c.id, any()) }
+    justRun { eventRepository.deleteEventsEndingBefore(any()) }
+
+    val result = service.updateCalendar(f.id.value, "owner", c.id.value, input(filterRules = listOf(rule)))
+
+    assertThat(result.isRight()).isTrue()
+    verify {
+      eventRepository.replaceEventsForCalendar(
+        c.id,
+        match { events -> events.single().assignedMemberIds == listOf(owner.id) },
+      )
+    }
+  }
+
+  @Test
+  fun `updateCalendar still succeeds when the immediate poll fails`() {
+    val f = family()
+    val c = calendar(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { calendarRepository.findById(c.id) } returns c
+    justRun { calendarRepository.save(any()) }
+    every { icalFetch.fetch(c.icalUrl, null, null) } returns CalendarError.FETCH_FAILED.left()
+
+    val result = service.updateCalendar(f.id.value, "owner", c.id.value, input())
+
+    assertThat(result.isRight()).isTrue()
   }
 
   @Test

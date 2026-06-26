@@ -85,10 +85,7 @@ class CalendarResource {
     }
     return calendarManagement.addCalendar(familyId, username, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { calendar ->
-        calendarManagement.pollCalendar(calendar.id.value)
-        Response.ok(ApiResult(true, "Kalender hinzugefügt.")).build()
-      },
+      ifRight = { Response.ok(ApiResult(true, "Kalender hinzugefügt.")).build() },
     )
   }
 
@@ -111,10 +108,7 @@ class CalendarResource {
     }
     return calendarManagement.updateCalendar(familyId, username, calendarId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { calendar ->
-        calendarManagement.pollCalendar(calendar.id.value)
-        Response.ok(ApiResult(true, "Kalender aktualisiert.")).build()
-      },
+      ifRight = { Response.ok(ApiResult(true, "Kalender aktualisiert.")).build() },
     )
   }
 

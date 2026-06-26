@@ -1,0 +1,1 @@
+* Kalenderaktualisierungen werden jetzt zuverlässig sofort übernommen: Hinzufügen oder Bearbeiten eines Kalenders (z. B. Filterregeln) löst immer eine direkte Aktualisierung der Termine aus, egal über welchen Weg die Änderung erfolgt.
