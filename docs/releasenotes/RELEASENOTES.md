@@ -1,3 +1,12 @@
+# 0.4.1 (2026.06.26)
+
+## Bugfixes / Chore
+* Dashboard now shows a call-to-action to create your first family when you have no families and no pending invitations.
+
+
+
+---
+
 # 0.4.0 (2026.06.26)
 
 ## New Features
