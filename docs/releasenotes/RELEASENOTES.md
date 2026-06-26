@@ -1,3 +1,12 @@
+# 0.4.2 (2026.06.26)
+
+## Bugfixes / Chore
+* After login, users who belong to exactly one family and have no pending invitations are now taken directly to that family's dashboard instead of the family overview page.
+
+
+
+---
+
 # 0.4.1 (2026.06.26)
 
 ## Bugfixes / Chore
