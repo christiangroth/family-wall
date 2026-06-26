@@ -1,3 +1,15 @@
+# 0.5.0 (2026.06.26)
+
+## New Features
+* Familien können nun externe iCal-Kalender verknüpfen, die regelmäßig automatisch abgerufen werden.
+* Termine aus verknüpften Kalendern erscheinen direkt im Dashboard der nächsten 7 Tage.
+* Kalendertermine können per Filterregel automatisch einem Familienmitglied zugeordnet werden.
+* Fehler beim Anlegen, Bearbeiten oder Löschen von Kalendern werden direkt verständlich angezeigt.
+
+
+
+---
+
 # 0.4.2 (2026.06.26)
 
 ## Bugfixes / Chore
