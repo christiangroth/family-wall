@@ -113,7 +113,8 @@ Base package: `de.chrgroth.familywall`
 | `adapter-in-scheduler`  | inbound   | Quarkus scheduler implementation / cronjobs                                           |
 | `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, SSE adapters, cookie auth mechanism               |
 | `adapter-out-config`    | outbound  | Reads Quarkus/MicroProfile config and environment variables for health/config display |
-| `adapter-out-mongodb`   | outbound  | MongoDB persistence: user repository, MongoDB viewer, stats adapter                   |
+| `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth and redirect handling  |
+| `adapter-out-mongodb`   | outbound  | MongoDB persistence: user repository, family calendars/events, MongoDB viewer, stats   |
 | `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display                           |
 | `adapter-out-slack`     | outbound  | Slack notification adapter                                                            |
 | `application-quarkus`   | –         | Wiring only: CDI, configuration, integration tests                                    |
@@ -128,7 +129,17 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 
 ## Level 2
 
-...
+**Calendar module** (`CalendarManagementPort` / `CalendarManagementService`):
+
+- Outbound ports: `FamilyCalendarRepositoryPort` and `CalendarEventRepositoryPort` (MongoDB, `adapter-out-mongodb`), `ICalFetchPort` (`adapter-out-ical`), `CalendarRefreshPort`
+  (SSE push, `adapter-in-web`).
+- `FamilyCalendar` (the iCal feed subscription: URL, optional Basic Auth credentials, color, filter rules) is the only mutable entity; `CalendarEvent` is read-only and only ever
+  written by polling – there is no create/edit/delete for individual events.
+- Adding, editing, or deleting a calendar triggers an immediate best-effort poll of that calendar so its events are up to date without waiting for the next scheduled run; poll
+  failures are logged but never block the mutation itself.
+- `webcal://` feed URLs (used by Google Calendar and Apple/iCloud secret links) are normalized to `https://` before fetching; the HTTP client follows redirects, since both
+  providers may redirect the ICS request.
+- Any change to a family's events (poll, calendar add/edit/delete) calls `CalendarRefreshPort.notifyEventsChanged`, which pushes a live update to that family's dashboard via SSE.
 
 # Runtime View
 
@@ -205,12 +216,16 @@ All domain failures are represented as typed `DomainError` values wrapped in Arr
 
 ## Server-Sent Events (SSE) and Live Updates
 
-Backend services notify SSE streams via CDI events. The SSE endpoint delivers the initial state on connect, then pushes named update events to connected clients via per-user
-reactive streams.
+SSE adapters (e.g. `HealthSseAdapter`, `CalendarSseAdapter`) hold per-key (per-user or per-family) lists of `MultiEmitter`s and implement an outbound notification port. When the
+domain calls the port, the adapter emits a named string event to every connected emitter for that key. The matching resource exposes a `GET` endpoint producing
+`MediaType.SERVER_SENT_EVENTS` that returns the adapter's `Multi<String>` stream for the caller's key. The frontend connects via `connectSse(url, onMessage)` and reacts to named
+events by re-fetching and swapping the affected fragment (`fadeUpdate`).
 
 ## Scheduler Jobs
 
-...
+| Job                                | Schedule           | Module                 | Responsibility                                                                |
+|-------------------------------------|--------------------|------------------------|--------------------------------------------------------------------------------|
+| `CalendarPollScheduler.pollAllCalendars` | every 15 minutes (`0 */15 * * * ?`) | `adapter-in-scheduler` | Polls every family calendar's iCal feed, re-derives events and member assignments via filter rules, and prunes events older than 14 days. Failures for one calendar do not stop polling of the others. |
 
 ## Starters
 

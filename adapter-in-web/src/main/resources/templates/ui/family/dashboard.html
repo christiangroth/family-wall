@@ -33,6 +33,7 @@
                     <button type="button" class="btn btn-app-secondary btn-sm ms-auto" data-values="all,mine" data-labels="Alle Termine,Meine Termine" data-value="all" data-testid="filter-toggle-button">Alle Termine</button>
                 </div>
                 <div id="events-list">
+                    {#fragment id="events_list"}
                     {#if events.isEmpty}
                     <p class="app-section-label mb-0" data-testid="no-events-empty-state">Keine Termine in den nächsten 7 Tagen.</p>
                     {/if}
@@ -46,6 +47,7 @@
                         </span>
                     </div>
                     {/for}
+                    {/fragment}
                 </div>
             </div>
         </div>
@@ -56,7 +58,6 @@
         (function () {
             var rangeToggle = document.querySelector('[data-testid="range-toggle-button"]');
             var filterToggle = document.querySelector('[data-testid="filter-toggle-button"]');
-            var rows = document.querySelectorAll('[data-testid="event-row"]');
 
             function cycleToggle(btn) {
                 var values = btn.getAttribute('data-values').split(',');
@@ -69,7 +70,7 @@
             function applyFilters() {
                 var range = parseInt(rangeToggle.getAttribute('data-value'), 10);
                 var filter = filterToggle.getAttribute('data-value');
-                rows.forEach(function (row) {
+                document.querySelectorAll('[data-testid="event-row"]').forEach(function (row) {
                     var dayIndex = parseInt(row.getAttribute('data-day'), 10);
                     var mine = row.getAttribute('data-mine') === 'true';
                     var visible = dayIndex < range && (filter === 'all' || mine);
@@ -85,6 +86,13 @@
             });
 
             applyFilters();
+
+            // re-applies the day/own-events toggles after a live SSE refresh replaces the events list markup
+            connectSse('/ui/{family.id}/dashboard/events-stream', function (event) {
+                if (event.data === 'events-changed') {
+                    fadeUpdate('events-list', '/ui/{family.id}/dashboard/events', applyFilters);
+                }
+            });
         }());
     </script>
     {/scripts}

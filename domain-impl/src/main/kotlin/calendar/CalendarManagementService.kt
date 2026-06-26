@@ -20,6 +20,7 @@ import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarInput
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarManagementPort
 import de.chrgroth.familywall.domain.port.out.calendar.CalendarEventRepositoryPort
+import de.chrgroth.familywall.domain.port.out.calendar.CalendarRefreshPort
 import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
@@ -38,6 +39,7 @@ class CalendarManagementService(
   private val familyRepository: FamilyRepositoryPort,
   private val userRepository: UserRepositoryPort,
   private val icalFetch: ICalFetchPort,
+  private val calendarRefresh: CalendarRefreshPort,
 ) : CalendarManagementPort {
 
   override fun listCalendars(familyId: String, username: String): Either<DomainError, List<FamilyCalendar>> {
@@ -47,13 +49,14 @@ class CalendarManagementService(
 
   override fun addCalendar(familyId: String, username: String, input: CalendarInput): Either<DomainError, FamilyCalendar> {
     val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
-    validateInput(input)?.let { return it.left() }
+    val normalizedUrl = normalizeIcalUrl(input.icalUrl.trim())
+    validateInput(input, normalizedUrl)?.let { return it.left() }
 
     val calendar = FamilyCalendar(
       id = CalendarId(UUID.randomUUID().toString()),
       familyId = family.id,
       name = input.name.trim(),
-      icalUrl = input.icalUrl.trim(),
+      icalUrl = normalizedUrl,
       color = input.color,
       authCredentials = input.toAuthCredentials(),
       filterRules = input.filterRules,
@@ -66,7 +69,8 @@ class CalendarManagementService(
 
   override fun updateCalendar(familyId: String, username: String, calendarId: String, input: CalendarInput): Either<DomainError, FamilyCalendar> {
     val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
-    validateInput(input)?.let { return it.left() }
+    val normalizedUrl = normalizeIcalUrl(input.icalUrl.trim())
+    validateInput(input, normalizedUrl)?.let { return it.left() }
     val existing = calendarRepository.findById(CalendarId(calendarId)) ?: return CalendarError.CALENDAR_NOT_FOUND.left()
     if (existing.familyId != family.id) {
       logger.warn { "Update calendar failed: calendar $calendarId does not belong to family $familyId" }
@@ -75,7 +79,7 @@ class CalendarManagementService(
 
     val updated = existing.copy(
       name = input.name.trim(),
-      icalUrl = input.icalUrl.trim(),
+      icalUrl = normalizedUrl,
       color = input.color,
       authCredentials = input.toAuthCredentials(),
       filterRules = input.filterRules,
@@ -97,6 +101,7 @@ class CalendarManagementService(
     calendarRepository.delete(existing.id)
     eventRepository.deleteByCalendarId(existing.id)
     logger.info { "Calendar deleted: $calendarId from family $familyId by $username" }
+    calendarRefresh.notifyEventsChanged(existing.familyId)
     return Unit.right()
   }
 
@@ -129,6 +134,7 @@ class CalendarManagementService(
     eventRepository.replaceEventsForCalendar(calendar.id, events)
     eventRepository.deleteEventsEndingBefore(Instant.now().minus(EVENT_RETENTION_DAYS, ChronoUnit.DAYS))
     logger.info { "Calendar polled: ${calendar.id.value} (${events.size} events)" }
+    calendarRefresh.notifyEventsChanged(calendar.familyId)
     return Unit.right()
   }
 
@@ -154,15 +160,19 @@ class CalendarManagementService(
       rule.memberId.takeIf { matches }
     }
 
-  private fun validateInput(input: CalendarInput): DomainError? {
-    if (input.name.isBlank() || input.icalUrl.isBlank()) {
+  private fun validateInput(input: CalendarInput, normalizedUrl: String): DomainError? {
+    if (input.name.isBlank() || normalizedUrl.isBlank()) {
       return CalendarError.BLANK_INPUT
     }
-    if (!input.icalUrl.startsWith("http://") && !input.icalUrl.startsWith("https://")) {
+    if (!normalizedUrl.startsWith("http://") && !normalizedUrl.startsWith("https://")) {
       return CalendarError.INVALID_URL
     }
     return null
   }
+
+  // webcal:// is a client convention (Google/Apple secret feed links); the feed itself is always served over HTTPS
+  private fun normalizeIcalUrl(url: String): String =
+    if (url.startsWith(WEBCAL_SCHEME, ignoreCase = true)) "https://" + url.substring(WEBCAL_SCHEME.length) else url
 
   private fun CalendarInput.toAuthCredentials(): CalendarAuthCredentials? {
     val authUser = authUsername?.trim().orEmpty()
@@ -184,5 +194,6 @@ class CalendarManagementService(
 
   companion object : KLogging() {
     private const val EVENT_RETENTION_DAYS = 14L
+    private const val WEBCAL_SCHEME = "webcal://"
   }
 }

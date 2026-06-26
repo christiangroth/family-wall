@@ -40,6 +40,6 @@ class ICalFetchAdapter : ICalFetchPort {
 
   companion object : KLogging() {
     private const val HTTP_OK = 200
-    private val httpClient: HttpClient = HttpClient.newHttpClient()
+    private val httpClient: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
   }
 }

@@ -30,6 +30,8 @@ import java.net.InetSocketAddress
 import java.nio.charset.StandardCharsets
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private fun testUser(username: String) = User(
   id = UserId(UUID.randomUUID().toString()),
@@ -54,6 +56,9 @@ class CalendarPageTests {
 
   @Inject
   lateinit var eventRepository: CalendarEventRepositoryPort
+
+  @Inject
+  lateinit var calendarSseAdapter: CalendarSseAdapter
 
   private lateinit var owner: User
   private lateinit var family: Family
@@ -318,6 +323,55 @@ class CalendarPageTests {
       .statusCode(200)
       .contentType(containsString("text/html"))
       .body(containsString("Schule Lisa"))
+  }
+
+  @Test
+  fun `dashboard events fragment endpoint returns the events list html`() {
+    setUp()
+    val icalUrl = startIcalServer(
+      "BEGIN:VEVENT\nSUMMARY:Schule Lisa\nDTSTART:" + utcNowPlusHours(2) + "\nDTEND:" + utcNowPlusHours(3) + "\nEND:VEVENT",
+    )
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("name", "Schule")
+      .formParam("url", icalUrl)
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/calendars")
+      .then()
+      .statusCode(200)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/dashboard/events")
+      .then()
+      .statusCode(200)
+      .body(containsString("Schule Lisa"))
+  }
+
+  @Test
+  fun `adding a calendar pushes a live update to the family dashboard SSE stream`() {
+    setUp()
+    val received = mutableListOf<String>()
+    val latch = CountDownLatch(1)
+    val subscription = calendarSseAdapter.stream(family.id).subscribe().with({ event -> received.add(event); latch.countDown() })
+    val icalUrl = startIcalServer(
+      "BEGIN:VEVENT\nSUMMARY:Schule Lisa\nDTSTART:20260115T080000Z\nDTEND:20260115T090000Z\nEND:VEVENT",
+    )
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("name", "Schule")
+      .formParam("url", icalUrl)
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/calendars")
+      .then()
+      .statusCode(200)
+
+    assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue()
+    assertThat(received).containsExactly(EVENTS_CHANGED)
+    subscription.cancel()
   }
 
   private fun utcNowPlusHours(hours: Long): String {

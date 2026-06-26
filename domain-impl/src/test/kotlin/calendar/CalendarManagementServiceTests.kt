@@ -19,6 +19,7 @@ import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarInput
 import de.chrgroth.familywall.domain.port.out.calendar.CalendarEventRepositoryPort
+import de.chrgroth.familywall.domain.port.out.calendar.CalendarRefreshPort
 import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
@@ -40,7 +41,12 @@ class CalendarManagementServiceTests {
   private val familyRepository: FamilyRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
   private val icalFetch: ICalFetchPort = mockk()
-  private val service = CalendarManagementService(calendarRepository, eventRepository, familyRepository, userRepository, icalFetch)
+  private val calendarRefresh: CalendarRefreshPort = mockk()
+  private val service = CalendarManagementService(calendarRepository, eventRepository, familyRepository, userRepository, icalFetch, calendarRefresh)
+
+  init {
+    justRun { calendarRefresh.notifyEventsChanged(any()) }
+  }
 
   private fun user(username: String) = User(
     id = UserId(UUID.randomUUID().toString()),
@@ -134,6 +140,22 @@ class CalendarManagementServiceTests {
   }
 
   @Test
+  fun `addCalendar normalizes a webcal scheme url to https before storing`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    var saved: FamilyCalendar? = null
+    every { calendarRepository.save(any()) } answers { saved = firstArg() }
+    every { calendarRepository.findById(any()) } answers { saved }
+    every { icalFetch.fetch(any(), null, null) } returns CalendarError.FETCH_FAILED.left()
+
+    val result = service.addCalendar(f.id.value, "owner", input().copy(icalUrl = "webcal://schule.example/lisa.ics"))
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.icalUrl).isEqualTo("https://schule.example/lisa.ics")
+  }
+
+  @Test
   fun `addCalendar triggers an immediate poll so events are up to date`() {
     val f = family()
     mockUsers(owner)
@@ -195,6 +217,7 @@ class CalendarManagementServiceTests {
     assertThat(result.isRight()).isTrue()
     verify { calendarRepository.delete(c.id) }
     verify { eventRepository.deleteByCalendarId(c.id) }
+    verify { calendarRefresh.notifyEventsChanged(f.id) }
   }
 
   @Test
@@ -279,6 +302,7 @@ class CalendarManagementServiceTests {
         },
       )
     }
+    verify { calendarRefresh.notifyEventsChanged(f.id) }
   }
 
   @Test

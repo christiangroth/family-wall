@@ -76,4 +76,27 @@ class ICalFetchAdapterTests {
 
     assertThat(result.leftOrNull()).isEqualTo(CalendarError.FETCH_FAILED)
   }
+
+  @Test
+  fun `fetch follows a redirect to the final ics location`() {
+    val ical = "BEGIN:VEVENT\nSUMMARY:Termin\nDTSTART:20260115T080000Z\nDTEND:20260115T090000Z\nEND:VEVENT"
+    val httpServer = HttpServer.create(InetSocketAddress("localhost", 0), 0)
+    httpServer.createContext("/redirect") { exchange ->
+      exchange.responseHeaders.add("Location", "http://localhost:${httpServer.address.port}/calendar.ics")
+      exchange.sendResponseHeaders(302, -1)
+      exchange.responseBody.close()
+    }
+    httpServer.createContext("/calendar.ics") { exchange ->
+      val body = ical.toByteArray(StandardCharsets.UTF_8)
+      exchange.sendResponseHeaders(200, body.size.toLong())
+      exchange.responseBody.use { it.write(body) }
+    }
+    httpServer.start()
+    server = httpServer
+
+    val result = adapter.fetch("http://localhost:${httpServer.address.port}/redirect", null, null)
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()).hasSize(1)
+  }
 }

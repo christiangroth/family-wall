@@ -1,10 +1,12 @@
 package de.chrgroth.familywall.adapter.`in`.web.family
 
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarSseAdapter
 import de.chrgroth.familywall.adapter.`in`.web.calendar.dayOffset
 import de.chrgroth.familywall.adapter.`in`.web.calendar.toView
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarManagementPort
@@ -14,6 +16,7 @@ import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
+import io.smallrye.mutiny.Multi
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import jakarta.ws.rs.Consumes
@@ -28,6 +31,7 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import java.net.URI
+import org.jboss.resteasy.reactive.RestStreamElementType
 
 @Path("/ui")
 @ApplicationScoped
@@ -57,6 +61,9 @@ class FamilyResource {
   private lateinit var calendarManagement: CalendarManagementPort
 
   @Inject
+  private lateinit var calendarSseAdapter: CalendarSseAdapter
+
+  @Inject
   private lateinit var userRepository: UserRepositoryPort
 
   // -- HTML pages --------------------------------------------------------
@@ -81,25 +88,22 @@ class FamilyResource {
   @GET
   @Path("/{familyId}/dashboard")
   @Produces(MediaType.TEXT_HTML)
-  fun familyDashboard(@PathParam("familyId") familyId: String): Response {
+  fun familyDashboard(@PathParam("familyId") familyId: String): Response = renderFamilyDashboard(familyId, fragment = false)
+
+  @GET
+  @Path("/{familyId}/dashboard/events")
+  @Produces(MediaType.TEXT_HTML)
+  fun familyDashboardEvents(@PathParam("familyId") familyId: String): Response = renderFamilyDashboard(familyId, fragment = true)
+
+  @GET
+  @Path("/{familyId}/dashboard/events-stream")
+  @Produces(MediaType.SERVER_SENT_EVENTS)
+  @RestStreamElementType(MediaType.TEXT_PLAIN)
+  fun familyDashboardEventsStream(@PathParam("familyId") familyId: String): Multi<String> {
     val username = securityIdentity.principal.name
     return familyManagement.getFamily(familyId, username).fold(
-      ifLeft = { error -> Response.status(statusFor(error)).build() },
-      ifRight = { family ->
-        val view = family.toView(userRepository, username)
-        val currentUserId = userRepository.findByUsername(Username(username))?.id ?: UserId("")
-        val calendars = calendarManagement.listCalendars(familyId, username).fold({ emptyList() }, { it })
-        val calendarColors = calendars.associate { it.id.value to it.color }
-        val events = calendarManagement.getEvents(familyId, username, memberOnly = false).fold({ emptyList() }, { it })
-          .filter { it.dayOffset() in 0..6 }
-          .map { event -> event.toView(family, calendarColors[event.calendarId.value] ?: "#999999", currentUserId) }
-        Response.ok(
-          dashboardTemplate
-            .data("family", view)
-            .data("events", events)
-            .data("calendars", calendars.map { it.toView(userRepository) }),
-        ).build()
-      },
+      ifLeft = { Multi.createFrom().empty() },
+      ifRight = { calendarSseAdapter.stream(FamilyId(familyId)) },
     )
   }
 
@@ -223,6 +227,29 @@ class FamilyResource {
     return template
       .data("families", families)
       .data("invitations", invitations)
+  }
+
+  private fun renderFamilyDashboard(familyId: String, fragment: Boolean): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        val view = family.toView(userRepository, username)
+        val currentUserId = userRepository.findByUsername(Username(username))?.id ?: UserId("")
+        val calendars = calendarManagement.listCalendars(familyId, username).fold({ emptyList() }, { it })
+        val calendarColors = calendars.associate { it.id.value to it.color }
+        val events = calendarManagement.getEvents(familyId, username, memberOnly = false).fold({ emptyList() }, { it })
+          .filter { it.dayOffset() in 0..6 }
+          .map { event -> event.toView(family, calendarColors[event.calendarId.value] ?: "#999999", currentUserId) }
+        val template = if (fragment) dashboardTemplate.getFragment("events_list") else dashboardTemplate
+        Response.ok(
+          template
+            .data("family", view)
+            .data("events", events)
+            .data("calendars", calendars.map { it.toView(userRepository) }),
+        ).build()
+      },
+    )
   }
 
   private fun renderUsers(familyId: String, fragment: Boolean): Response {
