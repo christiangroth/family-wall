@@ -417,3 +417,24 @@ class FamilyPageUnauthenticatedTests {
       .statusCode(307)
   }
 }
+
+@QuarkusTest
+@TestSecurity(user = "family-owner-without-families")
+class FamilyEmptyStateTests {
+
+  @Inject
+  lateinit var userRepository: UserRepositoryPort
+
+  @Test
+  fun `dashboard shows create first family entry when user has no families and no invitations`() {
+    userRepository.findByUsername(Username("family-owner-without-families")) ?: testUser("family-owner-without-families").also { userRepository.save(it) }
+
+    given()
+      .`when`()
+      .get("/ui/dashboard")
+      .then()
+      .statusCode(200)
+      .body(containsString("""data-testid="no-families-empty-state""""))
+      .body(containsString("""data-testid="create-first-family-button""""))
+  }
+}

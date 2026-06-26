@@ -37,6 +37,16 @@
             {/if}
 
             <div class="app-section-header mb-2">Deine Familien</div>
+            {#if families.isEmpty && invitations.isEmpty}
+            <div class="card app-card" data-testid="no-families-empty-state">
+                <div class="card-body text-center py-4">
+                    <p class="mb-3">Du hast noch keine Familie. Erstelle jetzt deine erste Familie, um Family Wall zu nutzen.</p>
+                    <button type="button" class="btn btn-app-primary" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-first-family-button" title="Familie erstellen" aria-label="Familie erstellen">
+                        Familie erstellen
+                    </button>
+                </div>
+            </div>
+            {#else}
             <div class="row g-3" data-testid="families-list">
                 {#for family in families}
                 <div class="col-12 col-md-6 col-lg-4">
@@ -55,6 +65,7 @@
                 </div>
                 {/for}
             </div>
+            {/if}
             {/fragment}
         </div>
     </div>
