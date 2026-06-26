@@ -9,47 +9,53 @@
             </button>
         </div>
 
-        {#if invitations.isEmpty}{#else}
-        <div class="mb-4">
-            <div class="app-section-header mb-2">Ausstehende Einladungen</div>
-            <div id="invitations-list">
-                {#for invitation in invitations}
-                <div class="card app-card mb-2" data-testid="invitation-row" data-family-name="{invitation.familyName}">
-                    <div class="card-body d-flex align-items-center gap-3 py-2">
-                        <span>Du wurdest von {invitation.invitedBy} eingeladen, der Familie <strong>{invitation.familyName}</strong> beizutreten.</span>
-                        <div class="ms-auto d-flex gap-2">
-                            <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button" title="Ablehnen" aria-label="Ablehnen">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
-                            </button>
-                            <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button" title="Annehmen" aria-label="Annehmen">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                {/for}
-            </div>
-        </div>
-        {/if}
+        <div id="dashboard-message" class="d-none mb-4" role="alert"></div>
 
-        <div class="app-section-header mb-2">Deine Familien</div>
-        <div class="row g-3" data-testid="families-list">
-            {#for family in families}
-            <div class="col-12 col-md-6 col-lg-4">
-                <a href="/ui/{family.id}/dashboard" class="text-decoration-none" data-testid="family-card">
-                    <div class="card app-card h-100">
-                        <div class="card-body">
-                            <h2 class="fs-5 mb-2" data-testid="family-name">{family.name}</h2>
-                            <div data-testid="family-member-emojis">
-                                {#for member in family.members}
-                                <span title="{member.name}" class="me-1">{member.emoji}</span>
-                                {/for}
+        <div id="dashboard-container">
+            {#fragment id="dashboard_body"}
+            {#if invitations.isEmpty}{#else}
+            <div class="mb-4">
+                <div class="app-section-header mb-2">Ausstehende Einladungen</div>
+                <div id="invitations-list" data-testid="invitations-list">
+                    {#for invitation in invitations}
+                    <div class="card app-card mb-2" data-testid="invitation-row" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}">
+                        <div class="card-body d-flex align-items-center gap-3 py-2">
+                            <span>Du wurdest von {invitation.invitedBy} eingeladen, der Familie <strong>{invitation.familyName}</strong> beizutreten.</span>
+                            <div class="ms-auto d-flex gap-2">
+                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button" title="Ablehnen" aria-label="Ablehnen">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                </button>
+                                <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button" title="Annehmen" aria-label="Annehmen">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                                </button>
                             </div>
                         </div>
                     </div>
-                </a>
+                    {/for}
+                </div>
             </div>
-            {/for}
+            {/if}
+
+            <div class="app-section-header mb-2">Deine Familien</div>
+            <div class="row g-3" data-testid="families-list">
+                {#for family in families}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <a href="/ui/{family.id}/dashboard" class="text-decoration-none" data-testid="family-card">
+                        <div class="card app-card h-100">
+                            <div class="card-body">
+                                <h2 class="fs-5 mb-2" data-testid="family-name">{family.name}</h2>
+                                <div data-testid="family-member-emojis">
+                                    {#for member in family.members}
+                                    <span title="{member.username}" class="me-1">{#if member.emoji}{member.emoji}{#else}{member.username}{/if}</span>
+                                    {/for}
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                {/for}
+            </div>
+            {/fragment}
         </div>
     </div>
 
@@ -65,9 +71,8 @@
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="newFamilyName" class="form-label">Familienname</label>
-                            <input type="text" class="form-control app-form-control" id="newFamilyName" required autocomplete="off" data-testid="create-family-name-input">
+                            <input type="text" class="form-control app-form-control" id="newFamilyName" name="name" required autocomplete="off" data-testid="create-family-name-input">
                         </div>
-                        <p class="app-section-label mb-0">Nur Prototyp – das Erstellen einer Familie wird hier noch nicht gespeichert.</p>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
@@ -131,33 +136,98 @@
     {#scripts}
     <script>
         (function () {
-            document.getElementById('createFamilyForm').addEventListener('submit', function (e) {
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var messagePanel = document.getElementById('dashboard-message');
+            var messageTimer = null;
+
+            function showMessage(ok, message) {
+                if (messageTimer) { clearTimeout(messageTimer); }
+                messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
+                messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
+                messagePanel.innerHTML = message
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                messageTimer = setTimeout(function () {
+                    messagePanel.className = 'd-none mb-4';
+                    messagePanel.removeAttribute('data-testid');
+                }, 5000);
+            }
+
+            async function refreshDashboard() {
+                try {
+                    var response = await fetch('/ui/dashboard/families', { cache: 'no-store' });
+                    var html = await response.text();
+                    document.getElementById('dashboard-container').innerHTML = html;
+                } catch (e) {
+                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                }
+            }
+
+            async function fetchForm(method, url, formData) {
+                try {
+                    var response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-CSRF-Token': csrfToken
+                        },
+                        body: new URLSearchParams(formData).toString()
+                    });
+                    return await response.json();
+                } catch (e) {
+                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                }
+            }
+
+            async function fetchAction(method, url) {
+                try {
+                    var response = await fetch(url, {
+                        method: method,
+                        headers: { 'X-CSRF-Token': csrfToken }
+                    });
+                    return await response.json();
+                } catch (e) {
+                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                }
+            }
+
+            var createFamilyForm = document.getElementById('createFamilyForm');
+            createFamilyForm.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                bootstrap.Modal.getInstance(document.getElementById('createFamilyModal')).hide();
+                var result = await fetchForm('PUT', '/ui/families', new FormData(this));
+                if (result.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('createFamilyModal')).hide();
+                    this.reset();
+                    await refreshDashboard();
+                }
+                showMessage(result.ok, result.message);
             });
 
             var acceptInvitationModal = document.getElementById('acceptInvitationModal');
             var acceptInvitationFamilyName = document.getElementById('acceptInvitationFamilyName');
-            var rowToAccept = null;
+            var familyIdToAccept = null;
             acceptInvitationModal.addEventListener('show.bs.modal', function (event) {
-                rowToAccept = event.relatedTarget.closest('[data-testid="invitation-row"]');
+                familyIdToAccept = event.relatedTarget.getAttribute('data-family-id');
                 acceptInvitationFamilyName.textContent = event.relatedTarget.getAttribute('data-family-name');
             });
-            document.getElementById('confirmAcceptInvitationBtn').addEventListener('click', function () {
-                if (rowToAccept) { rowToAccept.remove(); }
+            document.getElementById('confirmAcceptInvitationBtn').addEventListener('click', async function () {
+                var result = await fetchAction('POST', '/ui/families/' + encodeURIComponent(familyIdToAccept) + '/accept');
                 bootstrap.Modal.getInstance(acceptInvitationModal).hide();
+                showMessage(result.ok, result.message);
+                if (result.ok) { await refreshDashboard(); }
             });
 
             var declineInvitationModal = document.getElementById('declineInvitationModal');
             var declineInvitationFamilyName = document.getElementById('declineInvitationFamilyName');
-            var rowToDecline = null;
+            var familyIdToDecline = null;
             declineInvitationModal.addEventListener('show.bs.modal', function (event) {
-                rowToDecline = event.relatedTarget.closest('[data-testid="invitation-row"]');
+                familyIdToDecline = event.relatedTarget.getAttribute('data-family-id');
                 declineInvitationFamilyName.textContent = event.relatedTarget.getAttribute('data-family-name');
             });
-            document.getElementById('confirmDeclineInvitationBtn').addEventListener('click', function () {
-                if (rowToDecline) { rowToDecline.remove(); }
+            document.getElementById('confirmDeclineInvitationBtn').addEventListener('click', async function () {
+                var result = await fetchAction('POST', '/ui/families/' + encodeURIComponent(familyIdToDecline) + '/decline');
                 bootstrap.Modal.getInstance(declineInvitationModal).hide();
+                showMessage(result.ok, result.message);
+                if (result.ok) { await refreshDashboard(); }
             });
         }());
     </script>

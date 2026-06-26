@@ -1,0 +1,256 @@
+package de.chrgroth.familywall.adapter.`in`.web.family
+
+import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import io.quarkus.qute.Location
+import io.quarkus.qute.Template
+import io.quarkus.security.Authenticated
+import io.quarkus.security.identity.SecurityIdentity
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.ws.rs.Consumes
+import jakarta.ws.rs.DELETE
+import jakarta.ws.rs.FormParam
+import jakarta.ws.rs.GET
+import jakarta.ws.rs.POST
+import jakarta.ws.rs.PUT
+import jakarta.ws.rs.Path
+import jakarta.ws.rs.PathParam
+import jakarta.ws.rs.Produces
+import jakarta.ws.rs.core.MediaType
+import jakarta.ws.rs.core.Response
+
+@Path("/ui")
+@ApplicationScoped
+@Authenticated
+@Suppress("Unused")
+class FamilyResource {
+
+  @Inject
+  @Location("ui/family/overview.html")
+  private lateinit var overviewTemplate: Template
+
+  @Inject
+  @Location("ui/family/dashboard.html")
+  private lateinit var dashboardTemplate: Template
+
+  @Inject
+  @Location("ui/family/users.html")
+  private lateinit var usersTemplate: Template
+
+  @Inject
+  @Location("ui/family/calendars.html")
+  private lateinit var calendarsTemplate: Template
+
+  @Inject
+  private lateinit var securityIdentity: SecurityIdentity
+
+  @Inject
+  private lateinit var familyManagement: FamilyManagementPort
+
+  @Inject
+  private lateinit var userRepository: UserRepositoryPort
+
+  // -- HTML pages --------------------------------------------------------
+
+  @GET
+  @Path("/dashboard")
+  @Produces(MediaType.TEXT_HTML)
+  fun overview(): Any = renderOverview()
+
+  @GET
+  @Path("/dashboard/families")
+  @Produces(MediaType.TEXT_HTML)
+  fun overviewFragment(): Any = renderOverview(fragment = true)
+
+  @GET
+  @Path("/{familyId}/dashboard")
+  @Produces(MediaType.TEXT_HTML)
+  fun familyDashboard(@PathParam("familyId") familyId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        val view = family.toView(userRepository, username)
+        Response.ok(
+          dashboardTemplate
+            .data("family", view)
+            .data("events", MockFamilyData.events)
+            .data("calendars", MockFamilyData.calendarsFor(view.id)),
+        ).build()
+      },
+    )
+  }
+
+  @GET
+  @Path("/{familyId}/users")
+  @Produces(MediaType.TEXT_HTML)
+  fun users(@PathParam("familyId") familyId: String): Response = renderUsers(familyId, fragment = false)
+
+  @GET
+  @Path("/{familyId}/users/table")
+  @Produces(MediaType.TEXT_HTML)
+  fun usersTable(@PathParam("familyId") familyId: String): Response = renderUsers(familyId, fragment = true)
+
+  @GET
+  @Path("/{familyId}/calendars")
+  @Produces(MediaType.TEXT_HTML)
+  fun calendars(@PathParam("familyId") familyId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        val view = family.toView(userRepository, username)
+        Response.ok(
+          calendarsTemplate
+            .data("family", view)
+            .data("calendars", MockFamilyData.calendarsFor(view.id)),
+        ).build()
+      },
+    )
+  }
+
+  // -- JSON mutation endpoints --------------------------------------------
+
+  @PUT
+  @Path("/families")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun createFamily(@FormParam("name") name: String?): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.createFamily(name.orEmpty(), username).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Familie erstellt.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/families/{familyId}")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun deleteFamily(@PathParam("familyId") familyId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.deleteFamily(familyId, username).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Familie gelöscht.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/families/{familyId}/leave")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun leaveFamily(@PathParam("familyId") familyId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.leaveFamily(familyId, username).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Familie verlassen.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/families/{familyId}/members")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun inviteMember(@PathParam("familyId") familyId: String, @FormParam("username") inviteeUsername: String?): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.inviteMember(familyId, username, inviteeUsername.orEmpty()).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Einladung verschickt.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/families/{familyId}/members/{username}")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun removeMember(@PathParam("familyId") familyId: String, @PathParam("username") memberUsername: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.removeMember(familyId, username, memberUsername).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Mitglied entfernt.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/families/{familyId}/emoji")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun setEmoji(@PathParam("familyId") familyId: String, @FormParam("emoji") emoji: String?): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.setMemberEmoji(familyId, username, emoji).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Emoji gespeichert.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/families/{familyId}/accept")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun acceptInvitation(@PathParam("familyId") familyId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.acceptInvitation(familyId, username).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Einladung angenommen.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/families/{familyId}/decline")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun declineInvitation(@PathParam("familyId") familyId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.declineInvitation(familyId, username).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Einladung abgelehnt.")).build() },
+    )
+  }
+
+  // -- helpers -------------------------------------------------------------
+
+  private fun renderOverview(fragment: Boolean = false): Any {
+    val username = securityIdentity.principal.name
+    val families = familyManagement.listFamilies(username).map { it.toView(userRepository, username) }
+    val invitations = familyManagement.listInvitations(username).map { it.toInvitationView(userRepository) }
+    val template = if (fragment) overviewTemplate.getFragment("dashboard_body") else overviewTemplate
+    return template
+      .data("families", families)
+      .data("invitations", invitations)
+  }
+
+  private fun renderUsers(familyId: String, fragment: Boolean): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        val view = family.toView(userRepository, username)
+        val template = if (fragment) usersTemplate.getFragment("members_table") else usersTemplate
+        Response.ok(
+          template
+            .data("family", view)
+            .data("currentUsername", username),
+        ).build()
+      },
+    )
+  }
+
+  private fun statusFor(error: DomainError): Response.Status = when (error) {
+    FamilyError.FAMILY_NOT_FOUND -> Response.Status.NOT_FOUND
+    FamilyError.NOT_MEMBER, FamilyError.NOT_OWNER -> Response.Status.FORBIDDEN
+    else -> Response.Status.BAD_REQUEST
+  }
+
+  private fun errorMessage(code: String): String = when (code) {
+    FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
+    FamilyError.NOT_OWNER.code -> "Nur der Besitzer der Familie darf das."
+    FamilyError.USER_NOT_FOUND.code -> "Benutzer nicht gefunden."
+    FamilyError.ALREADY_MEMBER.code -> "Dieser Benutzer ist bereits Mitglied der Familie."
+    FamilyError.MEMBER_NOT_FOUND.code -> "Mitglied nicht gefunden."
+    FamilyError.CANNOT_REMOVE_OWNER.code -> "Der Besitzer kann nicht entfernt werden."
+    FamilyError.BLANK_INPUT.code -> "Bitte alle Felder ausfüllen."
+    FamilyError.NOT_INVITED.code -> "Es liegt keine Einladung vor."
+    FamilyError.OWNER_CANNOT_LEAVE.code -> "Der Besitzer kann die Familie nicht verlassen, sondern nur löschen."
+    FamilyError.NOT_MEMBER.code -> "Du bist kein Mitglied dieser Familie."
+    else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
+  }
+}

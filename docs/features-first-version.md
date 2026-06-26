@@ -7,62 +7,13 @@ It covers **Family Management** and **Appointments (Calendar)** as defined in th
 
 ## Family Management
 
-### Domain Model
+Family and member management (create/delete families, invite/manage members, accept/decline
+invitations, remove members, self-service emoji) is implemented. Remaining open item:
 
-- [ ] Create `Family` domain entity with fields: `id` (UUID), `name`, `ownerId`, `members` (list of `FamilyMember`)
-- [ ] Create `FamilyMember` value object with fields: `userId`, `emoji` (optional), `status` (INVITED / ACTIVE)
-- [ ] Create `FamilyInvitation` value object (or embed invite state in `FamilyMember.status`)
-- [ ] Define `DomainError` codes for family operations (e.g. `FAMILY-001` through `FAMILY-NNN`)
-
-### Ports (domain-api)
-
-- [ ] `FamilyRepositoryPort` – CRUD for families; find by member userId
-- [ ] `FamilyServicePort` – use-case operations:
-  - create family
-  - invite user (add member with status INVITED)
-  - set member emoji
-  - remove member
-  - accept invitation
-  - decline / delete invitation
-  - get families for user
-- [ ] Add family-related error codes to error catalogue
-
-### Business Logic (domain-impl)
-
-- [ ] Implement `FamilyService` with all `FamilyServicePort` operations
-- [ ] Enforce ownership rules: only Owner may invite, set emoji, remove members
-- [ ] Handle invitation lifecycle: INVITED → ACTIVE (accept) or deleted (decline)
-- [ ] Unit-test `FamilyService` with MockK mocks for all outbound ports
-
-### Persistence (adapter-out-mongodb)
-
-- [ ] Create `FamilyDocument` MongoDB document mapping `Family`
-- [ ] Implement `FamilyRepository` backed by Panache / MongoClient
-- [ ] Integration-test repository against MongoDB dev-service
-
-### Web / UI (adapter-in-web)
-
-- [ ] **Top-level dashboard** (`GET /ui/dashboard`)
-  - Show list of families the user belongs to
-  - Show pending invitations with Accept / Decline actions
-  - Show "Create Family" form/button if user has no family
-- [ ] **Family dashboard** (`GET /ui/{familyId}/dashboard`)
-  - Show family name and members (with emojis)
-  - Show Owner-only link to user-management page
-  - Redirect users with exactly one family here directly after login
-- [ ] **User management page** (`GET /ui/{familyId}/users`) – Owner only
-  - List current members with emojis
-  - Invite user form
-  - Set emoji form per member
-  - Remove member action
-  - Restrict access to Owner; return 403 for non-owners
 - [ ] Post-login redirect logic:
   - 0 families → `/ui/dashboard`
   - 1 family → `/ui/{familyId}/dashboard`
   - \>1 families → `/ui/dashboard` (user picks)
-- [ ] Breadcrumb navigation on family dashboard and user-management page
-- [ ] REST endpoints for family operations (create, invite, set emoji, remove, accept, decline)
-- [ ] HTTP adapter tests (REST Assured) for all endpoints
 
 ---
 

@@ -34,3 +34,17 @@ enum class UserAdminError(override val code: String) : DomainError {
   PASSWORDS_DO_NOT_MATCH("ADMIN-006"),
   ;
 }
+
+enum class FamilyError(override val code: String) : DomainError {
+  FAMILY_NOT_FOUND("FAMILY-001"),
+  NOT_OWNER("FAMILY-002"),
+  USER_NOT_FOUND("FAMILY-003"),
+  ALREADY_MEMBER("FAMILY-004"),
+  MEMBER_NOT_FOUND("FAMILY-005"),
+  CANNOT_REMOVE_OWNER("FAMILY-006"),
+  BLANK_INPUT("FAMILY-007"),
+  NOT_INVITED("FAMILY-008"),
+  OWNER_CANNOT_LEAVE("FAMILY-009"),
+  NOT_MEMBER("FAMILY-010"),
+  ;
+}
