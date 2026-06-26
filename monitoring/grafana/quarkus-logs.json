@@ -254,6 +254,7 @@
   },
   "timezone": "browser",
   "title": "Quarkus Logs",
+  "uid": "quarkus-logs",
   "weekStart": "",
-  "version": 5
+  "version": 6
 }
