@@ -48,3 +48,13 @@ enum class FamilyError(override val code: String) : DomainError {
   NOT_MEMBER("FAMILY-010"),
   ;
 }
+
+enum class CalendarError(override val code: String) : DomainError {
+  CALENDAR_NOT_FOUND("CALENDAR-001"),
+  NOT_MEMBER("CALENDAR-002"),
+  BLANK_INPUT("CALENDAR-003"),
+  INVALID_URL("CALENDAR-004"),
+  FETCH_FAILED("CALENDAR-005"),
+  INVALID_MEMBER("CALENDAR-006"),
+  ;
+}

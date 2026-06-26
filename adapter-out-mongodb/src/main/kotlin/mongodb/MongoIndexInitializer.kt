@@ -11,6 +11,8 @@ import mu.KLogging
 class MongoIndexInitializer(
   private val userDocumentRepository: UserDocumentRepository,
   private val familyDocumentRepository: FamilyDocumentRepository,
+  private val familyCalendarDocumentRepository: FamilyCalendarDocumentRepository,
+  private val calendarEventDocumentRepository: CalendarEventDocumentRepository,
 ) {
 
   fun onStartup(@Observes event: StartupEvent) {
@@ -21,6 +23,17 @@ class MongoIndexInitializer(
     // family: speed up findByMemberUserId
     familyDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(FamilyRepositoryAdapter.MEMBERS_USER_ID_FIELD),
+    )
+    // family_calendar: speed up findByFamilyId
+    familyCalendarDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(FamilyCalendarRepositoryAdapter.FAMILY_ID_FIELD),
+    )
+    // calendar_event: speed up findByFamilyId and event retention cleanup
+    calendarEventDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(CalendarEventRepositoryAdapter.FAMILY_ID_FIELD),
+    )
+    calendarEventDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(CalendarEventRepositoryAdapter.CALENDAR_ID_FIELD, CalendarEventRepositoryAdapter.START_FIELD),
     )
     logger.info { "MongoDB indexes ready." }
   }

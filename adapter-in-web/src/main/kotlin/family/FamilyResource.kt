@@ -1,8 +1,13 @@
 package de.chrgroth.familywall.adapter.`in`.web.family
 
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.calendar.dayOffset
+import de.chrgroth.familywall.adapter.`in`.web.calendar.toView
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarManagementPort
 import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.quarkus.qute.Location
@@ -43,14 +48,13 @@ class FamilyResource {
   private lateinit var usersTemplate: Template
 
   @Inject
-  @Location("ui/family/calendars.html")
-  private lateinit var calendarsTemplate: Template
-
-  @Inject
   private lateinit var securityIdentity: SecurityIdentity
 
   @Inject
   private lateinit var familyManagement: FamilyManagementPort
+
+  @Inject
+  private lateinit var calendarManagement: CalendarManagementPort
 
   @Inject
   private lateinit var userRepository: UserRepositoryPort
@@ -83,11 +87,17 @@ class FamilyResource {
       ifLeft = { error -> Response.status(statusFor(error)).build() },
       ifRight = { family ->
         val view = family.toView(userRepository, username)
+        val currentUserId = userRepository.findByUsername(Username(username))?.id ?: UserId("")
+        val calendars = calendarManagement.listCalendars(familyId, username).fold({ emptyList() }, { it })
+        val calendarColors = calendars.associate { it.id.value to it.color }
+        val events = calendarManagement.getEvents(familyId, username, memberOnly = false).fold({ emptyList() }, { it })
+          .filter { it.dayOffset() in 0..6 }
+          .map { event -> event.toView(family, calendarColors[event.calendarId.value] ?: "#999999", currentUserId) }
         Response.ok(
           dashboardTemplate
             .data("family", view)
-            .data("events", MockFamilyData.events)
-            .data("calendars", MockFamilyData.calendarsFor(view.id)),
+            .data("events", events)
+            .data("calendars", calendars.map { it.toView(userRepository) }),
         ).build()
       },
     )
@@ -102,24 +112,6 @@ class FamilyResource {
   @Path("/{familyId}/users/table")
   @Produces(MediaType.TEXT_HTML)
   fun usersTable(@PathParam("familyId") familyId: String): Response = renderUsers(familyId, fragment = true)
-
-  @GET
-  @Path("/{familyId}/calendars")
-  @Produces(MediaType.TEXT_HTML)
-  fun calendars(@PathParam("familyId") familyId: String): Response {
-    val username = securityIdentity.principal.name
-    return familyManagement.getFamily(familyId, username).fold(
-      ifLeft = { error -> Response.status(statusFor(error)).build() },
-      ifRight = { family ->
-        val view = family.toView(userRepository, username)
-        Response.ok(
-          calendarsTemplate
-            .data("family", view)
-            .data("calendars", MockFamilyData.calendarsFor(view.id)),
-        ).build()
-      },
-    )
-  }
 
   // -- JSON mutation endpoints --------------------------------------------
 

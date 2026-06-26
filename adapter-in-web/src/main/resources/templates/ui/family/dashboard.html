@@ -33,8 +33,11 @@
                     <button type="button" class="btn btn-app-secondary btn-sm ms-auto" data-values="all,mine" data-labels="Alle Termine,Meine Termine" data-value="all" data-testid="filter-toggle-button">Alle Termine</button>
                 </div>
                 <div id="events-list">
+                    {#if events.isEmpty}
+                    <p class="app-section-label mb-0" data-testid="no-events-empty-state">Keine Termine in den nächsten 7 Tagen.</p>
+                    {/if}
                     {#for event in events}
-                    <div class="d-flex align-items-center gap-3 py-2 border-bottom" data-day="{event.day}" data-mine="{event.mine}" data-testid="event-row">
+                    <div class="d-flex align-items-center gap-3 py-2 border-bottom" data-day="{event.dayOffset}" data-mine="{event.mine}" data-testid="event-row">
                         <span class="rounded-circle d-inline-block" style="width:10px;height:10px;background-color:{event.color};"></span>
                         <span class="app-section-label" style="min-width:5rem;" data-testid="event-time">{event.time}</span>
                         <span data-testid="event-title">{event.title}</span>
@@ -51,7 +54,6 @@
     {#scripts}
     <script>
         (function () {
-            var dayOrder = { 'today': 0, 'tomorrow': 1, 'in6days': 6 };
             var rangeToggle = document.querySelector('[data-testid="range-toggle-button"]');
             var filterToggle = document.querySelector('[data-testid="filter-toggle-button"]');
             var rows = document.querySelectorAll('[data-testid="event-row"]');
@@ -68,7 +70,7 @@
                 var range = parseInt(rangeToggle.getAttribute('data-value'), 10);
                 var filter = filterToggle.getAttribute('data-value');
                 rows.forEach(function (row) {
-                    var dayIndex = dayOrder[row.getAttribute('data-day')] ?? 0;
+                    var dayIndex = parseInt(row.getAttribute('data-day'), 10);
                     var mine = row.getAttribute('data-mine') === 'true';
                     var visible = dayIndex < range && (filter === 'all' || mine);
                     row.style.display = visible ? '' : 'none';
