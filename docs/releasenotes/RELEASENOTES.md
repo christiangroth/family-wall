@@ -1,3 +1,13 @@
+# 0.8.0 (2026.07.03)
+
+## New Features
+* Added Freestyle Pläne: sketch-style planning grids without iCal backing, with a configurable week count, weekday selection and daily time window.
+* Each plan lets you add simple events per day with start/end time, title, color and any number of assigned family members.
+
+
+
+---
+
 # 0.7.1 (2026.06.26)
 
 ## Bugfixes / Chore
