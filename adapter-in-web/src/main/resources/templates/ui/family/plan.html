@@ -21,10 +21,11 @@
         <div id="plan-grid-container">
             {#fragment id="plan_grid"}
             <div class="table-responsive">
-                <table class="table table-sm mb-0 app-table" data-testid="plan-grid">
+                <table class="table table-sm mb-0 app-table plan-grid-table" data-testid="plan-grid">
                     <thead>
                         <tr>
                             <th>Woche</th>
+                            <th class="plan-time-axis-header">Zeit</th>
                             {#for day in plan.dayOptions}
                             <th>{day.label}</th>
                             {/for}
@@ -34,16 +35,28 @@
                         {#for week in plan.weeks}
                         <tr data-testid="plan-week-row" data-week-index="{week.weekIndex}">
                             <td class="app-section-label align-top">Woche {week.weekNumber}</td>
-                            {#for day in week.days}
-                            <td class="align-top" data-testid="plan-day-cell" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}">
-                                {#for event in day.events}
-                                <div class="mb-1 p-1 rounded" style="border-left: 3px solid {event.color}; cursor: pointer;" role="button" tabindex="0" title="{event.title} bearbeiten" aria-label="{event.title} bearbeiten" data-bs-toggle="modal" data-bs-target="#eventModal" data-testid="plan-event" data-event-id="{event.id}" data-event-week-index="{event.weekIndex}" data-event-day-of-week="{event.dayOfWeek}" data-event-start="{event.start}" data-event-end="{event.end}" data-event-title="{event.title}" data-event-color="{event.color}" data-event-members="{event.memberUsernamesCsv}">
-                                    <div class="small app-section-label" data-testid="plan-event-time">{event.start}–{event.end}</div>
-                                    <div data-testid="plan-event-title">{event.title}</div>
-                                    {#if !event.memberEmojis.isEmpty}<div data-testid="plan-event-members">{#for emoji in event.memberEmojis}{emoji}{/for}</div>{/if}
+                            <td class="plan-time-axis align-top" data-testid="plan-time-axis">
+                                <div class="plan-time-axis-inner" style="height: {plan.gridHeightPx}px;">
+                                    {#for mark in plan.hourMarks}
+                                    <div class="plan-time-mark" style="top: {mark.topPercent}%;">{mark.label}</div>
+                                    {/for}
                                 </div>
-                                {/for}
-                                <button type="button" class="btn btn-app-secondary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
+                            </td>
+                            {#for day in week.days}
+                            <td class="align-top plan-day-cell" data-testid="plan-day-cell" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}">
+                                <div class="plan-day-grid" data-testid="plan-day-grid" style="height: {plan.gridHeightPx}px;">
+                                    {#for mark in plan.hourMarks}
+                                    <div class="plan-grid-line" style="top: {mark.topPercent}%;"></div>
+                                    {/for}
+                                    {#for event in day.events}
+                                    <div class="plan-event" style="top: {event.topPercent}%; height: {event.heightPercent}%; left: calc({event.leftPercent}% + 2px); width: calc({event.widthPercent}% - 4px); border-left: 3px solid {event.color};" role="button" tabindex="0" title="{event.title} bearbeiten" aria-label="{event.title} bearbeiten" data-bs-toggle="modal" data-bs-target="#eventModal" data-testid="plan-event" data-event-id="{event.id}" data-event-week-index="{event.weekIndex}" data-event-day-of-week="{event.dayOfWeek}" data-event-start="{event.start}" data-event-end="{event.end}" data-event-title="{event.title}" data-event-color="{event.color}" data-event-members="{event.memberUsernamesCsv}">
+                                        <div class="small app-section-label" data-testid="plan-event-time">{event.start}–{event.end}</div>
+                                        <div data-testid="plan-event-title">{event.title}</div>
+                                        {#if !event.memberEmojis.isEmpty}<div data-testid="plan-event-members">{#for emoji in event.memberEmojis}{emoji}{/for}</div>{/if}
+                                    </div>
+                                    {/for}
+                                </div>
+                                <button type="button" class="btn btn-app-secondary btn-sm w-100 plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
                                 </button>
                             </td>

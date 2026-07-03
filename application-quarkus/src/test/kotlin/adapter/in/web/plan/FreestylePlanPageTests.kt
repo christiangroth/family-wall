@@ -280,4 +280,76 @@ class FreestylePlanPageTests {
 
     assertThat(planRepository.findById(plan.id)!!.events).isEmpty()
   }
+
+  @Test
+  fun `overlapping events in the grid are laid out side by side in separate columns`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Schwimmen")
+    addEvent(plan, start = "09:30", end = "10:30", title = "Klavier")
+
+    val body = given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}/grid")
+      .then()
+      .statusCode(200)
+      .extract().body().asString()
+
+    assertThat(body).contains("width: calc(50.00% - 4px)")
+    assertThat(body).contains("left: calc(0.00% + 2px)")
+    assertThat(body).contains("left: calc(50.00% + 2px)")
+    assertThat(body).doesNotContain("width: calc(100.00% - 4px)")
+  }
+
+  @Test
+  fun `non-overlapping events in the grid each span the full day column width`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Schwimmen")
+    addEvent(plan, start = "11:00", end = "12:00", title = "Klavier")
+
+    val body = given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}/grid")
+      .then()
+      .statusCode(200)
+      .extract().body().asString()
+
+    assertThat(body.split("width: calc(100.00% - 4px)")).hasSize(3)
+    assertThat(body).doesNotContain("width: calc(50.00% - 4px)")
+  }
+
+  private fun addEvent(plan: FreestylePlan, start: String, end: String, title: String) {
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "0")
+      .formParam("dayOfWeek", "MONDAY")
+      .formParam("start", start)
+      .formParam("end", end)
+      .formParam("title", title)
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+  }
 }
