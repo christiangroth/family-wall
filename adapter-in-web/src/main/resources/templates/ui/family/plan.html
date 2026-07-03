@@ -153,8 +153,33 @@
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             var familyId = '{family.id}';
             var planId = '{plan.id}';
+            var dailyStart = '{plan.dailyStart}';
+            var dailyEnd = '{plan.dailyEnd}';
+            var RASTER_MINUTES = 30;
+            var DEFAULT_EVENT_DURATION_MINUTES = 60;
             var messagePanel = document.getElementById('plan-message');
             var messageTimer = null;
+
+            function timeToMinutes(time) {
+                var parts = time.split(':');
+                return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+            }
+
+            function minutesToTime(minutes) {
+                var hours = Math.floor(minutes / 60);
+                var mins = minutes % 60;
+                return (hours < 10 ? '0' : '') + hours + ':' + (mins < 10 ? '0' : '') + mins;
+            }
+
+            function snapClickToRaster(dayGrid, clientY) {
+                var rect = dayGrid.getBoundingClientRect();
+                var ratio = Math.min(Math.max((clientY - rect.top) / rect.height, 0), 1);
+                var totalMinutes = timeToMinutes(dailyEnd) - timeToMinutes(dailyStart);
+                var maxOffset = Math.max(totalMinutes - RASTER_MINUTES, 0);
+                var offsetMinutes = Math.round((ratio * totalMinutes) / RASTER_MINUTES) * RASTER_MINUTES;
+                offsetMinutes = Math.min(Math.max(offsetMinutes, 0), maxOffset);
+                return timeToMinutes(dailyStart) + offsetMinutes;
+            }
 
             function showMessage(ok, message) {
                 if (messageTimer) { clearTimeout(messageTimer); }
@@ -237,15 +262,41 @@
                     deleteEventBtn.classList.add('d-none');
                     document.getElementById('eventWeek').value = trigger.getAttribute('data-week-index') || '0';
                     document.getElementById('eventDay').value = trigger.getAttribute('data-day-of-week') || '';
+                    var prefillStart = trigger.getAttribute('data-prefill-start');
+                    var prefillEnd = trigger.getAttribute('data-prefill-end');
+                    if (prefillStart) { document.getElementById('eventStart').value = prefillStart; }
+                    if (prefillEnd) { document.getElementById('eventEnd').value = prefillEnd; }
                 }
             }
 
             eventModal.addEventListener('show.bs.modal', function (event) {
                 openEventModal(event.relatedTarget);
             });
+            eventModal.addEventListener('shown.bs.modal', function () {
+                if (!eventIdToEdit) {
+                    document.getElementById('eventTitle').focus();
+                }
+            });
             eventModal.addEventListener('hidden.bs.modal', function () {
                 eventForm.reset();
                 eventForm.querySelector('[type="submit"]').disabled = false;
+            });
+
+            document.getElementById('plan-grid-container').addEventListener('click', function (e) {
+                var dayGrid = e.target.closest('.plan-day-grid');
+                if (!dayGrid || e.target.closest('.plan-event')) { return; }
+                var dayCell = dayGrid.closest('.plan-day-cell');
+                if (!dayCell) { return; }
+
+                var startMinutes = snapClickToRaster(dayGrid, e.clientY);
+                var endMinutes = startMinutes + DEFAULT_EVENT_DURATION_MINUTES;
+
+                var trigger = document.createElement('div');
+                trigger.setAttribute('data-week-index', dayCell.getAttribute('data-week-index'));
+                trigger.setAttribute('data-day-of-week', dayCell.getAttribute('data-day-of-week'));
+                trigger.setAttribute('data-prefill-start', minutesToTime(startMinutes));
+                trigger.setAttribute('data-prefill-end', minutesToTime(endMinutes));
+                bootstrap.Modal.getOrCreateInstance(eventModal).show(trigger);
             });
 
             eventForm.addEventListener('submit', async function (e) {

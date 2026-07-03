@@ -102,6 +102,30 @@ class FreestylePlanPageTests {
   }
 
   @Test
+  fun `plan detail page includes click-to-create grid script with 30 minute raster and title focus`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}")
+      .then()
+      .statusCode(200)
+      .body(containsString("RASTER_MINUTES = 30"))
+      .body(containsString("data-prefill-start"))
+      .body(containsString("document.getElementById('eventTitle').focus();"))
+  }
+
+  @Test
   fun `create plan succeeds and appears in list`() {
     setUp()
 
