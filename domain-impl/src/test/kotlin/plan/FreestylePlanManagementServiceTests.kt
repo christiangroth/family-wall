@@ -1,0 +1,333 @@
+package de.chrgroth.familywall.domain.plan
+
+import arrow.core.right
+import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.error.FreestylePlanError
+import de.chrgroth.familywall.domain.model.family.Family
+import de.chrgroth.familywall.domain.model.family.FamilyId
+import de.chrgroth.familywall.domain.model.family.FamilyMember
+import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
+import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
+import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
+import de.chrgroth.familywall.domain.port.out.plan.FreestylePlanRepositoryPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import io.mockk.every
+import io.mockk.justRun
+import io.mockk.mockk
+import io.mockk.verify
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalTime
+import java.util.UUID
+
+class FreestylePlanManagementServiceTests {
+
+  private val planRepository: FreestylePlanRepositoryPort = mockk()
+  private val familyRepository: FamilyRepositoryPort = mockk()
+  private val userRepository: UserRepositoryPort = mockk()
+  private val service = FreestylePlanManagementService(planRepository, familyRepository, userRepository)
+
+  private fun user(username: String) = User(
+    id = UserId(UUID.randomUUID().toString()),
+    username = Username(username),
+    passwordHash = "hash",
+    roles = setOf(UserRole.USER),
+    createdAt = Instant.now(),
+  )
+
+  private val owner = user("owner")
+  private val stranger = user("stranger")
+
+  private fun family(members: List<FamilyMember> = listOf(FamilyMember(userId = owner.id, status = FamilyMemberStatus.ACTIVE))) =
+    Family(id = FamilyId(UUID.randomUUID().toString()), name = "Schmidt", ownerId = owner.id, members = members)
+
+  private fun plan(
+    familyId: FamilyId,
+    weekCount: Int = 2,
+    weekdays: List<DayOfWeek> = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+    events: List<FreestylePlanEvent> = emptyList(),
+  ) = FreestylePlan(
+    id = FreestylePlanId(UUID.randomUUID().toString()),
+    familyId = familyId,
+    name = "Wochenplan",
+    weekCount = weekCount,
+    dailyStart = LocalTime.of(8, 0),
+    dailyEnd = LocalTime.of(20, 0),
+    weekdays = weekdays,
+    events = events,
+  )
+
+  private fun planInput(
+    weekCount: Int = 2,
+    weekdays: List<DayOfWeek> = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+    dailyStart: LocalTime = LocalTime.of(8, 0),
+    dailyEnd: LocalTime = LocalTime.of(20, 0),
+    name: String = "Wochenplan",
+  ) = FreestylePlanInput(name = name, weekCount = weekCount, dailyStart = dailyStart, dailyEnd = dailyEnd, weekdays = weekdays)
+
+  private fun eventInput(
+    weekIndex: Int = 0,
+    dayOfWeek: DayOfWeek = DayOfWeek.MONDAY,
+    start: LocalTime = LocalTime.of(9, 0),
+    end: LocalTime = LocalTime.of(10, 0),
+    title: String = "Fußballtraining",
+    color: String = "#1db954",
+    memberUsernames: List<String> = emptyList(),
+  ) = FreestylePlanEventInput(weekIndex = weekIndex, dayOfWeek = dayOfWeek, start = start, end = end, title = title, color = color, memberUsernames = memberUsernames)
+
+  private fun mockUsers(vararg users: User) {
+    users.forEach { every { userRepository.findByUsername(it.username) } returns it }
+  }
+
+  @Test
+  fun `createPlan fails when caller is not an active member`() {
+    val f = family()
+    mockUsers(stranger)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "stranger", planInput())
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.NOT_MEMBER)
+  }
+
+  @Test
+  fun `createPlan fails with blank name`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "owner", planInput(name = "  "))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.BLANK_INPUT)
+  }
+
+  @Test
+  fun `createPlan fails with invalid week count`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "owner", planInput(weekCount = 0))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_WEEK_COUNT)
+  }
+
+  @Test
+  fun `createPlan fails with no weekdays selected`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "owner", planInput(weekdays = emptyList()))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_WEEKDAYS)
+  }
+
+  @Test
+  fun `createPlan fails when daily start is not before daily end`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "owner", planInput(dailyStart = LocalTime.of(20, 0), dailyEnd = LocalTime.of(8, 0)))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_TIME_RANGE)
+  }
+
+  @Test
+  fun `createPlan succeeds for active member and persists the plan`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    justRun { planRepository.save(any()) }
+
+    val result = service.createPlan(f.id.value, "owner", planInput())
+
+    assertThat(result.isRight()).isTrue()
+    val created = result.getOrNull()!!
+    assertThat(created.familyId).isEqualTo(f.id)
+    verify { planRepository.save(created) }
+  }
+
+  @Test
+  fun `updatePlan drops events that no longer fit into the new week count or weekdays`() {
+    val f = family()
+    val fittingEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "A", color = "#fff")
+    val droppedByWeek = FreestylePlanEvent(FreestylePlanEventId("e2"), weekIndex = 1, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "B", color = "#fff")
+    val droppedByWeekday = FreestylePlanEvent(FreestylePlanEventId("e3"), weekIndex = 0, dayOfWeek = DayOfWeek.TUESDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "C", color = "#fff")
+    val existing = plan(f.id, weekCount = 2, weekdays = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY), events = listOf(fittingEvent, droppedByWeek, droppedByWeekday))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(existing.id) } returns existing
+    justRun { planRepository.save(any()) }
+
+    val result = service.updatePlan(f.id.value, "owner", existing.id.value, planInput(weekCount = 1, weekdays = listOf(DayOfWeek.MONDAY)))
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.events).containsExactly(fittingEvent)
+  }
+
+  @Test
+  fun `updatePlan fails for plan of another family`() {
+    val f = family()
+    val otherPlan = plan(FamilyId(UUID.randomUUID().toString()))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(otherPlan.id) } returns otherPlan
+
+    val result = service.updatePlan(f.id.value, "owner", otherPlan.id.value, planInput())
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.PLAN_NOT_FOUND)
+  }
+
+  @Test
+  fun `deletePlan succeeds for the owning family`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.delete(p.id) }
+
+    val result = service.deletePlan(f.id.value, "owner", p.id.value)
+
+    assertThat(result.isRight()).isTrue()
+    verify { planRepository.delete(p.id) }
+  }
+
+  @Test
+  fun `addEvent fails when the slot is outside the plan week count or weekdays`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 1, weekdays = listOf(DayOfWeek.MONDAY))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(weekIndex = 5, dayOfWeek = DayOfWeek.SUNDAY))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
+  }
+
+  @Test
+  fun `addEvent fails when start is before the plan daily start`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(start = LocalTime.of(6, 0)))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_TIME_RANGE)
+  }
+
+  @Test
+  fun `addEvent fails for a member that does not belong to the family`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    every { userRepository.findByUsername(Username("intruder")) } returns null
+
+    val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(memberUsernames = listOf("intruder")))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_MEMBER)
+  }
+
+  @Test
+  fun `addEvent succeeds and assigns the given family members`() {
+    val f = family(members = listOf(FamilyMember(userId = owner.id, status = FamilyMemberStatus.ACTIVE)))
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    every { userRepository.findByUsername(owner.username) } returns owner
+    justRun { planRepository.save(any()) }
+
+    val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(memberUsernames = listOf("owner")))
+
+    assertThat(result.isRight()).isTrue()
+    val addedEvent = result.getOrNull()!!.events.single()
+    assertThat(addedEvent.memberIds).containsExactly(owner.id)
+  }
+
+  @Test
+  fun `updateEvent fails for unknown event id`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.updateEvent(f.id.value, "owner", p.id.value, "unknown-event", eventInput())
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.EVENT_NOT_FOUND)
+  }
+
+  @Test
+  fun `updateEvent replaces the event fields`() {
+    val f = family()
+    val existingEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "Old", color = "#fff")
+    val p = plan(f.id, events = listOf(existingEvent))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.updateEvent(f.id.value, "owner", p.id.value, "e1", eventInput(title = "New"))
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.events.single().title).isEqualTo("New")
+  }
+
+  @Test
+  fun `deleteEvent removes the event from the plan`() {
+    val f = family()
+    val existingEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "Old", color = "#fff")
+    val p = plan(f.id, events = listOf(existingEvent))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.deleteEvent(f.id.value, "owner", p.id.value, "e1")
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.events).isEmpty()
+  }
+
+  @Test
+  fun `listPlans fails when family does not exist`() {
+    mockUsers(owner)
+    every { familyRepository.findById(any()) } returns null
+
+    val result = service.listPlans("unknown-id", "owner")
+
+    assertThat(result.leftOrNull()).isEqualTo(FamilyError.FAMILY_NOT_FOUND)
+  }
+
+  @Test
+  fun `listPlans returns plans for the family`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findByFamilyId(f.id) } returns listOf(p)
+
+    val result = service.listPlans(f.id.value, "owner")
+
+    assertThat(result).isEqualTo(listOf(p).right())
+  }
+}

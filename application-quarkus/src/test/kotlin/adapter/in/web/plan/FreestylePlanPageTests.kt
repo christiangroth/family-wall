@@ -1,0 +1,283 @@
+package de.chrgroth.familywall.adapter.`in`.web.plan
+
+import de.chrgroth.familywall.domain.model.family.Family
+import de.chrgroth.familywall.domain.model.family.FamilyId
+import de.chrgroth.familywall.domain.model.family.FamilyMember
+import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
+import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
+import de.chrgroth.familywall.domain.port.out.plan.FreestylePlanRepositoryPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.security.TestSecurity
+import io.restassured.RestAssured.given
+import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.CoreMatchers.containsString
+import org.junit.jupiter.api.Test
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalTime
+import java.util.UUID
+
+private fun testUser(username: String) = User(
+  id = UserId(UUID.randomUUID().toString()),
+  username = Username(username),
+  passwordHash = "hash",
+  roles = setOf(UserRole.USER),
+  createdAt = Instant.now(),
+)
+
+@QuarkusTest
+@TestSecurity(user = "plan-owner")
+class FreestylePlanPageTests {
+
+  @Inject
+  lateinit var userRepository: UserRepositoryPort
+
+  @Inject
+  lateinit var familyRepository: FamilyRepositoryPort
+
+  @Inject
+  lateinit var planRepository: FreestylePlanRepositoryPort
+
+  private lateinit var owner: User
+  private lateinit var family: Family
+
+  private fun setUp(): Family {
+    owner = userRepository.findByUsername(Username("plan-owner")) ?: testUser("plan-owner").also { userRepository.save(it) }
+    val newFamily = Family(
+      id = FamilyId(UUID.randomUUID().toString()),
+      name = "Schmidt-Family-${UUID.randomUUID()}",
+      ownerId = owner.id,
+      members = listOf(FamilyMember(userId = owner.id, status = FamilyMemberStatus.ACTIVE)),
+    )
+    familyRepository.save(newFamily)
+    family = newFamily
+    return newFamily
+  }
+
+  @Test
+  fun `plans page is available and shows add button`() {
+    setUp()
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans")
+      .then()
+      .statusCode(200)
+      .contentType(containsString("text/html"))
+      .body(containsString("""data-testid="add-plan-button""""))
+  }
+
+  @Test
+  fun `plan detail page renders the grid and the event modal with member checkboxes`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 2,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}")
+      .then()
+      .statusCode(200)
+      .contentType(containsString("text/html"))
+      .body(containsString("""data-testid="plan-grid""""))
+      .body(containsString("""data-testid="event-members-input""""))
+      .body(containsString("""name="members" value="${owner.username.value}""""))
+  }
+
+  @Test
+  fun `create plan succeeds and appears in list`() {
+    setUp()
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("name", "Wochenplan")
+      .formParam("weekCount", "2")
+      .formParam("dailyStart", "08:00")
+      .formParam("dailyEnd", "20:00")
+      .formParam("weekdays", "MONDAY", "TUESDAY")
+      .`when`()
+      .put("/ui/${family.id.value}/plans")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val plans = planRepository.findByFamilyId(family.id)
+    assertThat(plans).hasSize(1)
+    assertThat(plans.first().name).isEqualTo("Wochenplan")
+    assertThat(plans.first().weekdays).containsExactly(DayOfWeek.MONDAY, DayOfWeek.TUESDAY)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/table")
+      .then()
+      .statusCode(200)
+      .body(containsString("Wochenplan"))
+  }
+
+  @Test
+  fun `create plan fails with blank name`() {
+    setUp()
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("name", "")
+      .formParam("weekCount", "1")
+      .formParam("dailyStart", "08:00")
+      .formParam("dailyEnd", "20:00")
+      .formParam("weekdays", "MONDAY")
+      .`when`()
+      .put("/ui/${family.id.value}/plans")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
+  }
+
+  @Test
+  fun `delete plan removes it from the family`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .`when`()
+      .delete("/ui/${family.id.value}/plans/${plan.id.value}")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    assertThat(planRepository.findById(plan.id)).isNull()
+  }
+
+  @Test
+  fun `add event to plan succeeds and shows up in the grid`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "0")
+      .formParam("dayOfWeek", "MONDAY")
+      .formParam("start", "09:00")
+      .formParam("end", "10:00")
+      .formParam("title", "Fußballtraining")
+      .formParam("color", "#1db954")
+      .formParam("members", owner.username.value)
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val stored = planRepository.findById(plan.id)!!
+    assertThat(stored.events).hasSize(1)
+    assertThat(stored.events.first().memberIds).containsExactly(owner.id)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}/grid")
+      .then()
+      .statusCode(200)
+      .body(containsString("Fußballtraining"))
+  }
+
+  @Test
+  fun `add event fails when slot is outside the plan weekdays`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "0")
+      .formParam("dayOfWeek", "SUNDAY")
+      .formParam("start", "09:00")
+      .formParam("end", "10:00")
+      .formParam("title", "Fußballtraining")
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
+
+    assertThat(planRepository.findById(plan.id)!!.events).isEmpty()
+  }
+
+  @Test
+  fun `delete event removes it from the plan`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "0")
+      .formParam("dayOfWeek", "MONDAY")
+      .formParam("start", "09:00")
+      .formParam("end", "10:00")
+      .formParam("title", "Fußballtraining")
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+    val eventId = planRepository.findById(plan.id)!!.events.single().id.value
+
+    given()
+      .`when`()
+      .delete("/ui/${family.id.value}/plans/${plan.id.value}/events/$eventId")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    assertThat(planRepository.findById(plan.id)!!.events).isEmpty()
+  }
+}

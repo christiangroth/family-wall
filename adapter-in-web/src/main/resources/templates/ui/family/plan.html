@@ -1,0 +1,259 @@
+{#include layout.html}
+    {#title}{appName} – {family.name} {plan.name}{/title}
+    {#content}
+    <div class="container-fluid py-4 px-3 px-md-4">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
+                <li class="breadcrumb-item"><a href="/ui/{family.id}/dashboard" class="breadcrumb-link" data-testid="breadcrumb-family">{family.name}</a></li>
+                <li class="breadcrumb-item"><a href="/ui/{family.id}/plans" class="breadcrumb-link" data-testid="breadcrumb-plans">Freestyle Pläne</a></li>
+                <li class="breadcrumb-item active" aria-current="page" data-testid="breadcrumb-plan">{plan.name}</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex align-items-center mb-4 gap-3 flex-wrap">
+            <h1 class="fs-4 fw-semibold mb-0" data-testid="plan-name">{plan.name}</h1>
+            <span class="app-section-label" data-testid="plan-info">{plan.weekCount} Woche(n) &middot; {plan.dailyStart} – {plan.dailyEnd}</span>
+        </div>
+
+        <div id="plan-message" class="d-none mb-4" role="alert"></div>
+
+        <div id="plan-grid-container">
+            {#fragment id="plan_grid"}
+            <div class="table-responsive">
+                <table class="table table-sm mb-0 app-table" data-testid="plan-grid">
+                    <thead>
+                        <tr>
+                            <th>Woche</th>
+                            {#for day in plan.dayOptions}
+                            <th>{day.label}</th>
+                            {/for}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {#for week in plan.weeks}
+                        <tr data-testid="plan-week-row" data-week-index="{week.weekIndex}">
+                            <td class="app-section-label align-top">Woche {week.weekNumber}</td>
+                            {#for day in week.days}
+                            <td class="align-top" data-testid="plan-day-cell" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}">
+                                {#for event in day.events}
+                                <div class="mb-1 p-1 rounded" style="border-left: 3px solid {event.color}; cursor: pointer;" role="button" tabindex="0" title="{event.title} bearbeiten" aria-label="{event.title} bearbeiten" data-bs-toggle="modal" data-bs-target="#eventModal" data-testid="plan-event" data-event-id="{event.id}" data-event-week-index="{event.weekIndex}" data-event-day-of-week="{event.dayOfWeek}" data-event-start="{event.start}" data-event-end="{event.end}" data-event-title="{event.title}" data-event-color="{event.color}" data-event-members="{event.memberUsernamesCsv}">
+                                    <div class="small app-section-label" data-testid="plan-event-time">{event.start}–{event.end}</div>
+                                    <div data-testid="plan-event-title">{event.title}</div>
+                                    {#if !event.memberEmojis.isEmpty}<div data-testid="plan-event-members">{#for emoji in event.memberEmojis}{emoji}{/for}</div>{/if}
+                                </div>
+                                {/for}
+                                <button type="button" class="btn btn-app-secondary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                                </button>
+                            </td>
+                            {/for}
+                        </tr>
+                        {/for}
+                    </tbody>
+                </table>
+            </div>
+            {/fragment}
+        </div>
+    </div>
+
+    <!-- Add/Edit Event Modal -->
+    <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="eventModalLabel">Ereignis</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <form id="eventForm">
+                    <div class="modal-body">
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label for="eventWeek" class="form-label">Woche</label>
+                                <select class="form-select app-select" id="eventWeek" name="weekIndex" data-testid="event-week-select">
+                                    {#for week in plan.weekOptions}
+                                    <option value="{week.value}">{week.label}</option>
+                                    {/for}
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label for="eventDay" class="form-label">Wochentag</label>
+                                <select class="form-select app-select" id="eventDay" name="dayOfWeek" data-testid="event-day-select">
+                                    {#for day in plan.dayOptions}
+                                    <option value="{day.value}">{day.label}</option>
+                                    {/for}
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label for="eventStart" class="form-label">Start</label>
+                                <input type="time" class="form-control app-form-control" id="eventStart" name="start" value="{plan.dailyStart}" required data-testid="event-start-input">
+                            </div>
+                            <div class="col-6">
+                                <label for="eventEnd" class="form-label">Ende</label>
+                                <input type="time" class="form-control app-form-control" id="eventEnd" name="end" value="{plan.dailyEnd}" required data-testid="event-end-input">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="eventTitle" class="form-label">Titel</label>
+                            <input type="text" class="form-control app-form-control" id="eventTitle" name="title" required autocomplete="off" data-testid="event-title-input">
+                        </div>
+                        <div class="mb-3">
+                            <label for="eventColor" class="form-label">Farbe</label>
+                            <input type="color" class="form-control app-form-control" id="eventColor" name="color" value="#1db954" data-testid="event-color-input">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mitglieder</label>
+                            <div class="d-flex flex-wrap gap-2" data-testid="event-members-input">
+                                {#for member in family.members}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" name="members" value="{member.username}" id="eventMember{member_index}">
+                                    <label class="form-check-label" for="eventMember{member_index}">{#if member.emoji}{member.emoji}{#else}{member.username}{/if}</label>
+                                </div>
+                                {/for}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                        </button>
+                        <button type="button" class="btn btn-app-danger d-none" id="deleteEventBtn" title="Löschen" aria-label="Löschen" data-testid="delete-event-button">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                        </button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="event-submit-button" title="Speichern" aria-label="Speichern">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {/content}
+    {#scripts}
+    <script>
+        (function () {
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var familyId = '{family.id}';
+            var planId = '{plan.id}';
+            var messagePanel = document.getElementById('plan-message');
+            var messageTimer = null;
+
+            function showMessage(ok, message) {
+                if (messageTimer) { clearTimeout(messageTimer); }
+                messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
+                messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
+                messagePanel.innerHTML = message
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                messageTimer = setTimeout(function () {
+                    messagePanel.className = 'd-none mb-4';
+                    messagePanel.removeAttribute('data-testid');
+                }, 5000);
+            }
+
+            async function refreshGrid() {
+                try {
+                    var response = await fetch('/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/grid', { cache: 'no-store' });
+                    var html = await response.text();
+                    document.getElementById('plan-grid-container').innerHTML = html;
+                } catch (e) {
+                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                }
+            }
+
+            async function fetchForm(method, url, formData) {
+                try {
+                    var response = await fetch(url, {
+                        method: method,
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                            'X-CSRF-Token': csrfToken
+                        },
+                        body: new URLSearchParams(formData).toString()
+                    });
+                    return await response.json();
+                } catch (e) {
+                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                }
+            }
+
+            async function fetchAction(method, url) {
+                try {
+                    var response = await fetch(url, {
+                        method: method,
+                        headers: { 'X-CSRF-Token': csrfToken }
+                    });
+                    return await response.json();
+                } catch (e) {
+                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                }
+            }
+
+            var eventModal = document.getElementById('eventModal');
+            var eventModalLabel = document.getElementById('eventModalLabel');
+            var eventForm = document.getElementById('eventForm');
+            var deleteEventBtn = document.getElementById('deleteEventBtn');
+            var eventIdToEdit = null;
+
+            function setMembers(csv) {
+                var selected = (csv || '').split(',').filter(Boolean);
+                document.querySelectorAll('input[name="members"]').forEach(function (checkbox) {
+                    checkbox.checked = selected.indexOf(checkbox.value) !== -1;
+                });
+            }
+
+            function openEventModal(trigger) {
+                eventIdToEdit = trigger.getAttribute('data-event-id');
+                eventForm.reset();
+                if (eventIdToEdit) {
+                    eventModalLabel.textContent = 'Ereignis bearbeiten';
+                    deleteEventBtn.classList.remove('d-none');
+                    document.getElementById('eventWeek').value = trigger.getAttribute('data-event-week-index') || '0';
+                    document.getElementById('eventDay').value = trigger.getAttribute('data-event-day-of-week') || '';
+                    document.getElementById('eventStart').value = trigger.getAttribute('data-event-start') || '';
+                    document.getElementById('eventEnd').value = trigger.getAttribute('data-event-end') || '';
+                    document.getElementById('eventTitle').value = trigger.getAttribute('data-event-title') || '';
+                    document.getElementById('eventColor').value = trigger.getAttribute('data-event-color') || '#1db954';
+                    setMembers(trigger.getAttribute('data-event-members'));
+                } else {
+                    eventModalLabel.textContent = 'Ereignis';
+                    deleteEventBtn.classList.add('d-none');
+                    document.getElementById('eventWeek').value = trigger.getAttribute('data-week-index') || '0';
+                    document.getElementById('eventDay').value = trigger.getAttribute('data-day-of-week') || '';
+                }
+            }
+
+            eventModal.addEventListener('show.bs.modal', function (event) {
+                openEventModal(event.relatedTarget);
+            });
+            eventModal.addEventListener('hidden.bs.modal', function () {
+                eventForm.reset();
+                eventForm.querySelector('[type="submit"]').disabled = false;
+            });
+
+            eventForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var method = eventIdToEdit ? 'POST' : 'PUT';
+                var url = eventIdToEdit
+                    ? '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/events/' + encodeURIComponent(eventIdToEdit)
+                    : '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/events';
+                var result = await fetchForm(method, url, new FormData(this));
+                if (result.ok) {
+                    bootstrap.Modal.getInstance(eventModal).hide();
+                    await refreshGrid();
+                }
+                showMessage(result.ok, result.message);
+            });
+
+            deleteEventBtn.addEventListener('click', async function () {
+                if (!eventIdToEdit) { return; }
+                var result = await fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/events/' + encodeURIComponent(eventIdToEdit));
+                bootstrap.Modal.getInstance(eventModal).hide();
+                showMessage(result.ok, result.message);
+                if (result.ok) { await refreshGrid(); }
+            });
+        }());
+    </script>
+    {/scripts}
+{/include}

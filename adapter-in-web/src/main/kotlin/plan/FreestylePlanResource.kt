@@ -1,0 +1,284 @@
+package de.chrgroth.familywall.adapter.`in`.web.plan
+
+import arrow.core.getOrElse
+import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.family.toView
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.error.FreestylePlanError
+import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanManagementPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import io.quarkus.qute.Location
+import io.quarkus.qute.Template
+import io.quarkus.security.Authenticated
+import io.quarkus.security.identity.SecurityIdentity
+import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
+import jakarta.ws.rs.Consumes
+import jakarta.ws.rs.DELETE
+import jakarta.ws.rs.FormParam
+import jakarta.ws.rs.GET
+import jakarta.ws.rs.POST
+import jakarta.ws.rs.PUT
+import jakarta.ws.rs.Path
+import jakarta.ws.rs.PathParam
+import jakarta.ws.rs.Produces
+import jakarta.ws.rs.core.MediaType
+import jakarta.ws.rs.core.Response
+import java.time.DayOfWeek
+import java.time.LocalTime
+
+@Path("/ui/{familyId}/plans")
+@ApplicationScoped
+@Authenticated
+@Suppress("Unused", "TooManyFunctions")
+class FreestylePlanResource {
+
+  @Inject
+  @Location("ui/family/plans.html")
+  private lateinit var plansTemplate: Template
+
+  @Inject
+  @Location("ui/family/plan.html")
+  private lateinit var planTemplate: Template
+
+  @Inject
+  private lateinit var securityIdentity: SecurityIdentity
+
+  @Inject
+  private lateinit var planManagement: FreestylePlanManagementPort
+
+  @Inject
+  private lateinit var familyManagement: FamilyManagementPort
+
+  @Inject
+  private lateinit var userRepository: UserRepositoryPort
+
+  // -- HTML pages --------------------------------------------------------
+
+  @GET
+  @Produces(MediaType.TEXT_HTML)
+  fun plans(@PathParam("familyId") familyId: String): Response = renderPlans(familyId, fragment = false)
+
+  @GET
+  @Path("/table")
+  @Produces(MediaType.TEXT_HTML)
+  fun plansTable(@PathParam("familyId") familyId: String): Response = renderPlans(familyId, fragment = true)
+
+  @GET
+  @Path("/{planId}")
+  @Produces(MediaType.TEXT_HTML)
+  fun plan(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlan(familyId, planId, fragment = false)
+
+  @GET
+  @Path("/{planId}/grid")
+  @Produces(MediaType.TEXT_HTML)
+  fun planGrid(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlan(familyId, planId, fragment = true)
+
+  // -- JSON mutation endpoints --------------------------------------------
+
+  @PUT
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun createPlan(
+    @PathParam("familyId") familyId: String,
+    @FormParam("name") name: String?,
+    @FormParam("weekCount") weekCount: Int?,
+    @FormParam("dailyStart") dailyStart: String?,
+    @FormParam("dailyEnd") dailyEnd: String?,
+    @FormParam("weekdays") weekdays: List<String>?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val input = buildPlanInput(name, weekCount, dailyStart, dailyEnd, weekdays)
+    return planManagement.createPlan(familyId, username, input).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Plan erstellt.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/{planId}")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun updatePlan(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @FormParam("name") name: String?,
+    @FormParam("weekCount") weekCount: Int?,
+    @FormParam("dailyStart") dailyStart: String?,
+    @FormParam("dailyEnd") dailyEnd: String?,
+    @FormParam("weekdays") weekdays: List<String>?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val input = buildPlanInput(name, weekCount, dailyStart, dailyEnd, weekdays)
+    return planManagement.updatePlan(familyId, username, planId, input).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Plan aktualisiert.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/{planId}")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun deletePlan(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response {
+    val username = securityIdentity.principal.name
+    return planManagement.deletePlan(familyId, username, planId).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Plan gelöscht.")).build() },
+    )
+  }
+
+  @PUT
+  @Path("/{planId}/events")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun addEvent(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @FormParam("weekIndex") weekIndex: Int?,
+    @FormParam("dayOfWeek") dayOfWeek: String?,
+    @FormParam("start") start: String?,
+    @FormParam("end") end: String?,
+    @FormParam("title") title: String?,
+    @FormParam("color") color: String?,
+    @FormParam("members") members: List<String>?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return invalidEventSlotResult()
+    return planManagement.addEvent(familyId, username, planId, input).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Ereignis hinzugefügt.")).build() },
+    )
+  }
+
+  @POST
+  @Path("/{planId}/events/{eventId}")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun updateEvent(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("eventId") eventId: String,
+    @FormParam("weekIndex") weekIndex: Int?,
+    @FormParam("dayOfWeek") dayOfWeek: String?,
+    @FormParam("start") start: String?,
+    @FormParam("end") end: String?,
+    @FormParam("title") title: String?,
+    @FormParam("color") color: String?,
+    @FormParam("members") members: List<String>?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return invalidEventSlotResult()
+    return planManagement.updateEvent(familyId, username, planId, eventId, input).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Ereignis aktualisiert.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/{planId}/events/{eventId}")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun deleteEvent(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String, @PathParam("eventId") eventId: String): Response {
+    val username = securityIdentity.principal.name
+    return planManagement.deleteEvent(familyId, username, planId, eventId).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Ereignis gelöscht.")).build() },
+    )
+  }
+
+  // -- helpers -------------------------------------------------------------
+
+  private fun buildPlanInput(name: String?, weekCount: Int?, dailyStart: String?, dailyEnd: String?, weekdays: List<String>?): FreestylePlanInput =
+    FreestylePlanInput(
+      name = name.orEmpty(),
+      weekCount = weekCount ?: 0,
+      dailyStart = parseTime(dailyStart, LocalTime.of(8, 0)),
+      dailyEnd = parseTime(dailyEnd, LocalTime.of(20, 0)),
+      weekdays = weekdays.orEmpty().mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() },
+    )
+
+  private fun buildEventInput(
+    weekIndex: Int?,
+    dayOfWeek: String?,
+    start: String?,
+    end: String?,
+    title: String?,
+    color: String?,
+    members: List<String>?,
+  ): FreestylePlanEventInput? {
+    val day = dayOfWeek?.let { runCatching { DayOfWeek.valueOf(it) }.getOrNull() } ?: return null
+    return FreestylePlanEventInput(
+      weekIndex = weekIndex ?: 0,
+      dayOfWeek = day,
+      start = parseTime(start, LocalTime.MIDNIGHT),
+      end = parseTime(end, LocalTime.MIDNIGHT),
+      title = title.orEmpty(),
+      color = color.orEmpty(),
+      memberUsernames = members.orEmpty(),
+    )
+  }
+
+  private fun invalidEventSlotResult(): Response = Response.ok(ApiResult(false, errorMessage(FreestylePlanError.INVALID_EVENT_SLOT.code))).build()
+
+  private fun renderPlans(familyId: String, fragment: Boolean): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        val familyView = family.toView(userRepository, username)
+        val plans = planManagement.listPlans(familyId, username).getOrElse { emptyList() }.map { it.toListView() }
+        val template = if (fragment) plansTemplate.getFragment("plans_table") else plansTemplate
+        Response.ok(
+          template
+            .data("family", familyView)
+            .data("plans", plans),
+        ).build()
+      },
+    )
+  }
+
+  private fun renderPlan(familyId: String, planId: String, fragment: Boolean): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        planManagement.getPlan(familyId, username, planId).fold(
+          ifLeft = { error -> Response.status(statusFor(error)).build() },
+          ifRight = { plan ->
+            val familyView = family.toView(userRepository, username)
+            val detail = plan.toDetailView(family, userRepository)
+            val template = if (fragment) planTemplate.getFragment("plan_grid") else planTemplate
+            Response.ok(
+              template
+                .data("family", familyView)
+                .data("plan", detail),
+            ).build()
+          },
+        )
+      },
+    )
+  }
+
+  private fun statusFor(error: DomainError): Response.Status = when (error) {
+    FamilyError.FAMILY_NOT_FOUND, FreestylePlanError.PLAN_NOT_FOUND -> Response.Status.NOT_FOUND
+    FamilyError.NOT_MEMBER, FamilyError.NOT_OWNER, FreestylePlanError.NOT_MEMBER -> Response.Status.FORBIDDEN
+    else -> Response.Status.BAD_REQUEST
+  }
+
+  private fun errorMessage(code: String): String = when (code) {
+    FreestylePlanError.PLAN_NOT_FOUND.code -> "Plan nicht gefunden."
+    FreestylePlanError.NOT_MEMBER.code -> "Du bist kein Mitglied dieser Familie."
+    FreestylePlanError.BLANK_INPUT.code -> "Bitte alle Pflichtfelder ausfüllen."
+    FreestylePlanError.INVALID_WEEK_COUNT.code -> "Die Anzahl Wochen muss zwischen 1 und 8 liegen."
+    FreestylePlanError.INVALID_TIME_RANGE.code -> "Die Startzeit muss vor der Endzeit liegen und innerhalb des Planzeitfensters."
+    FreestylePlanError.INVALID_WEEKDAYS.code -> "Bitte mindestens einen Wochentag auswählen."
+    FreestylePlanError.EVENT_NOT_FOUND.code -> "Ereignis nicht gefunden."
+    FreestylePlanError.INVALID_MEMBER.code -> "Ein ausgewähltes Familienmitglied wurde nicht gefunden."
+    FreestylePlanError.INVALID_EVENT_SLOT.code -> "Woche oder Wochentag liegen außerhalb des Plans."
+    FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
+    else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
+  }
+}

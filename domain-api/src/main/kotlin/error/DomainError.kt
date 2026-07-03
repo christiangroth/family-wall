@@ -58,3 +58,16 @@ enum class CalendarError(override val code: String) : DomainError {
   INVALID_MEMBER("CALENDAR-006"),
   ;
 }
+
+enum class FreestylePlanError(override val code: String) : DomainError {
+  PLAN_NOT_FOUND("PLAN-001"),
+  NOT_MEMBER("PLAN-002"),
+  BLANK_INPUT("PLAN-003"),
+  INVALID_WEEK_COUNT("PLAN-004"),
+  INVALID_TIME_RANGE("PLAN-005"),
+  INVALID_WEEKDAYS("PLAN-006"),
+  EVENT_NOT_FOUND("PLAN-007"),
+  INVALID_MEMBER("PLAN-008"),
+  INVALID_EVENT_SLOT("PLAN-009"),
+  ;
+}
