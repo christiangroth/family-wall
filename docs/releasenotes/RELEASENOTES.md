@@ -1,3 +1,12 @@
+# 0.8.2 (2026.07.03)
+
+## Bugfixes / Chore
+* The freestyle plan grid now combines the week and time columns into a single, more compact column.
+* The week number is only shown for plans with more than one week.
+
+
+---
+
 # 0.8.1 (2026.07.03)
 
 ## Bugfixes / Chore
