@@ -1,3 +1,13 @@
+# 0.8.1 (2026.07.03)
+
+## Bugfixes / Chore
+* Der Tagesraster der Freestyle Pläne zeigt Ereignisse jetzt als echtes Kalenderraster mit Zeitachse an, statt als einfache Liste.
+* Zeitlich überschneidende Ereignisse werden nebeneinander dargestellt, nicht überschneidende Ereignisse behalten die volle Breite.
+
+
+
+---
+
 # 0.8.0 (2026.07.03)
 
 ## New Features
