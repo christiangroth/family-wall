@@ -1,3 +1,12 @@
+# 0.8.5 (2026.07.03)
+
+## Bugfixes / Chore
+* Im Freestyle-Plan-Ereignis-Dialog ist der Abbrechen-Button jetzt linksbündig, während Löschen und Speichern rechtsbündig bleiben.
+
+
+
+---
+
 # 0.8.4 (2026.07.03)
 
 ## Bugfixes / Chore
