@@ -19,6 +19,7 @@ import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import java.time.DayOfWeek
 import java.time.Instant
@@ -335,6 +336,51 @@ class FreestylePlanPageTests {
 
     assertThat(body.split("width: calc(100.00% - 4px)")).hasSize(3)
     assertThat(body).doesNotContain("width: calc(50.00% - 4px)")
+  }
+
+  @Test
+  fun `plan grid omits the week number when the plan has only one week`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}")
+      .then()
+      .statusCode(200)
+      .body(not(containsString("""data-testid="plan-week-number"""")))
+  }
+
+  @Test
+  fun `plan grid shows the week number when the plan has multiple weeks`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 2,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}")
+      .then()
+      .statusCode(200)
+      .body(containsString("""<div class="plan-week-number app-section-label" data-testid="plan-week-number">1</div>"""))
+      .body(containsString("""<div class="plan-week-number app-section-label" data-testid="plan-week-number">2</div>"""))
   }
 
   private fun addEvent(plan: FreestylePlan, start: String, end: String, title: String) {

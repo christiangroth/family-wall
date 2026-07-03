@@ -24,8 +24,7 @@
                 <table class="table table-sm mb-0 app-table plan-grid-table" data-testid="plan-grid">
                     <thead>
                         <tr>
-                            <th>Woche</th>
-                            <th class="plan-time-axis-header">Zeit</th>
+                            <th class="plan-time-axis-header"></th>
                             {#for day in plan.dayOptions}
                             <th>{day.label}</th>
                             {/for}
@@ -34,12 +33,16 @@
                     <tbody>
                         {#for week in plan.weeks}
                         <tr data-testid="plan-week-row" data-week-index="{week.weekIndex}">
-                            <td class="app-section-label align-top">Woche {week.weekNumber}</td>
                             <td class="plan-time-axis align-top" data-testid="plan-time-axis">
-                                <div class="plan-time-axis-inner" style="height: {plan.gridHeightPx}px;">
-                                    {#for mark in plan.hourMarks}
-                                    <div class="plan-time-mark" style="top: {mark.topPercent}%;">{mark.label}</div>
-                                    {/for}
+                                <div class="plan-time-axis-row">
+                                    {#if plan.weekCount > 1}
+                                    <div class="plan-week-number app-section-label" data-testid="plan-week-number">{week.weekNumber}</div>
+                                    {/if}
+                                    <div class="plan-time-axis-inner" style="height: {plan.gridHeightPx}px;">
+                                        {#for mark in plan.hourMarks}
+                                        <div class="plan-time-mark" style="top: {mark.topPercent}%;">{mark.label}</div>
+                                        {/for}
+                                    </div>
                                 </div>
                             </td>
                             {#for day in week.days}

@@ -326,13 +326,24 @@
         }
         .plan-time-axis-header,
         .plan-time-axis {
-            width: 3.25rem;
+            width: 3.75rem;
         }
         .plan-day-cell {
             min-width: 140px;
         }
+        .plan-time-axis-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.25rem;
+        }
+        .plan-week-number {
+            flex: 0 0 auto;
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
         .plan-time-axis-inner {
             position: relative;
+            flex: 1 1 auto;
         }
         .plan-time-mark {
             position: absolute;
