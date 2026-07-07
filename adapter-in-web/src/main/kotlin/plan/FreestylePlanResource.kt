@@ -278,6 +278,7 @@ class FreestylePlanResource {
     FreestylePlanError.EVENT_NOT_FOUND.code -> "Ereignis nicht gefunden."
     FreestylePlanError.INVALID_MEMBER.code -> "Ein ausgewähltes Familienmitglied wurde nicht gefunden."
     FreestylePlanError.INVALID_EVENT_SLOT.code -> "Woche oder Wochentag liegen außerhalb des Plans."
+    FreestylePlanError.INVALID_TIME_GRANULARITY.code -> "Zeiten müssen auf 0, 15, 30 oder 45 Minuten liegen."
     FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
     else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
   }

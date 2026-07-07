@@ -69,5 +69,6 @@ enum class FreestylePlanError(override val code: String) : DomainError {
   EVENT_NOT_FOUND("PLAN-007"),
   INVALID_MEMBER("PLAN-008"),
   INVALID_EVENT_SLOT("PLAN-009"),
+  INVALID_TIME_GRANULARITY("PLAN-010"),
   ;
 }

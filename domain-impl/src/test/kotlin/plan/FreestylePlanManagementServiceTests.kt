@@ -146,6 +146,28 @@ class FreestylePlanManagementServiceTests {
   }
 
   @Test
+  fun `createPlan fails when daily start minute is not a quarter hour`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "owner", planInput(dailyStart = LocalTime.of(8, 5)))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_TIME_GRANULARITY)
+  }
+
+  @Test
+  fun `createPlan fails when daily end minute is not a quarter hour`() {
+    val f = family()
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+
+    val result = service.createPlan(f.id.value, "owner", planInput(dailyEnd = LocalTime.of(20, 10)))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_TIME_GRANULARITY)
+  }
+
+  @Test
   fun `createPlan succeeds for active member and persists the plan`() {
     val f = family()
     mockUsers(owner)
@@ -217,6 +239,32 @@ class FreestylePlanManagementServiceTests {
     val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(weekIndex = 5, dayOfWeek = DayOfWeek.SUNDAY))
 
     assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
+  }
+
+  @Test
+  fun `addEvent fails when start minute is not a quarter hour`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(start = LocalTime.of(9, 5)))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_TIME_GRANULARITY)
+  }
+
+  @Test
+  fun `addEvent fails when end minute is not a quarter hour`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.addEvent(f.id.value, "owner", p.id.value, eventInput(end = LocalTime.of(10, 50)))
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_TIME_GRANULARITY)
   }
 
   @Test

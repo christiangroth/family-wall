@@ -25,6 +25,7 @@ import de.chrgroth.familywall.domain.port.out.plan.FreestylePlanRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
+import java.time.LocalTime
 import java.util.UUID
 
 @ApplicationScoped
@@ -168,17 +169,21 @@ class FreestylePlanManagementService(
     if (input.name.isBlank()) return FreestylePlanError.BLANK_INPUT
     if (input.weekCount !in MIN_WEEK_COUNT..MAX_WEEK_COUNT) return FreestylePlanError.INVALID_WEEK_COUNT
     if (input.weekdays.isEmpty() || input.weekdays.toSet().size != input.weekdays.size) return FreestylePlanError.INVALID_WEEKDAYS
+    if (!input.dailyStart.hasQuarterHourGranularity() || !input.dailyEnd.hasQuarterHourGranularity()) return FreestylePlanError.INVALID_TIME_GRANULARITY
     if (!input.dailyStart.isBefore(input.dailyEnd)) return FreestylePlanError.INVALID_TIME_RANGE
     return null
   }
 
   private fun validateEventInput(plan: FreestylePlan, input: FreestylePlanEventInput): DomainError? {
     if (input.title.isBlank() || input.color.isBlank()) return FreestylePlanError.BLANK_INPUT
+    if (!input.start.hasQuarterHourGranularity() || !input.end.hasQuarterHourGranularity()) return FreestylePlanError.INVALID_TIME_GRANULARITY
     if (!input.start.isBefore(input.end)) return FreestylePlanError.INVALID_TIME_RANGE
     if (input.weekIndex !in 0 until plan.weekCount || input.dayOfWeek !in plan.weekdays) return FreestylePlanError.INVALID_EVENT_SLOT
     if (input.start.isBefore(plan.dailyStart) || input.end.isAfter(plan.dailyEnd)) return FreestylePlanError.INVALID_TIME_RANGE
     return null
   }
+
+  private fun LocalTime.hasQuarterHourGranularity(): Boolean = second == 0 && nano == 0 && minute % 15 == 0
 
   private fun findOwnedPlan(familyId: FamilyId, planId: String): Either<DomainError, FreestylePlan> {
     val plan = planRepository.findById(FreestylePlanId(planId)) ?: return FreestylePlanError.PLAN_NOT_FOUND.left()
