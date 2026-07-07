@@ -1,3 +1,12 @@
+# 0.8.6 (2026.07.07)
+
+## Bugfixes / Chore
+* Termine in Freestyle-Plänen sowie die früheste/späteste Tageszeit im Plan lassen sich jetzt nur noch in 15-Minuten-Schritten (0/15/30/45) eingeben.
+
+
+
+---
+
 # 0.8.5 (2026.07.03)
 
 ## Bugfixes / Chore
