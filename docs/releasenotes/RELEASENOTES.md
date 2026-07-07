@@ -1,3 +1,12 @@
+# 0.8.7 (2026.07.07)
+
+## Bugfixes / Chore
+* Zeit-Eingabefelder in Freestyle-Plänen (Plan-Zeitfenster & Termin-Start/-Ende) runden eingegebene Uhrzeiten jetzt automatisch auf das nächste 15-Minuten-Raster, damit schneller passende Werte eingegeben werden können.
+
+
+
+---
+
 # 0.8.6 (2026.07.07)
 
 ## Bugfixes / Chore
