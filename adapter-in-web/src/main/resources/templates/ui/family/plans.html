@@ -145,6 +145,29 @@
             var familyId = '{family.id}';
             var messagePanel = document.getElementById('plans-message');
             var messageTimer = null;
+            var TIME_INPUT_RASTER_MINUTES = 15;
+
+            function timeToMinutes(time) {
+                var parts = time.split(':');
+                return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+            }
+
+            function minutesToTime(minutes) {
+                var hours = Math.floor(minutes / 60);
+                var mins = minutes % 60;
+                return (hours < 10 ? '0' : '') + hours + ':' + (mins < 10 ? '0' : '') + mins;
+            }
+
+            function snapTimeInputToRaster(input) {
+                input.addEventListener('change', function () {
+                    if (!input.value) { return; }
+                    var minutes = timeToMinutes(input.value);
+                    var snapped = Math.round(minutes / TIME_INPUT_RASTER_MINUTES) * TIME_INPUT_RASTER_MINUTES;
+                    input.value = minutesToTime(((snapped % 1440) + 1440) % 1440);
+                });
+            }
+
+            [document.getElementById('planDailyStart'), document.getElementById('planDailyEnd')].forEach(snapTimeInputToRaster);
 
             function showMessage(ok, message) {
                 if (messageTimer) { clearTimeout(messageTimer); }
