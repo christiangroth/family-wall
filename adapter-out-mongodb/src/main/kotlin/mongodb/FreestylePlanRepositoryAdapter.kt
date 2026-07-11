@@ -4,6 +4,8 @@ import com.mongodb.client.model.Filters
 import com.mongodb.client.model.ReplaceOptions
 import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -55,6 +57,7 @@ class FreestylePlanRepositoryAdapter(
     dailyEnd = LocalTime.parse(dailyEnd),
     weekdays = weekdays.map { DayOfWeek.valueOf(it) },
     events = events.map { it.toDomain() },
+    evaluations = evaluations.map { it.toDomain() },
   )
 
   private fun FreestylePlanEventDocument.toDomain() = FreestylePlanEvent(
@@ -68,6 +71,11 @@ class FreestylePlanRepositoryAdapter(
     memberIds = memberIds.map { UserId(it) },
   )
 
+  private fun FreestylePlanEvaluationDocument.toDomain() = FreestylePlanEvaluation(
+    id = FreestylePlanEvaluationId(id),
+    title = title,
+  )
+
   private fun FreestylePlan.toDocument() = FreestylePlanDocument().also { doc ->
     doc.id = id.value
     doc.familyId = familyId.value
@@ -77,6 +85,7 @@ class FreestylePlanRepositoryAdapter(
     doc.dailyEnd = dailyEnd.toString()
     doc.weekdays = weekdays.map { it.name }
     doc.events = events.map { it.toDocument() }
+    doc.evaluations = evaluations.map { it.toDocument() }
   }
 
   private fun FreestylePlanEvent.toDocument() = FreestylePlanEventDocument().also { doc ->
@@ -88,6 +97,11 @@ class FreestylePlanRepositoryAdapter(
     doc.title = title
     doc.color = color
     doc.memberIds = memberIds.map { it.value }
+  }
+
+  private fun FreestylePlanEvaluation.toDocument() = FreestylePlanEvaluationDocument().also { doc ->
+    doc.id = id.value
+    doc.title = title
   }
 
   companion object {

@@ -8,6 +8,8 @@ import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.family.FamilyMember
 import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -58,6 +60,7 @@ class FreestylePlanManagementServiceTests {
     weekCount: Int = 2,
     weekdays: List<DayOfWeek> = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
     events: List<FreestylePlanEvent> = emptyList(),
+    evaluations: List<FreestylePlanEvaluation> = emptyList(),
   ) = FreestylePlan(
     id = FreestylePlanId(UUID.randomUUID().toString()),
     familyId = familyId,
@@ -67,6 +70,7 @@ class FreestylePlanManagementServiceTests {
     dailyEnd = LocalTime.of(20, 0),
     weekdays = weekdays,
     events = events,
+    evaluations = evaluations,
   )
 
   private fun planInput(
@@ -566,5 +570,63 @@ class FreestylePlanManagementServiceTests {
     val result = service.listPlans(f.id.value, "owner")
 
     assertThat(result).isEqualTo(listOf(p).right())
+  }
+
+  @Test
+  fun `addEvaluation trims the title and appends it to the plan`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.addEvaluation(f.id.value, "owner", p.id.value, "  Fußballtraining  ")
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.evaluations.single().title).isEqualTo("Fußballtraining")
+  }
+
+  @Test
+  fun `addEvaluation fails with a blank title`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.addEvaluation(f.id.value, "owner", p.id.value, "   ")
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.BLANK_INPUT)
+  }
+
+  @Test
+  fun `removeEvaluation removes only the given evaluation`() {
+    val f = family()
+    val kept = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-1"), title = "Schwimmen")
+    val removed = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-2"), title = "Klavier")
+    val p = plan(f.id, evaluations = listOf(kept, removed))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.removeEvaluation(f.id.value, "owner", p.id.value, "eval-2")
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.evaluations).containsExactly(kept)
+  }
+
+  @Test
+  fun `removeEvaluation fails for an unknown evaluation id`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.removeEvaluation(f.id.value, "owner", p.id.value, "unknown-evaluation")
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.EVALUATION_NOT_FOUND)
   }
 }

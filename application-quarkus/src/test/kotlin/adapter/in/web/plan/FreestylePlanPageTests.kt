@@ -618,6 +618,131 @@ class FreestylePlanPageTests {
     assertThat(updated.events.map { it.title }).containsExactlyInAnyOrder("Woche1", "Woche1")
   }
 
+  @Test
+  fun `add evaluation succeeds and shows up in the evaluations fragment`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("title", "  Fußballtraining  ")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val stored = planRepository.findById(plan.id)!!
+    assertThat(stored.evaluations).hasSize(1)
+    assertThat(stored.evaluations.first().title).isEqualTo("Fußballtraining")
+
+    given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+      .body(containsString("Fußballtraining"))
+      .body(containsString("""data-testid="evaluation-row""""))
+  }
+
+  @Test
+  fun `add evaluation fails with a blank title`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("title", "   ")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
+
+    assertThat(planRepository.findById(plan.id)!!.evaluations).isEmpty()
+  }
+
+  @Test
+  fun `remove evaluation deletes only the given evaluation`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("title", "Schwimmen")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("title", "Klavier")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+    val evaluationToRemove = planRepository.findById(plan.id)!!.evaluations.first { it.title == "Schwimmen" }.id.value
+
+    given()
+      .`when`()
+      .delete("/ui/${family.id.value}/plans/${plan.id.value}/evaluations/$evaluationToRemove")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!
+    assertThat(updated.evaluations).hasSize(1)
+    assertThat(updated.evaluations.single().title).isEqualTo("Klavier")
+  }
+
+  @Test
+  fun `remove evaluation fails for an unknown evaluation id`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .`when`()
+      .delete("/ui/${family.id.value}/plans/${plan.id.value}/evaluations/unknown-evaluation")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
+  }
+
   private fun addEvent(plan: FreestylePlan, start: String, end: String, title: String) {
     given()
       .contentType("application/x-www-form-urlencoded")

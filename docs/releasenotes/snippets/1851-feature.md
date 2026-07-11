@@ -1,0 +1,1 @@
+* Auswertungen in Freestyle Plänen können jetzt gespeichert werden: mehrere Auswertungen mit eigenem Titel hinzufügen, die Dauer wird automatisch aktualisiert, einzelne Auswertungen können wieder entfernt werden.

@@ -2,6 +2,8 @@ package de.chrgroth.familywall.adapter.out.mongodb
 
 import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -21,7 +23,11 @@ class FreestylePlanRepositoryTests {
   @Inject
   lateinit var planRepository: FreestylePlanRepositoryPort
 
-  private fun plan(familyId: FamilyId, events: List<FreestylePlanEvent> = emptyList()) = FreestylePlan(
+  private fun plan(
+    familyId: FamilyId,
+    events: List<FreestylePlanEvent> = emptyList(),
+    evaluations: List<FreestylePlanEvaluation> = emptyList(),
+  ) = FreestylePlan(
     id = FreestylePlanId(UUID.randomUUID().toString()),
     familyId = familyId,
     name = "Wochenplan",
@@ -30,6 +36,7 @@ class FreestylePlanRepositoryTests {
     dailyEnd = LocalTime.of(20, 0),
     weekdays = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
     events = events,
+    evaluations = evaluations,
   )
 
   @Test
@@ -52,6 +59,18 @@ class FreestylePlanRepositoryTests {
       memberIds = listOf(memberId),
     )
     val plan = plan(familyId, events = listOf(event))
+
+    planRepository.save(plan)
+
+    val found = planRepository.findById(plan.id)
+    assertThat(found).isEqualTo(plan)
+  }
+
+  @Test
+  fun `save creates plan and findById retrieves it with evaluations`() {
+    val familyId = FamilyId(UUID.randomUUID().toString())
+    val evaluation = FreestylePlanEvaluation(id = FreestylePlanEvaluationId(UUID.randomUUID().toString()), title = "Fußballtraining")
+    val plan = plan(familyId, evaluations = listOf(evaluation))
 
     planRepository.save(plan)
 

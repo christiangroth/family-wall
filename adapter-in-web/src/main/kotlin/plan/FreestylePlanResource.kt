@@ -79,6 +79,11 @@ class FreestylePlanResource {
   @Produces(MediaType.TEXT_HTML)
   fun planGrid(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlan(familyId, planId, fragment = true)
 
+  @GET
+  @Path("/{planId}/evaluations")
+  @Produces(MediaType.TEXT_HTML)
+  fun planEvaluations(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlanEvaluations(familyId, planId)
+
   // -- JSON mutation endpoints --------------------------------------------
 
   @PUT
@@ -258,6 +263,37 @@ class FreestylePlanResource {
     )
   }
 
+  @PUT
+  @Path("/{planId}/evaluations")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun addEvaluation(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @FormParam("title") title: String?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    return planManagement.addEvaluation(familyId, username, planId, title.orEmpty()).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Auswertung hinzugefügt.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/{planId}/evaluations/{evaluationId}")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun removeEvaluation(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("evaluationId") evaluationId: String,
+  ): Response {
+    val username = securityIdentity.principal.name
+    return planManagement.removeEvaluation(familyId, username, planId, evaluationId).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Auswertung entfernt.")).build() },
+    )
+  }
+
   // -- helpers -------------------------------------------------------------
 
   private fun buildPlanInput(name: String?, weekCount: Int?, dailyStart: String?, dailyEnd: String?, weekdays: List<String>?): FreestylePlanInput =
@@ -331,6 +367,24 @@ class FreestylePlanResource {
     )
   }
 
+  private fun renderPlanEvaluations(familyId: String, planId: String): Response {
+    val username = securityIdentity.principal.name
+    return familyManagement.getFamily(familyId, username).fold(
+      ifLeft = { error -> Response.status(statusFor(error)).build() },
+      ifRight = { family ->
+        planManagement.getPlan(familyId, username, planId).fold(
+          ifLeft = { error -> Response.status(statusFor(error)).build() },
+          ifRight = { plan ->
+            Response.ok(
+              planTemplate.getFragment("plan_evaluations")
+                .data("plan", plan.toDetailView(family, userRepository)),
+            ).build()
+          },
+        )
+      },
+    )
+  }
+
   private fun statusFor(error: DomainError): Response.Status = when (error) {
     FamilyError.FAMILY_NOT_FOUND, FreestylePlanError.PLAN_NOT_FOUND -> Response.Status.NOT_FOUND
     FamilyError.NOT_MEMBER, FamilyError.NOT_OWNER, FreestylePlanError.NOT_MEMBER -> Response.Status.FORBIDDEN
@@ -348,6 +402,7 @@ class FreestylePlanResource {
     FreestylePlanError.INVALID_MEMBER.code -> "Ein ausgewähltes Familienmitglied wurde nicht gefunden."
     FreestylePlanError.INVALID_EVENT_SLOT.code -> "Woche oder Wochentag liegen außerhalb des Plans."
     FreestylePlanError.INVALID_TIME_GRANULARITY.code -> "Zeiten müssen auf 0, 15, 30 oder 45 Minuten liegen."
+    FreestylePlanError.EVALUATION_NOT_FOUND.code -> "Auswertung nicht gefunden."
     FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
     else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
   }

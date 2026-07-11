@@ -11,6 +11,9 @@ value class FreestylePlanId(val value: String)
 @JvmInline
 value class FreestylePlanEventId(val value: String)
 
+@JvmInline
+value class FreestylePlanEvaluationId(val value: String)
+
 data class FreestylePlanEvent(
   val id: FreestylePlanEventId,
   val weekIndex: Int,
@@ -22,6 +25,11 @@ data class FreestylePlanEvent(
   val memberIds: List<UserId> = emptyList(),
 )
 
+data class FreestylePlanEvaluation(
+  val id: FreestylePlanEvaluationId,
+  val title: String,
+)
+
 data class FreestylePlan(
   val id: FreestylePlanId,
   val familyId: FamilyId,
@@ -31,4 +39,5 @@ data class FreestylePlan(
   val dailyEnd: LocalTime,
   val weekdays: List<DayOfWeek>,
   val events: List<FreestylePlanEvent> = emptyList(),
+  val evaluations: List<FreestylePlanEvaluation> = emptyList(),
 )

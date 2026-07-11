@@ -48,6 +48,8 @@ data class FreestylePlanWeekOptionView(val value: Int, val label: String)
 
 data class FreestylePlanHourMarkView(val label: String, val topPercent: String)
 
+data class FreestylePlanEvaluationView(val id: String, val title: String)
+
 data class FreestylePlanDetailView(
   val id: String,
   val name: String,
@@ -60,6 +62,7 @@ data class FreestylePlanDetailView(
   val weekOptions: List<FreestylePlanWeekOptionView>,
   val hourMarks: List<FreestylePlanHourMarkView>,
   val gridHeightPx: Int,
+  val evaluations: List<FreestylePlanEvaluationView>,
 )
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -125,6 +128,7 @@ fun FreestylePlan.toDetailView(family: Family, userRepository: UserRepositoryPor
     weekOptions = (0 until weekCount).map { FreestylePlanWeekOptionView(it, "Woche ${it + 1}") },
     hourMarks = buildHourMarks(dailyStart, dailyEnd, totalMinutes),
     gridHeightPx = (totalMinutes * HOUR_HEIGHT_PX / MINUTES_PER_HOUR).toInt().coerceAtLeast(HOUR_HEIGHT_PX),
+    evaluations = evaluations.map { FreestylePlanEvaluationView(id = it.id.value, title = it.title) },
   )
 }
 

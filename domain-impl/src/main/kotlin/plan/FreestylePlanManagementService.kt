@@ -11,6 +11,8 @@ import de.chrgroth.familywall.domain.model.family.Family
 import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -216,6 +218,30 @@ class FreestylePlanManagementService(
     val updated = plan.copy(events = remainingEvents + copiedEvents)
     planRepository.save(updated)
     logger.info { "Freestyle plan day $dayOfWeek of week $weekIndex copied to week $targetWeekIndex for plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun addEvaluation(familyId: String, username: String, planId: String, title: String): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    val trimmedTitle = title.trim()
+    if (trimmedTitle.isBlank()) return FreestylePlanError.BLANK_INPUT.left()
+
+    val evaluation = FreestylePlanEvaluation(id = FreestylePlanEvaluationId(UUID.randomUUID().toString()), title = trimmedTitle)
+    val updated = plan.copy(evaluations = plan.evaluations + evaluation)
+    planRepository.save(updated)
+    logger.info { "Freestyle plan evaluation added to plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun removeEvaluation(familyId: String, username: String, planId: String, evaluationId: String): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    if (plan.evaluations.none { it.id.value == evaluationId }) return FreestylePlanError.EVALUATION_NOT_FOUND.left()
+
+    val updated = plan.copy(evaluations = plan.evaluations.filterNot { it.id.value == evaluationId })
+    planRepository.save(updated)
+    logger.info { "Freestyle plan evaluation $evaluationId removed from plan $planId by $username" }
     return updated.right()
   }
 

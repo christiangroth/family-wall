@@ -43,4 +43,6 @@ interface FreestylePlanManagementPort {
   fun clearWeek(familyId: String, username: String, planId: String, weekIndex: Int): Either<DomainError, FreestylePlan>
   fun clearDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek): Either<DomainError, FreestylePlan>
   fun copyDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek, targetWeekIndex: Int): Either<DomainError, FreestylePlan>
+  fun addEvaluation(familyId: String, username: String, planId: String, title: String): Either<DomainError, FreestylePlan>
+  fun removeEvaluation(familyId: String, username: String, planId: String, evaluationId: String): Either<DomainError, FreestylePlan>
 }
