@@ -31,5 +31,5 @@ class FreestylePlanDocument {
   lateinit var dailyEnd: String
   lateinit var weekdays: List<String>
   lateinit var events: List<FreestylePlanEventDocument>
-  lateinit var evaluations: List<FreestylePlanEvaluationDocument>
+  var evaluations: List<FreestylePlanEvaluationDocument> = emptyList()
 }
