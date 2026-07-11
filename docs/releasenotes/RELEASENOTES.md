@@ -1,3 +1,12 @@
+# 0.10.0 (2026.07.11)
+
+## New Features
+* Auswertungen in Freestyle Plänen können jetzt gespeichert werden: mehrere Auswertungen mit eigenem Titel hinzufügen, die Dauer wird automatisch aktualisiert, einzelne Auswertungen können wieder entfernt werden.
+
+
+
+---
+
 # 0.9.0 (2026.07.11)
 
 ## New Features
