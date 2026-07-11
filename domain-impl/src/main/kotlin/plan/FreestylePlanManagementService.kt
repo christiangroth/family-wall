@@ -20,11 +20,13 @@ import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanManagementPort
+import de.chrgroth.familywall.domain.port.`in`.plan.WeekInsertPosition
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.plan.FreestylePlanRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
+import java.time.DayOfWeek
 import java.time.LocalTime
 import java.util.UUID
 
@@ -149,6 +151,71 @@ class FreestylePlanManagementService(
     val updated = plan.copy(events = plan.events.filterNot { it.id.value == eventId })
     planRepository.save(updated)
     logger.info { "Freestyle plan event $eventId deleted from plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun insertWeek(familyId: String, username: String, planId: String, position: WeekInsertPosition): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    if (plan.weekCount >= MAX_WEEK_COUNT) return FreestylePlanError.INVALID_WEEK_COUNT.left()
+
+    val updated = plan.copy(
+      weekCount = plan.weekCount + 1,
+      events = if (position == WeekInsertPosition.START) plan.events.map { it.copy(weekIndex = it.weekIndex + 1) } else plan.events,
+    )
+    planRepository.save(updated)
+    logger.info { "Freestyle plan week inserted at ${position.name} for plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun clearWeek(familyId: String, username: String, planId: String, weekIndex: Int): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    if (weekIndex !in 0 until plan.weekCount) return FreestylePlanError.INVALID_EVENT_SLOT.left()
+
+    val updated = plan.copy(events = plan.events.filterNot { it.weekIndex == weekIndex })
+    planRepository.save(updated)
+    logger.info { "Freestyle plan week $weekIndex cleared for plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun clearDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    if (weekIndex !in 0 until plan.weekCount || dayOfWeek !in plan.weekdays) return FreestylePlanError.INVALID_EVENT_SLOT.left()
+
+    val updated = plan.copy(events = plan.events.filterNot { it.weekIndex == weekIndex && it.dayOfWeek == dayOfWeek })
+    planRepository.save(updated)
+    logger.info { "Freestyle plan day $dayOfWeek of week $weekIndex cleared for plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun copyDay(
+    familyId: String,
+    username: String,
+    planId: String,
+    weekIndex: Int,
+    dayOfWeek: DayOfWeek,
+    targetWeekIndex: Int,
+  ): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    if (
+      weekIndex !in 0 until plan.weekCount ||
+      targetWeekIndex !in 0 until plan.weekCount ||
+      targetWeekIndex == weekIndex ||
+      dayOfWeek !in plan.weekdays
+    ) {
+      return FreestylePlanError.INVALID_EVENT_SLOT.left()
+    }
+
+    val sourceEvents = plan.events.filter { it.weekIndex == weekIndex && it.dayOfWeek == dayOfWeek }
+    val remainingEvents = plan.events.filterNot { it.weekIndex == targetWeekIndex && it.dayOfWeek == dayOfWeek }
+    val copiedEvents = sourceEvents.map { it.copy(id = FreestylePlanEventId(UUID.randomUUID().toString()), weekIndex = targetWeekIndex) }
+
+    val updated = plan.copy(events = remainingEvents + copiedEvents)
+    planRepository.save(updated)
+    logger.info { "Freestyle plan day $dayOfWeek of week $weekIndex copied to week $targetWeekIndex for plan $planId by $username" }
     return updated.right()
   }
 

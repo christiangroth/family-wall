@@ -40,7 +40,7 @@ data class FreestylePlanEventView(
 
 data class FreestylePlanDayView(val dayOfWeek: String, val label: String, val events: List<FreestylePlanEventView>)
 
-data class FreestylePlanWeekView(val weekIndex: Int, val weekNumber: Int, val days: List<FreestylePlanDayView>)
+data class FreestylePlanWeekView(val weekIndex: Int, val weekNumber: Int, val isFirstWeek: Boolean, val isLastWeek: Boolean, val days: List<FreestylePlanDayView>)
 
 data class FreestylePlanDayOptionView(val value: String, val label: String)
 
@@ -111,7 +111,7 @@ fun FreestylePlan.toDetailView(family: Family, userRepository: UserRepositoryPor
         .map { it.toView(family, userRepository, positions.getValue(it.id)) }
       FreestylePlanDayView(dayOfWeek = day.name, label = day.getDisplayName(TextStyle.SHORT, germanLocale), events = dayEventViews)
     }
-    FreestylePlanWeekView(weekIndex = weekIndex, weekNumber = weekIndex + 1, days = days)
+    FreestylePlanWeekView(weekIndex = weekIndex, weekNumber = weekIndex + 1, isFirstWeek = weekIndex == 0, isLastWeek = weekIndex == weekCount - 1, days = days)
   }
   return FreestylePlanDetailView(
     id = id.value,

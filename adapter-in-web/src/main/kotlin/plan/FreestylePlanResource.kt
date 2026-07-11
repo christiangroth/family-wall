@@ -10,6 +10,7 @@ import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanManagementPort
+import de.chrgroth.familywall.domain.port.`in`.plan.WeekInsertPosition
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
@@ -186,6 +187,74 @@ class FreestylePlanResource {
     return planManagement.deleteEvent(familyId, username, planId, eventId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, "Ereignis gelöscht.")).build() },
+    )
+  }
+
+  @PUT
+  @Path("/{planId}/weeks")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun insertWeek(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @FormParam("position") position: String?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val weekInsertPosition = position?.let { runCatching { WeekInsertPosition.valueOf(it) }.getOrNull() } ?: WeekInsertPosition.END
+    return planManagement.insertWeek(familyId, username, planId, weekInsertPosition).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Woche hinzugefügt.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/{planId}/weeks/{weekIndex}/events")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun clearWeek(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("weekIndex") weekIndex: Int,
+  ): Response {
+    val username = securityIdentity.principal.name
+    return planManagement.clearWeek(familyId, username, planId, weekIndex).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Woche geleert.")).build() },
+    )
+  }
+
+  @DELETE
+  @Path("/{planId}/weeks/{weekIndex}/days/{dayOfWeek}/events")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun clearDay(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("weekIndex") weekIndex: Int,
+    @PathParam("dayOfWeek") dayOfWeek: String,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return invalidEventSlotResult()
+    return planManagement.clearDay(familyId, username, planId, weekIndex, day).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Tag geleert.")).build() },
+    )
+  }
+
+  @PUT
+  @Path("/{planId}/weeks/{weekIndex}/days/{dayOfWeek}/copy")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun copyDay(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("weekIndex") weekIndex: Int,
+    @PathParam("dayOfWeek") dayOfWeek: String,
+    @FormParam("targetWeekIndex") targetWeekIndex: Int?,
+  ): Response {
+    val username = securityIdentity.principal.name
+    val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return invalidEventSlotResult()
+    return planManagement.copyDay(familyId, username, planId, weekIndex, day, targetWeekIndex ?: -1).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, "Tag kopiert.")).build() },
     )
   }
 

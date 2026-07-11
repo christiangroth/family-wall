@@ -18,8 +18,24 @@
 
         <div id="plan-message" class="d-none mb-4" role="alert"></div>
 
+        <div class="card app-card mb-4">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label for="evaluationText" class="form-label mb-0">Auswertung</label>
+                    <input type="text" class="form-control app-form-control" id="evaluationText" style="max-width: 240px;" placeholder="Titel eingeben…" autocomplete="off" data-testid="evaluation-text-input">
+                </div>
+                <div id="evaluationResult" class="mt-2 d-flex flex-wrap align-items-center gap-2" data-testid="evaluation-result"></div>
+            </div>
+        </div>
+
         <div id="plan-grid-container">
             {#fragment id="plan_grid"}
+            <div class="d-flex justify-content-start mb-2">
+                <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekStartBtn" data-testid="insert-week-start-button" title="Woche am Anfang einfügen" aria-label="Woche am Anfang einfügen">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                    Woche am Anfang
+                </button>
+            </div>
             <div class="table-responsive">
                 <table class="table table-sm mb-0 app-table plan-grid-table" data-testid="plan-grid">
                     <thead>
@@ -35,9 +51,14 @@
                         <tr data-testid="plan-week-row" data-week-index="{week.weekIndex}">
                             <td class="plan-time-axis align-top" data-testid="plan-time-axis">
                                 <div class="plan-time-axis-row">
-                                    {#if plan.weekCount > 1}
-                                    <div class="plan-week-number app-section-label" data-testid="plan-week-number">{week.weekNumber}</div>
-                                    {/if}
+                                    <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
+                                        {#if plan.weekCount > 1}
+                                        <div class="plan-week-number app-section-label" data-testid="plan-week-number">{week.weekNumber}</div>
+                                        {/if}
+                                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-clear-week-button" data-week-index="{week.weekIndex}" data-testid="clear-week-button" title="Woche leeren" aria-label="Woche leeren">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                        </button>
+                                    </div>
                                     <div class="plan-time-axis-inner" style="height: {plan.gridHeightPx}px;">
                                         {#for mark in plan.hourMarks}
                                         <div class="plan-time-mark" style="top: {mark.topPercent}%;">{mark.label}</div>
@@ -59,9 +80,24 @@
                                     </div>
                                     {/for}
                                 </div>
-                                <button type="button" class="btn btn-app-secondary btn-sm w-100 plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
-                                </button>
+                                <div class="d-flex gap-1 mt-1" data-testid="plan-day-actions">
+                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                                    </button>
+                                    {#if !week.isFirstWeek}
+                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="prev" data-testid="copy-day-prev-button" title="Tag in vorherige Woche kopieren" aria-label="Tag in vorherige Woche kopieren">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/></svg>
+                                    </button>
+                                    {/if}
+                                    {#if !week.isLastWeek}
+                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="next" data-testid="copy-day-next-button" title="Tag in nächste Woche kopieren" aria-label="Tag in nächste Woche kopieren">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></svg>
+                                    </button>
+                                    {/if}
+                                    <button type="button" class="btn btn-app-danger btn-sm flex-fill plan-clear-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="clear-day-button" title="Tag leeren" aria-label="Tag leeren">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                    </button>
+                                </div>
                             </td>
                             {/for}
                         </tr>
@@ -69,7 +105,36 @@
                     </tbody>
                 </table>
             </div>
+            <div class="d-flex justify-content-start mt-2">
+                <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekEndBtn" data-testid="insert-week-end-button" title="Woche am Ende einfügen" aria-label="Woche am Ende einfügen">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                    Woche am Ende
+                </button>
+            </div>
             {/fragment}
+        </div>
+    </div>
+
+    <!-- Confirm Plan Action Modal -->
+    <div class="modal fade" id="confirmPlanActionModal" tabindex="-1" aria-labelledby="confirmPlanActionModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmPlanActionModalLabel">Aktion bestätigen</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmPlanActionText" data-testid="confirm-plan-action-text"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                    </button>
+                    <button type="button" class="btn btn-app-danger" id="confirmPlanActionBtn" data-testid="confirm-plan-action-button" title="Bestätigen" aria-label="Bestätigen">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -155,6 +220,7 @@
             var planId = '{plan.id}';
             var dailyStart = '{plan.dailyStart}';
             var dailyEnd = '{plan.dailyEnd}';
+            var weekCount = {plan.weekCount};
             var RASTER_MINUTES = 30;
             var DEFAULT_EVENT_DURATION_MINUTES = 60;
             var messagePanel = document.getElementById('plan-message');
@@ -211,10 +277,69 @@
                     var response = await fetch('/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/grid', { cache: 'no-store' });
                     var html = await response.text();
                     document.getElementById('plan-grid-container').innerHTML = html;
+                    weekCount = document.querySelectorAll('[data-testid="plan-week-row"]').length;
+                    var planInfo = document.querySelector('[data-testid="plan-info"]');
+                    if (planInfo) {
+                        planInfo.textContent = weekCount + ' Woche(n) · ' + dailyStart + ' – ' + dailyEnd;
+                    }
+                    rebuildWeekOptions();
+                    renderEvaluation();
                 } catch (e) {
                     showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
                 }
             }
+
+            function rebuildWeekOptions() {
+                var select = document.getElementById('eventWeek');
+                var previousValue = select.value;
+                select.innerHTML = '';
+                for (var weekIndex = 0; weekIndex < weekCount; weekIndex++) {
+                    var option = document.createElement('option');
+                    option.value = weekIndex;
+                    option.textContent = 'Woche ' + (weekIndex + 1);
+                    select.appendChild(option);
+                }
+                if (previousValue && parseInt(previousValue, 10) < weekCount) {
+                    select.value = previousValue;
+                }
+            }
+
+            function formatDuration(minutes) {
+                if (minutes <= 0) { return '0min'; }
+                var hours = Math.floor(minutes / 60);
+                var mins = minutes % 60;
+                if (hours > 0 && mins > 0) { return hours + 'h ' + mins + 'min'; }
+                if (hours > 0) { return hours + 'h'; }
+                return mins + 'min';
+            }
+
+            function renderEvaluation() {
+                var resultEl = document.getElementById('evaluationResult');
+                var query = document.getElementById('evaluationText').value.trim();
+                if (!query) {
+                    resultEl.innerHTML = '';
+                    return;
+                }
+
+                var minutesPerWeek = {};
+                var totalMinutes = 0;
+                document.querySelectorAll('.plan-event').forEach(function (eventEl) {
+                    if ((eventEl.getAttribute('data-event-title') || '').trim() !== query) { return; }
+                    var eventWeekIndex = eventEl.getAttribute('data-event-week-index');
+                    var duration = timeToMinutes(eventEl.getAttribute('data-event-end')) - timeToMinutes(eventEl.getAttribute('data-event-start'));
+                    minutesPerWeek[eventWeekIndex] = (minutesPerWeek[eventWeekIndex] || 0) + duration;
+                    totalMinutes += duration;
+                });
+
+                var badges = [];
+                for (var weekIndex = 0; weekIndex < weekCount; weekIndex++) {
+                    badges.push('<span class="badge app-badge-muted" data-testid="evaluation-week-' + weekIndex + '">Woche ' + (weekIndex + 1) + ': ' + formatDuration(minutesPerWeek[weekIndex] || 0) + '</span>');
+                }
+                badges.push('<span class="badge app-badge-processing" data-testid="evaluation-total">Gesamt: ' + formatDuration(totalMinutes) + '</span>');
+                resultEl.innerHTML = badges.join('');
+            }
+
+            document.getElementById('evaluationText').addEventListener('input', renderEvaluation);
 
             async function fetchForm(method, url, formData) {
                 try {
@@ -295,7 +420,75 @@
                 eventForm.querySelector('[type="submit"]').disabled = false;
             });
 
-            document.getElementById('plan-grid-container').addEventListener('click', function (e) {
+            var confirmPlanActionModalEl = document.getElementById('confirmPlanActionModal');
+            var confirmPlanActionText = document.getElementById('confirmPlanActionText');
+            var pendingPlanAction = null;
+
+            function requestConfirmation(text, action) {
+                confirmPlanActionText.textContent = text;
+                pendingPlanAction = action;
+                bootstrap.Modal.getOrCreateInstance(confirmPlanActionModalEl).show();
+            }
+
+            document.getElementById('confirmPlanActionBtn').addEventListener('click', async function () {
+                if (!pendingPlanAction) { return; }
+                var action = pendingPlanAction;
+                pendingPlanAction = null;
+                bootstrap.Modal.getInstance(confirmPlanActionModalEl).hide();
+                var result = await action();
+                showMessage(result.ok, result.message);
+                if (result.ok) { await refreshGrid(); }
+            });
+
+            document.getElementById('plan-grid-container').addEventListener('click', async function (e) {
+                var insertWeekStartBtn = e.target.closest('#insertWeekStartBtn');
+                if (insertWeekStartBtn) {
+                    var insertStartResult = await fetchForm('PUT', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks', { position: 'START' });
+                    showMessage(insertStartResult.ok, insertStartResult.message);
+                    if (insertStartResult.ok) { await refreshGrid(); }
+                    return;
+                }
+
+                var insertWeekEndBtn = e.target.closest('#insertWeekEndBtn');
+                if (insertWeekEndBtn) {
+                    var insertEndResult = await fetchForm('PUT', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks', { position: 'END' });
+                    showMessage(insertEndResult.ok, insertEndResult.message);
+                    if (insertEndResult.ok) { await refreshGrid(); }
+                    return;
+                }
+
+                var clearWeekBtn = e.target.closest('.plan-clear-week-button');
+                if (clearWeekBtn) {
+                    var clearWeekIndex = clearWeekBtn.getAttribute('data-week-index');
+                    requestConfirmation('Möchtest du diese Woche wirklich leeren? Alle Einträge dieser Woche werden unwiderruflich gelöscht.', function () {
+                        return fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks/' + encodeURIComponent(clearWeekIndex) + '/events');
+                    });
+                    return;
+                }
+
+                var clearDayBtn = e.target.closest('.plan-clear-day-button');
+                if (clearDayBtn) {
+                    var clearDayWeekIndex = clearDayBtn.getAttribute('data-week-index');
+                    var clearDayOfWeek = clearDayBtn.getAttribute('data-day-of-week');
+                    requestConfirmation('Möchtest du diesen Tag wirklich leeren? Alle Einträge dieses Tages werden unwiderruflich gelöscht.', function () {
+                        return fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks/' + encodeURIComponent(clearDayWeekIndex) + '/days/' + encodeURIComponent(clearDayOfWeek) + '/events');
+                    });
+                    return;
+                }
+
+                var copyDayBtn = e.target.closest('.plan-copy-day-button');
+                if (copyDayBtn) {
+                    var copyWeekIndex = parseInt(copyDayBtn.getAttribute('data-week-index'), 10);
+                    var copyDayOfWeek = copyDayBtn.getAttribute('data-day-of-week');
+                    var copyDirection = copyDayBtn.getAttribute('data-direction');
+                    var targetWeekIndex = copyDirection === 'next' ? copyWeekIndex + 1 : copyWeekIndex - 1;
+                    var directionLabel = copyDirection === 'next' ? 'nächste' : 'vorherige';
+                    requestConfirmation('Möchtest du diesen Tag wirklich in die ' + directionLabel + ' Woche kopieren? Bestehende Einträge am Zieltag werden unwiderruflich überschrieben.', function () {
+                        return fetchForm('PUT', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks/' + encodeURIComponent(copyWeekIndex) + '/days/' + encodeURIComponent(copyDayOfWeek) + '/copy', { targetWeekIndex: String(targetWeekIndex) });
+                    });
+                    return;
+                }
+
                 var dayGrid = e.target.closest('.plan-day-grid');
                 if (!dayGrid || e.target.closest('.plan-event')) { return; }
                 var dayCell = dayGrid.closest('.plan-day-cell');

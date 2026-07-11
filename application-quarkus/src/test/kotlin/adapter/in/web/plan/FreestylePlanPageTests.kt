@@ -407,6 +407,217 @@ class FreestylePlanPageTests {
       .body(containsString("""<div class="plan-week-number app-section-label" data-testid="plan-week-number">2</div>"""))
   }
 
+  @Test
+  fun `plan grid shows copy and clear day buttons only where applicable`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 3,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    val body = given()
+      .`when`()
+      .get("/ui/${family.id.value}/plans/${plan.id.value}")
+      .then()
+      .statusCode(200)
+      .extract().body().asString()
+
+    assertThat(body).contains("""data-testid="clear-week-button"""")
+    assertThat(body).contains("""data-testid="clear-day-button"""")
+    assertThat(body).contains("""data-testid="insert-week-start-button"""")
+    assertThat(body).contains("""data-testid="insert-week-end-button"""")
+    // first week (index 0): no copy-to-previous button, but copy-to-next is present
+    assertThat(body.substringBefore("""data-week-index="1"""")).doesNotContain("copy-day-prev-button")
+    assertThat(body.substringBefore("""data-week-index="1"""")).contains("copy-day-next-button")
+    // last week (index 2): copy-to-previous present, no copy-to-next
+    val lastWeekSection = body.substringAfterLast("""data-testid="plan-week-row" data-week-index="2"""")
+    assertThat(lastWeekSection).contains("copy-day-prev-button")
+    assertThat(lastWeekSection).doesNotContain("copy-day-next-button")
+  }
+
+  @Test
+  fun `insert week at start shifts existing events into the following week`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Fußballtraining")
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("position", "START")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/weeks")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!
+    assertThat(updated.weekCount).isEqualTo(2)
+    assertThat(updated.events.single().weekIndex).isEqualTo(1)
+  }
+
+  @Test
+  fun `insert week at end keeps existing events in place`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Fußballtraining")
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("position", "END")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/weeks")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!
+    assertThat(updated.weekCount).isEqualTo(2)
+    assertThat(updated.events.single().weekIndex).isEqualTo(0)
+  }
+
+  @Test
+  fun `clear week deletes all events of that week only`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 2,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Woche1")
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "1")
+      .formParam("dayOfWeek", "MONDAY")
+      .formParam("start", "09:00")
+      .formParam("end", "10:00")
+      .formParam("title", "Woche2")
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+
+    given()
+      .`when`()
+      .delete("/ui/${family.id.value}/plans/${plan.id.value}/weeks/0/events")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!
+    assertThat(updated.events).hasSize(1)
+    assertThat(updated.events.single().title).isEqualTo("Woche2")
+  }
+
+  @Test
+  fun `clear day deletes all events of that day only`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Montag")
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "0")
+      .formParam("dayOfWeek", "TUESDAY")
+      .formParam("start", "09:00")
+      .formParam("end", "10:00")
+      .formParam("title", "Dienstag")
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+
+    given()
+      .`when`()
+      .delete("/ui/${family.id.value}/plans/${plan.id.value}/weeks/0/days/MONDAY/events")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!
+    assertThat(updated.events).hasSize(1)
+    assertThat(updated.events.single().title).isEqualTo("Dienstag")
+  }
+
+  @Test
+  fun `copy day copies events to the following week and overwrites existing events there`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 2,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    addEvent(plan, start = "09:00", end = "10:00", title = "Woche1")
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("weekIndex", "1")
+      .formParam("dayOfWeek", "MONDAY")
+      .formParam("start", "11:00")
+      .formParam("end", "12:00")
+      .formParam("title", "AlteWoche2")
+      .formParam("color", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/events")
+      .then()
+      .statusCode(200)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("targetWeekIndex", "1")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/weeks/0/days/MONDAY/copy")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!
+    assertThat(updated.events).hasSize(2)
+    assertThat(updated.events.map { it.title }).containsExactlyInAnyOrder("Woche1", "Woche1")
+  }
+
   private fun addEvent(plan: FreestylePlan, start: String, end: String, title: String) {
     given()
       .contentType("application/x-www-form-urlencoded")

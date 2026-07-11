@@ -24,6 +24,12 @@ data class FreestylePlanEventInput(
   val memberUsernames: List<String>,
 )
 
+enum class WeekInsertPosition {
+  START,
+  END,
+  ;
+}
+
 interface FreestylePlanManagementPort {
   fun listPlans(familyId: String, username: String): Either<DomainError, List<FreestylePlan>>
   fun getPlan(familyId: String, username: String, planId: String): Either<DomainError, FreestylePlan>
@@ -33,4 +39,8 @@ interface FreestylePlanManagementPort {
   fun addEvent(familyId: String, username: String, planId: String, input: FreestylePlanEventInput): Either<DomainError, FreestylePlan>
   fun updateEvent(familyId: String, username: String, planId: String, eventId: String, input: FreestylePlanEventInput): Either<DomainError, FreestylePlan>
   fun deleteEvent(familyId: String, username: String, planId: String, eventId: String): Either<DomainError, FreestylePlan>
+  fun insertWeek(familyId: String, username: String, planId: String, position: WeekInsertPosition): Either<DomainError, FreestylePlan>
+  fun clearWeek(familyId: String, username: String, planId: String, weekIndex: Int): Either<DomainError, FreestylePlan>
+  fun clearDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek): Either<DomainError, FreestylePlan>
+  fun copyDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek, targetWeekIndex: Int): Either<DomainError, FreestylePlan>
 }

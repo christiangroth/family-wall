@@ -17,6 +17,7 @@ import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
+import de.chrgroth.familywall.domain.port.`in`.plan.WeekInsertPosition
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.plan.FreestylePlanRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
@@ -354,6 +355,194 @@ class FreestylePlanManagementServiceTests {
 
     assertThat(result.isRight()).isTrue()
     assertThat(result.getOrNull()!!.events).isEmpty()
+  }
+
+  @Test
+  fun `insertWeek at start shifts existing events by one week and increments week count`() {
+    val f = family()
+    val existingEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "A", color = "#fff")
+    val p = plan(f.id, weekCount = 2, events = listOf(existingEvent))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.insertWeek(f.id.value, "owner", p.id.value, position = WeekInsertPosition.START)
+
+    assertThat(result.isRight()).isTrue()
+    val updated = result.getOrNull()!!
+    assertThat(updated.weekCount).isEqualTo(3)
+    assertThat(updated.events.single().weekIndex).isEqualTo(1)
+  }
+
+  @Test
+  fun `insertWeek at end leaves existing events untouched and increments week count`() {
+    val f = family()
+    val existingEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "A", color = "#fff")
+    val p = plan(f.id, weekCount = 2, events = listOf(existingEvent))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.insertWeek(f.id.value, "owner", p.id.value, position = WeekInsertPosition.END)
+
+    assertThat(result.isRight()).isTrue()
+    val updated = result.getOrNull()!!
+    assertThat(updated.weekCount).isEqualTo(3)
+    assertThat(updated.events.single().weekIndex).isEqualTo(0)
+  }
+
+  @Test
+  fun `insertWeek fails when the plan already has the maximum number of weeks`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 8)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.insertWeek(f.id.value, "owner", p.id.value, position = WeekInsertPosition.END)
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_WEEK_COUNT)
+  }
+
+  @Test
+  fun `insertWeek succeeds when the plan is just below the maximum number of weeks`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 7)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.insertWeek(f.id.value, "owner", p.id.value, position = WeekInsertPosition.END)
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.weekCount).isEqualTo(8)
+  }
+
+  @Test
+  fun `clearWeek removes only events of the given week`() {
+    val f = family()
+    val week0Event = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "A", color = "#fff")
+    val week1Event = FreestylePlanEvent(FreestylePlanEventId("e2"), weekIndex = 1, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "B", color = "#fff")
+    val p = plan(f.id, weekCount = 2, events = listOf(week0Event, week1Event))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.clearWeek(f.id.value, "owner", p.id.value, weekIndex = 0)
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.events).containsExactly(week1Event)
+  }
+
+  @Test
+  fun `clearWeek fails for a week index outside the plan`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 2)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.clearWeek(f.id.value, "owner", p.id.value, weekIndex = 5)
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
+  }
+
+  @Test
+  fun `clearDay removes only events of the given week and weekday`() {
+    val f = family()
+    val mondayEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "A", color = "#fff")
+    val tuesdayEvent = FreestylePlanEvent(FreestylePlanEventId("e2"), weekIndex = 0, dayOfWeek = DayOfWeek.TUESDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "B", color = "#fff")
+    val p = plan(f.id, weekCount = 2, events = listOf(mondayEvent, tuesdayEvent))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.clearDay(f.id.value, "owner", p.id.value, weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY)
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.events).containsExactly(tuesdayEvent)
+  }
+
+  @Test
+  fun `clearDay fails for a weekday outside the plan`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 1, weekdays = listOf(DayOfWeek.MONDAY))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.clearDay(f.id.value, "owner", p.id.value, weekIndex = 0, dayOfWeek = DayOfWeek.SUNDAY)
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
+  }
+
+  @Test
+  fun `copyDay copies source day events to the target week with new ids and overwrites existing target events`() {
+    val f = family()
+    val sourceEvent = FreestylePlanEvent(FreestylePlanEventId("e1"), weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "A", color = "#fff")
+    val overwrittenEvent = FreestylePlanEvent(FreestylePlanEventId("e2"), weekIndex = 1, dayOfWeek = DayOfWeek.MONDAY, start = LocalTime.of(11, 0), end = LocalTime.of(12, 0), title = "B", color = "#fff")
+    val otherDayEvent = FreestylePlanEvent(FreestylePlanEventId("e3"), weekIndex = 1, dayOfWeek = DayOfWeek.TUESDAY, start = LocalTime.of(9, 0), end = LocalTime.of(10, 0), title = "C", color = "#fff")
+    val p = plan(f.id, weekCount = 2, events = listOf(sourceEvent, overwrittenEvent, otherDayEvent))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.copyDay(f.id.value, "owner", p.id.value, weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, targetWeekIndex = 1)
+
+    assertThat(result.isRight()).isTrue()
+    val updated = result.getOrNull()!!
+    assertThat(updated.events).hasSize(3)
+    assertThat(updated.events).contains(sourceEvent, otherDayEvent)
+    assertThat(updated.events).doesNotContain(overwrittenEvent)
+    val copiedEvent = updated.events.single { it.id != sourceEvent.id && it.id != otherDayEvent.id }
+    assertThat(copiedEvent.title).isEqualTo("A")
+    assertThat(copiedEvent.weekIndex).isEqualTo(1)
+    assertThat(copiedEvent.id).isNotEqualTo(sourceEvent.id)
+  }
+
+  @Test
+  fun `copyDay fails when target week index is out of range`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 2)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.copyDay(f.id.value, "owner", p.id.value, weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, targetWeekIndex = 5)
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
+  }
+
+  @Test
+  fun `copyDay fails when target week equals the source week`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 2)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.copyDay(f.id.value, "owner", p.id.value, weekIndex = 0, dayOfWeek = DayOfWeek.MONDAY, targetWeekIndex = 0)
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
+  }
+
+  @Test
+  fun `copyDay fails for a weekday outside the plan`() {
+    val f = family()
+    val p = plan(f.id, weekCount = 2, weekdays = listOf(DayOfWeek.MONDAY))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.copyDay(f.id.value, "owner", p.id.value, weekIndex = 0, dayOfWeek = DayOfWeek.SUNDAY, targetWeekIndex = 1)
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVENT_SLOT)
   }
 
   @Test
