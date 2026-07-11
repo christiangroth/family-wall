@@ -1,3 +1,12 @@
+# 0.10.1 (2026.07.11)
+
+## Bugfixes / Chore
+* Fixed an error when opening freestyle plans that were created before the evaluations feature existed.
+
+
+
+---
+
 # 0.10.0 (2026.07.11)
 
 ## New Features
