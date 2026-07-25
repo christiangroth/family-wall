@@ -65,6 +65,28 @@ Perform a systematic self-review following [docs/coding-guidelines/role-reviewer
 - If the local build fails, fix the underlying issue before committing — do not work around it, disable checks, or push additional "fix" commits on top of a known-red state.
 - Automatic CI on `main` remains the final safety net after merge. If it ever goes red, treat it as a priority bug and fix it immediately.
 - If a human reviewer wants an independent CI run on a PR branch before merging, it can still be triggered manually via `workflow_dispatch` in the Actions tab.
+- **Exception for time-limited agent sessions:** see "Running Gradle in Time-Limited Agent Sessions" below — the local build is scoped, not skipped.
+
+## Running Gradle in Time-Limited Agent Sessions
+
+This applies whenever a single command execution is time-limited (e.g. the Claude Code GitHub Action, whose Bash tool has a hard execution ceiling of a few minutes per call). A full multi-module `./gradlew build` can exceed that ceiling and gets killed at an inconsistent point from run to run. Note that in this repository there is **no CI safety net on branch pushes** (`gradle.yml` only runs on `main`) — the local build described above IS the actual quality gate, so it cannot simply be skipped or replaced by "wait for CI".
+
+- **Never background a Gradle invocation** (no `run_in_background` / async execution). A build that keeps running after its tool call is considered "timed out" produces results that cannot be trusted or awaited.
+- **Scope each build/test run to the module(s) you actually touched**, e.g. `./gradlew :module-name:build`, rather than the whole-repo `build` — this keeps the mandatory local verification fast enough to fit the time budget while still being a real, full (compile + test + static analysis) check for the affected code.
+- If a change is broad enough that even a scoped build risks exceeding the time budget, split the work into smaller, sequential commits (build/test one module at a time) rather than attempting one large invocation.
+
+## Task Completion
+
+A task is only complete once:
+1. The relevant module(s) you touched have a green scoped build (see above) — there is no branch CI to fall back on here.
+2. Changes are committed and pushed.
+3. A pull request is open via `gh pr create` — check first with `gh pr list --head <branch>` whether one already exists for the branch; if so, use `gh pr edit` instead of opening a second one.
+
+Never end a task with "PR still to be opened" as an open item, and never end silently after a partial change. If a step fails (e.g. `git push` or `gh pr create`), retry (e.g. with a different branch name); if it still fails, state the failure and the reason explicitly in a comment. If, after investigation, no code change turns out to be needed, say so explicitly in a comment instead of ending without any response.
+
+## Incremental Commits
+
+Don't wait until the very end and bundle everything into one commit: commit and push after each self-contained step (each still needs its own green scoped build per the rule above). As soon as the first meaningful commit is pushed, open a draft pull request (`gh pr create --draft`) and keep updating its description as work progresses; only take it out of draft once everything is done. This way, even an interrupted run leaves a visible trace instead of ending without one.
 
 ## Formatting
 
