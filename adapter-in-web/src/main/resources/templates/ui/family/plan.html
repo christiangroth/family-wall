@@ -24,7 +24,7 @@
                     <label for="evaluationTitleInput" class="form-label mb-0">Auswertung</label>
                     <input type="text" class="form-control app-form-control" id="evaluationTitleInput" style="max-width: 240px;" placeholder="Titel eingeben…" autocomplete="off" data-testid="evaluation-title-input">
                     <button type="button" class="btn btn-app-secondary btn-sm" id="addEvaluationBtn" data-testid="add-evaluation-button" title="Auswertung hinzufügen" aria-label="Auswertung hinzufügen">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div id="evaluation-list-container" class="mt-2">
@@ -34,7 +34,7 @@
                         <span class="fw-semibold">{evaluation.title}</span>
                         <div class="d-flex flex-wrap align-items-center gap-2" data-testid="evaluation-result"></div>
                         <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-remove-evaluation-button" data-evaluation-id="{evaluation.id}" data-testid="remove-evaluation-button" title="Auswertung entfernen" aria-label="Auswertung entfernen">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                     {/for}
@@ -47,7 +47,7 @@
             {#fragment id="plan_grid"}
             <div class="d-flex justify-content-start mb-2">
                 <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekStartBtn" data-testid="insert-week-start-button" title="Woche am Anfang einfügen" aria-label="Woche am Anfang einfügen">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     Woche am Anfang
                 </button>
             </div>
@@ -71,7 +71,7 @@
                                         <div class="plan-week-number app-section-label" data-testid="plan-week-number">{week.weekNumber}</div>
                                         {/if}
                                         <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-clear-week-button" data-week-index="{week.weekIndex}" data-testid="clear-week-button" title="Woche leeren" aria-label="Woche leeren">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                     <div class="plan-time-axis-inner" style="height: {plan.gridHeightPx}px;">
@@ -97,20 +97,20 @@
                                 </div>
                                 <div class="d-flex gap-1 mt-1" data-testid="plan-day-actions">
                                     <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
                                     </button>
                                     {#if !week.isFirstWeek}
                                     <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="prev" data-testid="copy-day-prev-button" title="Tag in vorherige Woche kopieren" aria-label="Tag in vorherige Woche kopieren">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/></svg>
+                                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
                                     </button>
                                     {/if}
                                     {#if !week.isLastWeek}
                                     <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="next" data-testid="copy-day-next-button" title="Tag in nächste Woche kopieren" aria-label="Tag in nächste Woche kopieren">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8"/></svg>
+                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
                                     </button>
                                     {/if}
                                     <button type="button" class="btn btn-app-danger btn-sm flex-fill plan-clear-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="clear-day-button" title="Tag leeren" aria-label="Tag leeren">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                                        <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
@@ -122,7 +122,7 @@
             </div>
             <div class="d-flex justify-content-start mt-2">
                 <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekEndBtn" data-testid="insert-week-end-button" title="Woche am Ende einfügen" aria-label="Woche am Ende einfügen">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2"/></svg>
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     Woche am Ende
                 </button>
             </div>
@@ -143,10 +143,10 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
                     <button type="button" class="btn btn-app-danger" id="confirmPlanActionBtn" data-testid="confirm-plan-action-button" title="Bestätigen" aria-label="Bestätigen">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                        <i class="bi bi-check-lg" aria-hidden="true"></i>
                     </button>
                 </div>
             </div>
@@ -213,13 +213,13 @@
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-app-secondary me-auto" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8 2.146 2.854Z"/></svg>
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
                         <button type="button" class="btn btn-app-danger d-none" id="deleteEventBtn" title="Löschen" aria-label="Löschen" data-testid="delete-event-button">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                         <button type="submit" class="btn btn-app-primary" data-testid="event-submit-button" title="Speichern" aria-label="Speichern">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/></svg>
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
                 </form>

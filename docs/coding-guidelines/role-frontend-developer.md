@@ -10,7 +10,7 @@ focused libraries with a clear purpose. Your code is as minimal as needed and as
 - **Templates:** Qute (Quarkus SSR)
 - **CSS:** Bootstrap 5 via WebJar
 - **Interactivity:** Vanilla JS with `fetch()` API
-- **Icons:** Font Awesome via WebJar
+- **Icons:** Bootstrap Icons via WebJar (`<i class="bi bi-...">`)
 - **Live Updates:** Server-Sent Events via `sse-utils.js` helper
 - **Markdown rendering:** marked via WebJar (used exclusively on docs and release notes pages)
 - **Not used:** React, Vue, Angular, TypeScript, Webpack, npm, Node.js, htmx
@@ -31,7 +31,7 @@ dedicated view model class inside `adapter-in-web`.
 - Interactions and form submissions via `fetch()` API; use `postWithButton` helper from `settings-utils.js` for standard POST actions
 - Vanilla JS only; kept minimal and commented for non-trivial logic (e.g., SSE handling)
 - Fragments are independently renderable – they work as both SSE push targets and initial page loads
-- WebJar dependencies (Bootstrap, Font Awesome) are managed via the Gradle version catalog (`libs.versions.toml`)
+- WebJar dependencies (Bootstrap, Bootstrap Icons) are managed via the Gradle version catalog (`libs.versions.toml`)
 - The visible application name rendered in HTML must come from `quarkus.application.name`
 - No business logic in templates – domain decisions belong in the backend, presentation transformations belong in the resource class or `adapter-in-web`
 
@@ -257,8 +257,9 @@ All data tables must follow this structure. See also the CSS classes table above
 All modals must follow this structure.
 
 **Modal footer buttons are icon-only, not icon-plus-text** – see "Icon-Only Compact Buttons" below. Every footer button still needs `title`/`aria-label` with the full German
-action description, since the icon alone is not sufficient for accessibility. In the examples below, `{#cancel-icon}`, `{#check-icon}` and `{#trash-icon}` are placeholders for
-the inline SVG markup (there is no actual Qute tag with that name) – copy the existing inline SVGs from `users.html`/`calendars.html`/`overview.html` for the real markup.
+action description, since the icon alone is not sufficient for accessibility. Use the Bootstrap Icons classes directly: `<i class="bi bi-x-lg" aria-hidden="true"></i>` for
+cancel, `<i class="bi bi-check-lg" aria-hidden="true"></i>` for confirm/save, and `<i class="bi bi-trash" aria-hidden="true"></i>` for delete – see `users.html`/`calendars.html`/
+`overview.html` for existing usage.
 
 ### Basic edit / create modal
 
@@ -279,8 +280,8 @@ the inline SVG markup (there is no actual Qute tag with that name) – copy the 
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel">{#cancel-icon}</button>
-          <button type="submit" class="btn btn-app-primary" data-testid="foo-submit-button" title="Save" aria-label="Save">{#check-icon}</button>
+          <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+          <button type="submit" class="btn btn-app-primary" data-testid="foo-submit-button" title="Save" aria-label="Save"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
         </div>
       </form>
     </div>
@@ -306,8 +307,8 @@ edit modal's Cancel/Save pair:
         <p>Are you sure you want to delete <strong id="deleteFooName" data-testid="delete-foo-name"></strong>? This action cannot be undone.</p>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel">{#cancel-icon}</button>
-        <button type="button" class="btn btn-app-danger" id="confirmDeleteBtn" data-testid="confirm-delete-button" title="Delete" aria-label="Delete">{#trash-icon}</button>
+        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Cancel" aria-label="Cancel"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        <button type="button" class="btn btn-app-danger" id="confirmDeleteBtn" data-testid="confirm-delete-button" title="Delete" aria-label="Delete"><i class="bi bi-trash" aria-hidden="true"></i></button>
       </div>
     </div>
   </div>
