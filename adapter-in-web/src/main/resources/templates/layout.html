@@ -41,6 +41,19 @@
             padding-left: 0.375rem;
             padding-right: 0.375rem;
         }
+        /* Shared page-content wrapper: full width on small/medium screens, capped and centered
+           on large screens so lines/tables don't stretch edge-to-edge on wide monitors. Used
+           by every page instead of Bootstrap's `.container`/`.container-fluid` directly. */
+        .app-page-container {
+            width: 100%;
+        }
+        @media (min-width: 992px) {
+            .app-page-container {
+                max-width: 66.6667%;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
         .btn-brand {
             background-color: var(--brand-green);
             color: #000000;

@@ -96,6 +96,15 @@ All app-specific CSS classes are defined in the `<style>` block in `layout.html`
 | `.app-badge-high`       | Red priority badge (`HIGH`) – add alongside Bootstrap `.badge`                               |
 | `.app-badge-muted`      | Grey status/label badge – add alongside Bootstrap `.badge`                                   |
 | `.docs-content`         | Markdown-rendered documentation pages                                                        |
+| `.app-page-container`   | Root page-content wrapper – full width on small/medium screens, capped and centered on large screens |
+
+## Page Container
+
+Every content template must wrap its root content in `<div class="app-page-container py-4 px-3 px-md-4">` instead of Bootstrap's `.container`/`.container-fluid` or an ad-hoc
+width style. This keeps page width consistent across the whole app and stops tables and long lines from stretching edge-to-edge on wide monitors. `.app-page-container` is
+defined once in `layout.html` and is the single source of truth for page width – do not add a competing `max-width` or container class on a page's root element.
+
+This does not apply to templates that are not a normal page-content root, e.g. `login.html`'s full-viewport centered auth card, or reusable fragments under `templates/tags/`.
 
 ## Button Placement Rules
 
