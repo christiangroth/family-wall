@@ -73,32 +73,9 @@ class DocsPageTests {
       .statusCode(404)
   }
 
-  @Test
-  fun `docs releasenotes page is available and renders markdown content`() {
-    given()
-      .`when`()
-      .get("/docs/releasenotes/RELEASENOTES.md")
-      .then()
-      .statusCode(200)
-      .contentType(containsString("text/html"))
-      .body(containsString("docs-rendered"))
-  }
-
-  @Test
-  fun `docs releasenotes page contains raw markdown in textarea and rendering script`() {
-    val body = given()
-      .`when`()
-      .get("/docs/releasenotes/RELEASENOTES.md")
-      .then()
-      .statusCode(200)
-      .extract()
-      .body()
-      .asString()
-
-    assertThat(body).contains("""id="docs-raw"""")
-    assertThat(body).contains("marked.parse(")
-    assertThat(body.indexOf("marked.umd.js")).isLessThan(body.indexOf("marked.parse("))
-  }
+  // `/docs/releasenotes/RELEASENOTES.md` is now rendered by the dedicated ReleaseNotesResource (see
+  // ReleaseNotesPageTests) instead of this generic markdown viewer; the literal path takes precedence
+  // over this resource's templated `/docs/{subdir}/{filename}` path for that one file.
 
   private fun assertMarkdownRenderingPipeline(body: String, expectedMarkdownContent: String) {
     assertThat(body).contains("""id="docs-raw"""")

@@ -24,7 +24,7 @@ class DocsFileResource {
   @Location("docs.html")
   private lateinit var docsTemplate: Template
 
-  private val allowedSubdirs = setOf("arc42", "adr", "coding-guidelines", "releasenotes")
+  private val allowedSubdirs = setOf("arc42", "adr", "coding-guidelines")
 
   @GET
   @Authenticated

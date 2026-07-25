@@ -1,0 +1,1 @@
+* Die Release Notes lassen sich jetzt direkt in der App ansehen: über den Versionslink oder das Technik-Menü öffnet sich eine Übersicht mit ausklappbaren Versionsgruppen statt der reinen Markdown-Datei.
