@@ -267,6 +267,12 @@
             background-color: var(--color-bg-card);
             border-color: var(--color-border);
         }
+        /* Bootstrap removes the top border on all but the first item, assuming items are stacked
+           flush with no gap. Our items use spacing (e.g. mb-2) between them, so without this the
+           top edge of every item but the first is visibly missing. */
+        .app-accordion-item:not(:first-of-type) {
+            border-top: var(--bs-accordion-border-width) solid var(--color-border);
+        }
         .app-accordion-item .accordion-button {
             background-color: var(--color-bg-card);
             color: var(--color-text-primary);
@@ -276,6 +282,12 @@
             background-color: var(--color-bg-card);
             color: var(--color-text-primary);
             box-shadow: none;
+        }
+        /* Bootstrap's default focus ring is a blue glow tuned for the light theme; it reads as a
+           mismatched hover-like outline on our dark cards, so replace it with a plain border highlight. */
+        .app-accordion-item .accordion-button:focus {
+            box-shadow: none;
+            border-color: var(--color-border);
         }
         /* Bootstrap uses a dark chevron icon by default; invert to make it visible on dark backgrounds */
         .app-accordion-item .accordion-button::after {

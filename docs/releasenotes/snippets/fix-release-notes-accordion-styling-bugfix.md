@@ -1,0 +1,1 @@
+* Behoben: In der Release-Notes-Ansicht fehlte bei allen Versionsgruppen außer der ersten die obere Rahmenlinie im Dark Mode, und beim Anklicken einer Gruppe erschien ein unpassender blauer Fokus-Rahmen.
