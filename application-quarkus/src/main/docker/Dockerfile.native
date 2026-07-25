@@ -24,4 +24,7 @@ COPY --chown=1001:root build/*-runner /work/application
 EXPOSE 8080
 USER 1001
 
+# ubi8/ubi-minimal ships curl-minimal by default.
+HEALTHCHECK --interval=30s --timeout=3s CMD curl -f http://localhost:8080/q/health/ready || exit 1
+
 ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

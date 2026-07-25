@@ -27,4 +27,10 @@ COPY --chown=1001:root build/*-runner /work/application
 EXPOSE 8080
 USER 1001
 
+# No HEALTHCHECK here on purpose: quarkus-micro-image is based on ubi9-micro and only
+# contains glibc, libstdc++ and zlib - there is no shell, no package manager and neither
+# curl nor wget are available, so a HEALTHCHECK CMD would simply fail to execute. Health
+# monitoring for this variant must happen externally (e.g. via an orchestrator probing
+# http://<host>:8080/q/health/ready directly over the network).
+
 ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]
