@@ -1,0 +1,1 @@
+* Neues Light Theme hinzugefügt: Die App erkennt automatisch die bevorzugte Farbdarstellung des Betriebssystems und lässt sich über einen neuen Umschalter in der Navigationsleiste manuell zwischen Hell und Dunkel wechseln; die Wahl wird gespeichert.

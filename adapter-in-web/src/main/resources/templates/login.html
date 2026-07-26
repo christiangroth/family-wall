@@ -1,7 +1,12 @@
 {#include layout.html}
     {#leftNavLinks}{/leftNavLinks}
     {#appVersion}<span class="app-version me-auto">{appBuildVersion}</span>{/appVersion}
-    {#navLinks}{/navLinks}
+    {#navLinks}
+    <button type="button" id="theme-toggle" class="nav-link text-white bg-transparent border-0 p-0" data-testid="theme-toggle-button" title="Theme wechseln" aria-label="Theme wechseln">
+        <i class="bi bi-sun theme-toggle-icon-sun" style="font-size:18px;" aria-hidden="true"></i>
+        <i class="bi bi-moon theme-toggle-icon-moon" style="font-size:18px;" aria-hidden="true"></i>
+    </button>
+    {/navLinks}
     {#navbarSse}{/navbarSse}
     {#content}
     <div class="d-flex flex-column flex-md-row" style="min-height: calc(100vh - 52px);">

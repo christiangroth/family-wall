@@ -6,11 +6,26 @@
     <meta name="csrf-token" content="{csrfToken}">
     <title>{#insert title}{appName}{/insert}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('theme');
+                var theme = (stored === 'light' || stored === 'dark')
+                    ? stored
+                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
     <link rel="stylesheet" href="/webjars/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="/webjars/bootstrap-icons/font/bootstrap-icons.css">
     <style>
         :root {
+            color-scheme: dark;
             --brand-green: #1db954;
+            --color-bg-page: #121212;
             --color-bg-card: #1e1e1e;
             --color-bg-nested: #161616;
             --color-border: #333;
@@ -22,16 +37,56 @@
             --color-accent-warm: #ff9f43;
             --color-danger: #dc3545;
             --color-danger-hover: #bb2d3b;
-            --color-bg-depth-albums: #161616;
-            --color-bg-depth-tracks: #111;
-            --color-border-depth-albums: #2a2a2a;
-            --color-border-depth-tracks: #1a1a1a;
+            --color-warning-text: #ff9900;
+            --color-code-text: #cccccc;
+            --color-badge-muted-bg: #555555;
+            --color-row-hover-overlay: rgba(255, 255, 255, 0.04);
+            --color-table-stripe-overlay: rgba(255, 255, 255, 0.05);
+            --color-plan-grid-bg: rgba(255, 255, 255, 0.02);
+            --color-diff-added-bg: #1a4a1a;
+            --color-diff-added-text: #4ade80;
+            --color-diff-added-border: #166534;
+            --color-diff-removed-bg: #4a1a1a;
+            --color-diff-removed-text: #f87171;
+            --color-diff-removed-border: #991b1b;
+            --color-diff-modified-bg: #1a2a4a;
+            --color-diff-modified-text: #60a5fa;
+            --color-diff-modified-border: #1d4ed8;
+            --color-diff-line-added-bg: #0d2f0d;
+            --color-diff-line-removed-bg: #2f0d0d;
+        }
+        [data-theme="light"] {
+            color-scheme: light;
+            --color-bg-page: #f4f5f7;
+            --color-bg-card: #ffffff;
+            --color-bg-nested: #eef0f2;
+            --color-border: #ccced2;
+            --color-border-muted: #9599a1;
+            --color-text-primary: #1a1a1e;
+            --color-text-muted: #5f6368;
+            --color-warning-text: #997404;
+            --color-code-text: #495057;
+            --color-badge-muted-bg: #6c757d;
+            --color-row-hover-overlay: rgba(0, 0, 0, 0.04);
+            --color-table-stripe-overlay: rgba(0, 0, 0, 0.035);
+            --color-plan-grid-bg: rgba(0, 0, 0, 0.02);
+            --color-diff-added-bg: #d1e7dd;
+            --color-diff-added-text: #0f5132;
+            --color-diff-added-border: #a3cfbb;
+            --color-diff-removed-bg: #f8d7da;
+            --color-diff-removed-text: #842029;
+            --color-diff-removed-border: #f1aeb5;
+            --color-diff-modified-bg: #cfe2ff;
+            --color-diff-modified-text: #084298;
+            --color-diff-modified-border: #9ec5fe;
+            --color-diff-line-added-bg: #eef8f1;
+            --color-diff-line-removed-bg: #fdf1f2;
         }
         body {
             background:
                 radial-gradient(circle at 15% 20%, rgba(13, 110, 253, 0.10), transparent 45%),
                 radial-gradient(circle at 85% 80%, rgba(255, 159, 67, 0.10), transparent 50%),
-                #121212;
+                var(--color-bg-page);
             background-repeat: no-repeat;
             color: var(--color-text-primary);
         }
@@ -71,6 +126,19 @@
         .app-navbar .nav-link {
             padding-left: 0.375rem;
             padding-right: 0.375rem;
+        }
+        /* Theme toggle button - shows the icon of the currently active theme */
+        .theme-toggle-icon-moon {
+            display: inline;
+        }
+        .theme-toggle-icon-sun {
+            display: none;
+        }
+        [data-theme="light"] .theme-toggle-icon-moon {
+            display: none;
+        }
+        [data-theme="light"] .theme-toggle-icon-sun {
+            display: inline;
         }
         /* Shared page-content wrapper: full width on small/medium screens, capped and centered
            on large screens so lines/tables don't stretch edge-to-edge on wide monitors. Used
@@ -184,7 +252,7 @@
             color: #ffffff;
         }
         .app-badge-muted {
-            background-color: #555555;
+            background-color: var(--color-badge-muted-bg);
             color: #ffffff;
         }
         /* Dark card with app border */
@@ -202,7 +270,7 @@
         .app-table {
             --bs-table-color: var(--color-text-primary);
             --bs-table-striped-color: var(--color-text-primary);
-            --bs-table-striped-bg: rgba(255, 255, 255, 0.05);
+            --bs-table-striped-bg: var(--color-table-stripe-overlay);
             color: var(--color-text-primary);
             background-color: transparent;
         }
@@ -329,6 +397,14 @@
         .app-accordion-item .accordion-button::after {
             filter: invert(1);
         }
+        [data-theme="light"] .app-accordion-item .accordion-button::after {
+            filter: none;
+        }
+        /* Bootstrap's .btn-close-white inverts the icon to white for dark surfaces; modals use theme-aware
+           surfaces, so undo the inversion in light mode where the default dark close icon is already correct */
+        [data-theme="light"] .btn-close-white {
+            filter: none;
+        }
         /* Read-only published version banner */
         .app-readonly-banner {
             background-color: var(--color-bg-card);
@@ -353,7 +429,7 @@
             cursor: pointer;
         }
         .app-table tr.clickable-row:hover td {
-            background-color: rgba(255, 255, 255, 0.04) !important;
+            background-color: var(--color-row-hover-overlay) !important;
         }
         /* Constraint text line in property tables */
         .app-constraint-text {
@@ -420,7 +496,7 @@
         .plan-day-grid {
             position: relative;
             border-left: 1px solid var(--color-border);
-            background-color: rgba(255, 255, 255, 0.02);
+            background-color: var(--color-plan-grid-bg);
             cursor: pointer;
         }
         .plan-grid-line {
@@ -516,6 +592,10 @@
         {/insert}
         {#insert navLinks}
         <a href="/ui/profile" class="nav-link text-white me-3" data-testid="profile-link" title="Profile" aria-label="Go to profile page"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-profile"/></svg></a>
+        <button type="button" id="theme-toggle" class="nav-link text-white me-3 bg-transparent border-0 p-0" data-testid="theme-toggle-button" title="Theme wechseln" aria-label="Theme wechseln">
+            <i class="bi bi-sun theme-toggle-icon-sun" style="font-size:18px;" aria-hidden="true"></i>
+            <i class="bi bi-moon theme-toggle-icon-moon" style="font-size:18px;" aria-hidden="true"></i>
+        </button>
         {#if isAdmin || isMonitoring}
         <div class="dropdown me-3">
             <button type="button" class="nav-link text-white dropdown-toggle bg-transparent border-0 p-0" data-bs-toggle="dropdown" aria-expanded="false" data-testid="technical-menu" title="Technical"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><use href="#icon-nav-tools"/></svg></button>
@@ -540,6 +620,7 @@
     <script src="/webjars/marked/lib/marked.umd.js"></script>
     <script src="/sse-utils.js"></script>
     <script src="/breadcrumb-utils.js"></script>
+    <script src="/theme-utils.js"></script>
     {#insert navbarSse}
     <script>
         (function() {
