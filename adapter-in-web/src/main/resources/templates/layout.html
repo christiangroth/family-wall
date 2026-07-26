@@ -19,6 +19,7 @@
             --color-text-muted: #888;
             --color-action: #0d6efd;
             --color-action-hover: #0b5ed7;
+            --color-accent-warm: #ff9f43;
             --color-danger: #dc3545;
             --color-danger-hover: #bb2d3b;
             --color-bg-depth-albums: #161616;
@@ -27,8 +28,37 @@
             --color-border-depth-tracks: #1a1a1a;
         }
         body {
-            background-color: #121212;
+            background:
+                radial-gradient(circle at 15% 20%, rgba(13, 110, 253, 0.10), transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(255, 159, 67, 0.10), transparent 50%),
+                #121212;
+            background-repeat: no-repeat;
             color: var(--color-text-primary);
+        }
+        /* Login page hero panel - stronger accent wash + dot-grid texture to read as a landing page */
+        .login-hero {
+            position: relative;
+            background:
+                radial-gradient(circle at 20% 25%, rgba(13, 110, 253, 0.22), transparent 55%),
+                radial-gradient(circle at 80% 78%, rgba(255, 159, 67, 0.18), transparent 55%),
+                var(--color-bg-nested);
+            overflow: hidden;
+        }
+        .login-hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(var(--color-border-muted) 1px, transparent 1px);
+            background-size: 24px 24px;
+            opacity: 0.25;
+            pointer-events: none;
+        }
+        .login-hero-content {
+            position: relative;
+            z-index: 1;
+        }
+        .login-hero-tagline {
+            color: var(--color-text-muted);
         }
         .app-navbar {
             background-color: #000000;
@@ -420,6 +450,10 @@
 <body>
     <svg style="display:none" aria-hidden="true">
         <defs>
+            <linearGradient id="fwGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#0d6efd"/>
+                <stop offset="1" stop-color="#ff9f43"/>
+            </linearGradient>
             <symbol id="icon-check-circle" viewBox="0 0 16 16">
                 <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0m-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
             </symbol>
@@ -458,16 +492,17 @@
             <symbol id="icon-nav-profile" viewBox="0 0 16 16">
                 <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m2-3a2 2 0 1 1-4 0 2 2 0 0 1 4 0m4 8c0 1-1 1-1 1H3s-1 0-1-1 1-4 6-4 6 3 6 4m-1-.004c-.001-.246-.154-.986-.832-1.664C11.516 10.68 10.029 10 8 10s-3.516.68-4.168 1.332c-.678.678-.83 1.418-.832 1.664z"/>
             </symbol>
-            <symbol id="icon-nav-app" viewBox="0 0 16 16">
-                <circle cx="8" cy="8" r="8" fill="#444444"/>
-                <circle cx="8" cy="5.5" r="2.5"/>
-                <path d="M2 14.5C2 11 4.5 9 8 9s6 2 6 5.5H2z"/>
+            <symbol id="icon-nav-app" viewBox="0 0 32 32">
+                <rect width="32" height="32" rx="9" fill="url(#fwGrad)"/>
+                <polygon points="16,7 27,17.5 5,17.5" fill="#ffffff"/>
+                <rect x="9" y="16.5" width="14" height="9.5" rx="1.2" fill="#ffffff"/>
+                <path d="M16,25 C14.2,23.3 12.4,21.9 12.4,19.9 C12.4,18.7 13.3,17.9 14.3,17.9 C15.1,17.9 15.7,18.4 16,19.1 C16.3,18.4 16.9,17.9 17.7,17.9 C18.7,17.9 19.6,18.7 19.6,19.9 C19.6,21.9 17.8,23.3 16,25 Z" fill="#ff9f43"/>
             </symbol>
         </defs>
     </svg>
     <nav class="app-navbar d-flex align-items-center px-3 py-2">
         <a href="/" class="d-flex align-items-center text-decoration-none me-2">
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="#ffffff" viewBox="0 0 16 16" aria-label="{appName} Logo"><use href="#icon-nav-app"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 32 32" aria-label="{appName} Logo"><use href="#icon-nav-app"/></svg>
         </a>
         {#insert appVersion}<a href="/docs/releasenotes/RELEASENOTES.md" class="app-version me-2 text-decoration-none" data-testid="version-link">{appBuildVersion}</a>{/insert}
         {#insert leftNavLinks}
