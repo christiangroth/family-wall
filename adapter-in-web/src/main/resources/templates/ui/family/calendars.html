@@ -6,13 +6,13 @@
             <ol class="breadcrumb">
                 {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
                 <li class="breadcrumb-item"><a href="/ui/{family.id}/dashboard" class="breadcrumb-link" data-testid="breadcrumb-family">{family.name}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Kalender</li>
+                <li class="breadcrumb-item active" aria-current="page">{calendar:calendarsBreadcrumbLabel()}</li>
             </ol>
         </nav>
 
         <div class="d-flex align-items-center mb-4 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">Kalender</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-testid="add-calendar-button" title="Kalender hinzufügen" aria-label="Kalender hinzufügen">
+            <h1 class="fs-4 fw-semibold mb-0">{calendar:calendarsHeading()}</h1>
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-testid="add-calendar-button" title="{calendar:addCalendarButtonTitle()}" aria-label="{calendar:addCalendarButtonAriaLabel()}">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
             </button>
         </div>
@@ -24,11 +24,11 @@
                 <table class="table table-sm table-striped mb-0 app-table" data-testid="calendars-table">
                     <thead>
                         <tr>
-                            <th>Farbe</th>
-                            <th>Name</th>
-                            <th>iCal-URL</th>
-                            <th>Filterregel</th>
-                            <th class="text-end">Aktionen</th>
+                            <th>{calendar:calendarColorColumnHeader()}</th>
+                            <th>{calendar:calendarNameColumnHeader()}</th>
+                            <th>{calendar:calendarUrlColumnHeader()}</th>
+                            <th>{calendar:calendarFilterColumnHeader()}</th>
+                            <th class="text-end">{calendar:calendarActionsColumnHeader()}</th>
                         </tr>
                     </thead>
                     <tbody id="calendars-table-body">
@@ -40,10 +40,10 @@
                             <td class="text-break" data-testid="calendar-url">{calendar.url}</td>
                             <td data-testid="calendar-filter">{calendar.filterRule}</td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-url="{calendar.url}" data-calendar-color="{calendar.color}" data-calendar-filter-pattern="{calendar.filterPattern}" data-calendar-filter-member="{calendar.filterMemberUsername}" data-testid="edit-calendar-button" title="Kalender bearbeiten" aria-label="Kalender bearbeiten">
+                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-url="{calendar.url}" data-calendar-color="{calendar.color}" data-calendar-filter-pattern="{calendar.filterPattern}" data-calendar-filter-member="{calendar.filterMemberUsername}" data-testid="edit-calendar-button" title="{calendar:editCalendarButtonTitle()}" aria-label="{calendar:editCalendarButtonAriaLabel()}">
                                     <i class="bi bi-pencil" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-testid="delete-calendar-button" title="Kalender löschen" aria-label="Kalender löschen">
+                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-testid="delete-calendar-button" title="{calendar:deleteCalendarButtonTitle()}" aria-label="{calendar:deleteCalendarButtonAriaLabel()}">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
                             </td>
@@ -61,31 +61,31 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addCalendarModalLabel">Kalender</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="addCalendarModalLabel">{calendar:calendarModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{calendar:calendarModalCloseAriaLabel()}"></button>
                 </div>
                 <form id="addCalendarForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="calendarName" class="form-label">Name</label>
+                            <label for="calendarName" class="form-label">{calendar:calendarNameLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="calendarName" name="name" required autocomplete="off" data-testid="calendar-name-input">
                         </div>
                         <div class="mb-3">
-                            <label for="calendarUrl" class="form-label">iCal-URL</label>
+                            <label for="calendarUrl" class="form-label">{calendar:calendarUrlLabel()}</label>
                             <input type="url" class="form-control app-form-control" id="calendarUrl" name="url" required autocomplete="off" data-testid="calendar-url-input">
                         </div>
                         <div class="mb-3">
-                            <label for="calendarColor" class="form-label">Farbe</label>
+                            <label for="calendarColor" class="form-label">{calendar:calendarColorLabel()}</label>
                             <input type="color" class="form-control app-form-control" id="calendarColor" name="color" value="#1db954" data-testid="calendar-color-input">
                         </div>
                         <div class="mb-3">
-                            <label for="calendarFilterRule" class="form-label">Filterregel (Regex)</label>
+                            <label for="calendarFilterRule" class="form-label">{calendar:calendarFilterRuleLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="calendarFilterRule" name="filterPattern" autocomplete="off" data-testid="calendar-filter-input">
                         </div>
                         <div class="mb-3">
-                            <label for="calendarFilterMember" class="form-label">Mitglied für Filterregel</label>
+                            <label for="calendarFilterMember" class="form-label">{calendar:calendarFilterMemberLabel()}</label>
                             <select class="form-select app-form-control" id="calendarFilterMember" name="filterMemberUsername" data-testid="calendar-filter-member-select">
-                                <option value="">– kein Mitglied –</option>
+                                <option value="">{calendar:calendarFilterMemberNoneOption()}</option>
                                 {#for member in family.members}
                                 <option value="{member.username}">{member.username}</option>
                                 {/for}
@@ -94,14 +94,14 @@
                         <div id="calendarTestResult" class="alert d-none mb-0" role="status" data-testid="calendar-test-result"></div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary me-auto" id="testCalendarConnectionBtn" title="Verbindung testen" aria-label="Verbindung testen" data-testid="test-calendar-connection-button">
+                        <button type="button" class="btn btn-app-secondary me-auto" id="testCalendarConnectionBtn" title="{calendar:testCalendarConnectionButtonTitle()}" aria-label="{calendar:testCalendarConnectionButtonAriaLabel()}" data-testid="test-calendar-connection-button">
                             <i class="bi bi-emoji-smile" aria-hidden="true"></i>
-                            Verbindung testen
+                            {calendar:testCalendarConnectionButtonTitle()}
                         </button>
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{calendar:cancelButtonTitle()}" aria-label="{calendar:cancelButtonAriaLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="calendar-submit-button" title="Speichern" aria-label="Speichern">
+                        <button type="submit" class="btn btn-app-primary" data-testid="calendar-submit-button" title="{calendar:saveButtonTitle()}" aria-label="{calendar:saveButtonAriaLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -115,17 +115,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="deleteCalendarModalLabel">Kalender löschen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="deleteCalendarModalLabel">{calendar:deleteCalendarModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{calendar:deleteCalendarModalCloseAriaLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du den Kalender <strong id="deleteCalendarName" data-testid="delete-calendar-name"></strong> wirklich löschen? Dies kann nicht rückgängig gemacht werden.</p>
+                    <p>{calendar:deleteCalendarConfirmationPrefix()} <strong id="deleteCalendarName" data-testid="delete-calendar-name"></strong> {calendar:deleteCalendarConfirmationSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{calendar:cancelButtonTitle()}" aria-label="{calendar:cancelButtonAriaLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmDeleteCalendarBtn" data-testid="confirm-delete-calendar-button" title="Löschen" aria-label="Löschen">
+                    <button type="button" class="btn btn-app-danger" id="confirmDeleteCalendarBtn" data-testid="confirm-delete-calendar-button" title="{calendar:deleteButtonTitle()}" aria-label="{calendar:deleteButtonAriaLabel()}">
                         <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -140,13 +140,14 @@
             var familyId = '{family.id}';
             var messagePanel = document.getElementById('calendars-message');
             var messageTimer = null;
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
 
             function showMessage(ok, message) {
                 if (messageTimer) { clearTimeout(messageTimer); }
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
                 messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -159,7 +160,7 @@
                     var html = await response.text();
                     document.getElementById('calendars-table-body').innerHTML = html;
                 } catch (e) {
-                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                    showMessage(false, '{calendar:refreshFailedMessage()}');
                 }
             }
 
@@ -175,7 +176,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: '{calendar:networkErrorMessage()}' };
                 }
             }
 
@@ -187,7 +188,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: '{calendar:networkErrorMessage()}' };
                 }
             }
 
@@ -213,14 +214,14 @@
                 calendarIdToEdit = trigger.getAttribute('data-calendar-id');
                 hideTestResult();
                 if (calendarIdToEdit) {
-                    addCalendarModalLabel.textContent = 'Kalender bearbeiten';
+                    addCalendarModalLabel.textContent = '{calendar:editCalendarModalTitle()}';
                     document.getElementById('calendarName').value = trigger.getAttribute('data-calendar-name') || '';
                     document.getElementById('calendarUrl').value = trigger.getAttribute('data-calendar-url') || '';
                     document.getElementById('calendarColor').value = trigger.getAttribute('data-calendar-color') || '#1db954';
                     document.getElementById('calendarFilterRule').value = trigger.getAttribute('data-calendar-filter-pattern') || '';
                     document.getElementById('calendarFilterMember').value = trigger.getAttribute('data-calendar-filter-member') || '';
                 } else {
-                    addCalendarModalLabel.textContent = 'Kalender';
+                    addCalendarModalLabel.textContent = '{calendar:calendarModalTitle()}';
                     addCalendarForm.reset();
                 }
             });
@@ -228,11 +229,11 @@
             testCalendarConnectionBtn.addEventListener('click', async function () {
                 var url = document.getElementById('calendarUrl').value.trim();
                 if (!url) {
-                    showTestResult(false, 'Bitte zuerst eine iCal-URL eingeben.');
+                    showTestResult(false, '{calendar:enterUrlFirstMessage()}');
                     return;
                 }
                 testCalendarConnectionBtn.disabled = true;
-                showTestResult(true, 'Verbindung wird getestet …');
+                showTestResult(true, '{calendar:testingConnectionMessage()}');
                 var result = await fetchForm('POST', '/ui/' + encodeURIComponent(familyId) + '/calendars/test', { url: url });
                 testCalendarConnectionBtn.disabled = false;
                 showTestResult(result.ok, result.message);

@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web.plan
 
+import de.chrgroth.familywall.adapter.`in`.web.i18n.PlanMessages
 import de.chrgroth.familywall.domain.model.family.Family
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
@@ -102,7 +103,7 @@ private fun FreestylePlanEvent.toView(family: Family, userRepository: UserReposi
   )
 }
 
-fun FreestylePlan.toDetailView(family: Family, userRepository: UserRepositoryPort): FreestylePlanDetailView {
+fun FreestylePlan.toDetailView(family: Family, userRepository: UserRepositoryPort, messages: PlanMessages): FreestylePlanDetailView {
   val sortedWeekdays = weekdays.sortedBy { it.value }
   val totalMinutes = Duration.between(dailyStart, dailyEnd).toMinutes().coerceAtLeast(1)
   val weeks = (0 until weekCount).map { weekIndex ->
@@ -125,7 +126,7 @@ fun FreestylePlan.toDetailView(family: Family, userRepository: UserRepositoryPor
     weekdays = sortedWeekdays.map { it.name },
     weeks = weeks,
     dayOptions = sortedWeekdays.map { FreestylePlanDayOptionView(it.name, it.getDisplayName(TextStyle.SHORT, germanLocale)) },
-    weekOptions = (0 until weekCount).map { FreestylePlanWeekOptionView(it, "Woche ${it + 1}") },
+    weekOptions = (0 until weekCount).map { FreestylePlanWeekOptionView(it, messages.planWeekLabel(it + 1)) },
     hourMarks = buildHourMarks(dailyStart, dailyEnd, totalMinutes),
     gridHeightPx = (totalMinutes * HOUR_HEIGHT_PX / MINUTES_PER_HOUR).toInt().coerceAtLeast(HOUR_HEIGHT_PX),
     evaluations = evaluations.map { FreestylePlanEvaluationView(id = it.id.value, title = it.title) },

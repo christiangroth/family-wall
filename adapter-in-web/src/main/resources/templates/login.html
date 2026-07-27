@@ -2,7 +2,7 @@
     {#leftNavLinks}{/leftNavLinks}
     {#appVersion}<span class="app-version me-auto">{appBuildVersion}</span>{/appVersion}
     {#navLinks}
-    <button type="button" id="theme-toggle" class="nav-link text-white bg-transparent border-0 p-0" data-testid="theme-toggle-button" title="Theme wechseln" aria-label="Theme wechseln">
+    <button type="button" id="theme-toggle" class="nav-link text-white bg-transparent border-0 p-0" data-testid="theme-toggle-button" title="{msg:themeToggleTitle()}" aria-label="{msg:themeToggleAriaLabel()}">
         <i class="bi bi-sun theme-toggle-icon-sun" style="font-size:18px;" aria-hidden="true"></i>
         <i class="bi bi-moon theme-toggle-icon-moon" style="font-size:18px;" aria-hidden="true"></i>
     </button>
@@ -14,7 +14,7 @@
             <div class="login-hero-content">
                 <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 32 32" class="mb-3" aria-hidden="true"><use href="#icon-nav-app"/></svg>
                 <h1 class="fs-2 fw-semibold mb-2">{appName}</h1>
-                <p class="login-hero-tagline mb-0">Der gemeinsame Ort für eure Familie.</p>
+                <p class="login-hero-tagline mb-0">{msg:loginTagline()}</p>
             </div>
         </div>
         <div class="d-flex justify-content-center align-items-center flex-fill p-4">
@@ -23,18 +23,18 @@
                 <div class="alert alert-danger mb-4 text-start" role="alert">{errorMessage}</div>
                 {/if}
                 <div class="card app-card p-4">
-                    <h2 class="fs-6 fw-semibold mb-3 text-center">Anmelden</h2>
+                    <h2 class="fs-6 fw-semibold mb-3 text-center">{msg:loginHeading()}</h2>
                     <form method="post" action="/login">
                         <input type="hidden" name="_csrf" value="{csrfToken}">
                         <div class="mb-3">
-                            <label for="username" class="form-label">Benutzername</label>
+                            <label for="username" class="form-label">{msg:loginUsername()}</label>
                             <input type="text" class="form-control app-form-control" id="username" name="username" autocomplete="username" required>
                         </div>
                         <div class="mb-4">
-                            <label for="password" class="form-label">Passwort</label>
+                            <label for="password" class="form-label">{msg:loginPassword()}</label>
                             <input type="password" class="form-control app-form-control" id="password" name="password" autocomplete="current-password" required>
                         </div>
-                        <button type="submit" class="btn btn-app-primary w-100" data-testid="login-button">Anmelden</button>
+                        <button type="submit" class="btn btn-app-primary w-100" data-testid="login-button">{msg:loginSubmit()}</button>
                     </form>
                 </div>
             </div>

@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.i18n.AdminMessages
 import de.chrgroth.familywall.domain.error.UserAdminError
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.port.`in`.user.AdminUserManagementPort
@@ -39,6 +40,9 @@ class AdminUserManagementResource {
   @Inject
   private lateinit var adminUserManagement: AdminUserManagementPort
 
+  @Inject
+  private lateinit var messages: AdminMessages
+
   @GET
   @Produces(MediaType.TEXT_HTML)
   fun users(): Any = renderUsers()
@@ -62,7 +66,7 @@ class AdminUserManagementResource {
     val callingUsername = securityIdentity.principal.name
     return adminUserManagement.createUser(username, password, callingUsername).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "User created successfully.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.adminUserCreatedSuccess())).build() },
     )
   }
 
@@ -72,7 +76,7 @@ class AdminUserManagementResource {
   fun activateUser(@PathParam("username") username: String): Response =
     adminUserManagement.activateUser(username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "User activated successfully.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.adminUserActivatedSuccess())).build() },
     )
 
   @DELETE
@@ -82,7 +86,7 @@ class AdminUserManagementResource {
     val callingUsername = securityIdentity.principal.name
     return adminUserManagement.deactivateUser(username, callingUsername).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "User deactivated successfully.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.adminUserDeactivatedSuccess())).build() },
     )
   }
 
@@ -99,7 +103,7 @@ class AdminUserManagementResource {
     }
     return adminUserManagement.setPassword(username, newPassword).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Password set successfully.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.adminPasswordSetSuccess())).build() },
     )
   }
 
@@ -118,7 +122,7 @@ class AdminUserManagementResource {
     val callingUsername = securityIdentity.principal.name
     return adminUserManagement.setRoles(username, roles, callingUsername).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Roles updated successfully.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.adminRolesUpdatedSuccess())).build() },
     )
   }
 
@@ -129,7 +133,7 @@ class AdminUserManagementResource {
     val callingUsername = securityIdentity.principal.name
     return adminUserManagement.deleteUser(username, callingUsername).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "User deleted successfully.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.adminUserDeletedSuccess())).build() },
     )
   }
 
@@ -148,12 +152,12 @@ class AdminUserManagementResource {
   }
 
   private fun errorMessage(code: String): String = when (code) {
-    UserAdminError.USER_NOT_FOUND.code -> "User not found."
-    UserAdminError.USERNAME_ALREADY_EXISTS.code -> "Username already exists. Please choose a different username."
-    UserAdminError.BLANK_INPUT.code -> "All fields are required."
-    UserAdminError.CANNOT_DEACTIVATE_SELF.code -> "You cannot deactivate your own account."
-    UserAdminError.CANNOT_DELETE_SELF.code -> "You cannot delete your own account."
-    "password-blank" -> "Password must not be empty."
-    else -> "An unexpected error occurred. Please try again."
+    UserAdminError.USER_NOT_FOUND.code -> messages.adminUserNotFoundError()
+    UserAdminError.USERNAME_ALREADY_EXISTS.code -> messages.adminUsernameAlreadyExistsError()
+    UserAdminError.BLANK_INPUT.code -> messages.adminBlankInputError()
+    UserAdminError.CANNOT_DEACTIVATE_SELF.code -> messages.adminCannotDeactivateSelfError()
+    UserAdminError.CANNOT_DELETE_SELF.code -> messages.adminCannotDeleteSelfError()
+    "password-blank" -> messages.adminPasswordBlankError()
+    else -> messages.adminUnexpectedError()
   }
 }

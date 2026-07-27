@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.i18n.MonitoringMessages
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
@@ -34,6 +35,7 @@ data class ReleaseNotesGroupView(
 class ReleaseNotesResource(
   @param:Location("release-notes.html")
   private val releaseNotesTemplate: Template,
+  private val messages: MonitoringMessages,
 ) {
 
   @GET
@@ -50,11 +52,17 @@ class ReleaseNotesResource(
   private fun toView(group: ReleaseNotesMinorGroup, expanded: Boolean): ReleaseNotesGroupView {
     val dateRange = if (group.fromDate == group.toDate) group.toDate else "${group.fromDate} – ${group.toDate}"
     val versionCount = group.versions.size
+    val versions = group.versions.joinToString(", ") { "v$it" }
+    val versionsLabel = if (versionCount == 1) {
+      messages.monitoringReleaseNotesVersionsLabelSingular(versions)
+    } else {
+      messages.monitoringReleaseNotesVersionsLabelPlural(versionCount, versions)
+    }
     return ReleaseNotesGroupView(
       id = "release-notes-group-${group.minorVersion.replace(".", "-")}",
       title = "v${group.minorVersion}",
       dateRange = dateRange,
-      versionsLabel = "$versionCount version${if (versionCount == 1) "" else "s"}: ${group.versions.joinToString(", ") { "v$it" }}",
+      versionsLabel = versionsLabel,
       markdownContent = toMarkdown(group),
       expanded = expanded,
     )

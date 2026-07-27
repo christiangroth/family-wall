@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.i18n.UserMessages
 import de.chrgroth.familywall.domain.error.UserProfileError
 import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
 import io.quarkus.qute.Location
@@ -41,6 +42,9 @@ class ProfileResource {
 
   @Inject
   private lateinit var csrfContext: CsrfContext
+
+  @Inject
+  private lateinit var messages: UserMessages
 
   @GET
   @Produces(MediaType.TEXT_HTML)
@@ -104,19 +108,19 @@ class ProfileResource {
   }
 
   private fun successMessage(code: String): String = when (code) {
-    "username-changed" -> "Username changed successfully."
-    "password-changed" -> "Password changed successfully."
-    else -> "Operation completed successfully."
+    "username-changed" -> messages.userUsernameChangedMessage()
+    "password-changed" -> messages.userPasswordChangedMessage()
+    else -> messages.userOperationCompletedMessage()
   }
 
   private fun errorMessage(code: String): String = when (code) {
-    UserProfileError.USER_NOT_FOUND.code -> "User not found."
-    UserProfileError.USERNAME_ALREADY_EXISTS.code -> "Username already exists. Please choose a different username."
-    UserProfileError.INVALID_CURRENT_PASSWORD.code -> "Current password is incorrect."
-    UserProfileError.BLANK_INPUT.code -> "All fields are required."
-    UserProfileError.PASSWORDS_DO_NOT_MATCH.code -> "New passwords do not match."
-    "csrf" -> "Your session has expired. Please log in again."
-    else -> "An unexpected error occurred. Please try again."
+    UserProfileError.USER_NOT_FOUND.code -> messages.userNotFoundError()
+    UserProfileError.USERNAME_ALREADY_EXISTS.code -> messages.userUsernameAlreadyExistsError()
+    UserProfileError.INVALID_CURRENT_PASSWORD.code -> messages.userInvalidCurrentPasswordError()
+    UserProfileError.BLANK_INPUT.code -> messages.userBlankInputError()
+    UserProfileError.PASSWORDS_DO_NOT_MATCH.code -> messages.userPasswordsDoNotMatchError()
+    "csrf" -> messages.userSessionExpiredError()
+    else -> messages.userUnexpectedError()
   }
 
   private fun renderProfile(successMsg: String? = null, errorMsg: String? = null): Any {

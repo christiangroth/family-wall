@@ -1,12 +1,12 @@
 {#include layout.html}
-    {#title}{appName} – User Management{/title}
+    {#title}{appName} – {admin:adminUserManagementTitle()}{/title}
     {#content}
     <div class="app-page-container py-4 px-3 px-md-4">
         <div class="d-flex align-items-center mb-4 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">User Management</h1>
+            <h1 class="fs-4 fw-semibold mb-0">{admin:adminUserManagementTitle()}</h1>
             <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createUserModal" data-testid="create-user-button">
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
-                New User
+                {admin:adminNewUserButtonLabel()}
             </button>
         </div>
 
@@ -19,12 +19,12 @@
                     <table class="table table-sm table-striped mb-0 app-table" data-testid="users-table">
                         <thead>
                             <tr>
-                                <th>Name</th>
-                                <th>Roles</th>
-                                <th>Status</th>
-                                <th>Since</th>
-                                <th>Last Login</th>
-                                <th class="text-end">Actions</th>
+                                <th>{admin:adminUsersTableNameHeader()}</th>
+                                <th>{admin:adminRolesLabel()}</th>
+                                <th>{admin:adminUsersTableStatusHeader()}</th>
+                                <th>{admin:adminUsersTableSinceHeader()}</th>
+                                <th>{admin:adminUsersTableLastLoginHeader()}</th>
+                                <th class="text-end">{admin:adminUsersTableActionsHeader()}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -39,7 +39,7 @@
                                             data-username="{user.username}"
                                             data-roles="{#for r in user.roles}{r}{#if r_hasNext},{/if}{/for}"
                                             data-testid="manage-roles-button"
-                                            title="Manage roles">
+                                            title="{admin:adminManageRolesTooltip()}">
                                         {role}
                                     </button>
                                     {/for}
@@ -50,8 +50,8 @@
                                             data-username="{user.username}"
                                             data-roles=""
                                             data-testid="manage-roles-button"
-                                            title="Manage roles">
-                                        + Add roles
+                                            title="{admin:adminManageRolesTooltip()}">
+                                        {admin:adminAddRolesButtonLabel()}
                                     </button>
                                     {/if}
                                 </td>
@@ -63,15 +63,17 @@
                                             data-username="{user.username}"
                                             data-active="{user.active}"
                                             data-testid="{#if user.active}user-status-active{#else}user-status-inactive{/if}"
-                                            title="{#if user.active}Click to deactivate{#else}Click to activate{/if}">
-                                        {#if user.active}Active{#else}Inactive{/if}
+                                            title="{#if user.active}{admin:adminUserStatusClickToDeactivateTooltip()}{#else}{admin:adminUserStatusClickToActivateTooltip()}{/if}">
+                                        {#if user.active}{admin:adminUserStatusActiveLabel()}{#else}{admin:adminUserStatusInactiveLabel()}{/if}
                                     </button>
                                 </td>
                                 <td data-testid="user-created-at">{user.createdAt.formatted}</td>
                                 <td data-testid="user-last-login">{#if user.lastLoginAt}{user.lastLoginAt.formatted}{#else}–{/if}</td>
                                 <td class="text-end">
-                                    {#btn-icon-edit testId="set-password-button" title="Set Password" extraClass="" bsTarget="#setPasswordModal" username=user.username /}
-                                    {#btn-icon-delete testId="delete-user-button" title="Delete user" extraClass="ms-1" bsTarget="" action="delete-user" entityId="" propertyId="" reportId="" username=user.username /}
+                                    {#btn-icon-edit testId="set-password-button" title="{admin:adminSetPasswordLabel()}"
+                                            extraClass="" bsTarget="#setPasswordModal" username=user.username /}
+                                    {#btn-icon-delete testId="delete-user-button" title="{admin:adminDeleteUserTooltip()}"
+                                            extraClass="ms-1" bsTarget="" action="delete-user" entityId="" propertyId="" reportId="" username=user.username /}
                                 </td>
                             </tr>
                             {/for}
@@ -88,23 +90,23 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="createUserModalLabel">New User</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title" id="createUserModalLabel">{admin:adminNewUserButtonLabel()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{admin:adminModalCloseAriaLabel()}"></button>
                 </div>
                 <form id="createUserForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="newUserUsername" class="form-label">Username</label>
+                            <label for="newUserUsername" class="form-label">{admin:adminUsernameLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="newUserUsername" required autocomplete="off" data-testid="create-user-username-input">
                         </div>
                         <div class="mb-3">
-                            <label for="newUserPassword" class="form-label">Password</label>
+                            <label for="newUserPassword" class="form-label">{admin:adminPasswordLabel()}</label>
                             <input type="password" class="form-control app-form-control" id="newUserPassword" name="password" required autocomplete="new-password" data-testid="create-user-password-input">
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="create-user-submit-button">Create</button>
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">{admin:adminCancelButtonLabel()}</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="create-user-submit-button">{admin:adminCreateButtonLabel()}</button>
                     </div>
                 </form>
             </div>
@@ -116,19 +118,20 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="setPasswordModalLabel">Set Password – <span id="setPasswordUsernameTitle" data-testid="set-password-username-display"></span></h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title" id="setPasswordModalLabel">{admin:adminSetPasswordLabel()} –
+                        <span id="setPasswordUsernameTitle" data-testid="set-password-username-display"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{admin:adminModalCloseAriaLabel()}"></button>
                 </div>
                 <form id="setPasswordForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="setPasswordNew" class="form-label">New Password</label>
+                            <label for="setPasswordNew" class="form-label">{admin:adminNewPasswordLabel()}</label>
                             <input type="password" class="form-control app-form-control" id="setPasswordNew" name="newPassword" required autocomplete="new-password" data-testid="set-password-new-input">
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="set-password-submit-button">Set Password</button>
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">{admin:adminCancelButtonLabel()}</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="set-password-submit-button">{admin:adminSetPasswordLabel()}</button>
                     </div>
                 </form>
             </div>
@@ -140,13 +143,14 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="manageRolesModalLabel">Manage Roles – <span id="manageRolesUsernameTitle" data-testid="manage-roles-username-display"></span></h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title" id="manageRolesModalLabel">{admin:adminManageRolesModalTitle()} –
+                        <span id="manageRolesUsernameTitle" data-testid="manage-roles-username-display"></span></h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{admin:adminModalCloseAriaLabel()}"></button>
                 </div>
                 <form id="manageRolesForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label class="form-label">Roles</label>
+                            <label class="form-label">{admin:adminRolesLabel()}</label>
                             {#for role in allRoles}
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" name="roles" value="{role}" id="role-{role}" data-testid="role-checkbox-{role}">
@@ -156,8 +160,8 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="manage-roles-submit-button">Save Roles</button>
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal">{admin:adminCancelButtonLabel()}</button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="manage-roles-submit-button">{admin:adminSaveRolesButtonLabel()}</button>
                     </div>
                 </form>
             </div>
@@ -170,13 +174,18 @@
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             var messagePanel = document.getElementById('users-message');
             var messageTimer = null;
+            var refreshFailedMessage = '{admin:adminRefreshFailedError()}';
+            var networkErrorMessage = '{admin:adminNetworkError()}';
+            var usernameRequiredMessage = '{admin:adminUsernameRequiredError()}';
+            var deleteUserConfirmTemplate = '{admin:adminDeleteUserConfirmMessage('%USERNAME%')}';
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
 
             function showMessage(ok, message) {
                 if (messageTimer) { clearTimeout(messageTimer); }
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
                 messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -189,7 +198,7 @@
                     var html = await response.text();
                     document.getElementById('users-table-container').innerHTML = html;
                 } catch (e) {
-                    showMessage(false, 'Failed to refresh user list. Please reload the page.');
+                    showMessage(false, refreshFailedMessage);
                 }
             }
 
@@ -205,7 +214,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Network error. Please try again.' };
+                    return { ok: false, message: networkErrorMessage };
                 }
             }
 
@@ -217,7 +226,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Network error. Please try again.' };
+                    return { ok: false, message: networkErrorMessage };
                 }
             }
 
@@ -227,7 +236,7 @@
                 createUserForm.addEventListener('submit', async function (e) {
                     e.preventDefault();
                     var username = document.getElementById('newUserUsername').value.trim();
-                    if (!username) { showMessage(false, 'Username is required.'); return; }
+                    if (!username) { showMessage(false, usernameRequiredMessage); return; }
                     var result = await fetchForm('PUT', '/ui/admin/users/' + encodeURIComponent(username), new FormData(this));
                     if (result.ok) {
                         bootstrap.Modal.getInstance(document.getElementById('createUserModal')).hide();
@@ -321,7 +330,7 @@
                 var btn = e.target.closest('[data-action="delete-user"]');
                 if (!btn) { return; }
                 var username = btn.getAttribute('data-username');
-                if (!confirm('Delete user "' + username + '"? This action cannot be undone.')) { return; }
+                if (!confirm(deleteUserConfirmTemplate.replace('%USERNAME%', username))) { return; }
                 var result = await fetchAction('DELETE', '/ui/admin/users/' + encodeURIComponent(username));
                 showMessage(result.ok, result.message);
                 if (result.ok) { await refreshTable(); }

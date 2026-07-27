@@ -4,6 +4,7 @@ import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarSseAdapter
 import de.chrgroth.familywall.adapter.`in`.web.calendar.dayOffset
 import de.chrgroth.familywall.adapter.`in`.web.calendar.toView
+import de.chrgroth.familywall.adapter.`in`.web.i18n.FamilyMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
 import de.chrgroth.familywall.domain.model.family.FamilyId
@@ -66,6 +67,9 @@ class FamilyResource {
   @Inject
   private lateinit var userRepository: UserRepositoryPort
 
+  @Inject
+  private lateinit var messages: FamilyMessages
+
   // -- HTML pages --------------------------------------------------------
 
   @GET
@@ -127,7 +131,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.createFamily(name.orEmpty(), username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Familie erstellt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyCreatedMessage())).build() },
     )
   }
 
@@ -138,7 +142,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.deleteFamily(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Familie gelöscht.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyDeletedMessage())).build() },
     )
   }
 
@@ -149,7 +153,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.leaveFamily(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Familie verlassen.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyLeftMessage())).build() },
     )
   }
 
@@ -161,7 +165,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.inviteMember(familyId, username, inviteeUsername.orEmpty()).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Einladung verschickt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyInvitationSentMessage())).build() },
     )
   }
 
@@ -172,7 +176,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.removeMember(familyId, username, memberUsername).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Mitglied entfernt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyMemberRemovedMessage())).build() },
     )
   }
 
@@ -184,7 +188,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.setMemberEmoji(familyId, username, emoji).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Emoji gespeichert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyEmojiSavedMessage())).build() },
     )
   }
 
@@ -195,7 +199,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.acceptInvitation(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Einladung angenommen.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyInvitationAcceptedMessage())).build() },
     )
   }
 
@@ -206,7 +210,7 @@ class FamilyResource {
     val username = securityIdentity.principal.name
     return familyManagement.declineInvitation(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Einladung abgelehnt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.familyInvitationDeclinedMessage())).build() },
     )
   }
 
@@ -275,16 +279,16 @@ class FamilyResource {
   }
 
   private fun errorMessage(code: String): String = when (code) {
-    FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
-    FamilyError.NOT_OWNER.code -> "Nur der Besitzer der Familie darf das."
-    FamilyError.USER_NOT_FOUND.code -> "Benutzer nicht gefunden."
-    FamilyError.ALREADY_MEMBER.code -> "Dieser Benutzer ist bereits Mitglied der Familie."
-    FamilyError.MEMBER_NOT_FOUND.code -> "Mitglied nicht gefunden."
-    FamilyError.CANNOT_REMOVE_OWNER.code -> "Der Besitzer kann nicht entfernt werden."
-    FamilyError.BLANK_INPUT.code -> "Bitte alle Felder ausfüllen."
-    FamilyError.NOT_INVITED.code -> "Es liegt keine Einladung vor."
-    FamilyError.OWNER_CANNOT_LEAVE.code -> "Der Besitzer kann die Familie nicht verlassen, sondern nur löschen."
-    FamilyError.NOT_MEMBER.code -> "Du bist kein Mitglied dieser Familie."
-    else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
+    FamilyError.FAMILY_NOT_FOUND.code -> messages.familyNotFoundError()
+    FamilyError.NOT_OWNER.code -> messages.familyNotOwnerError()
+    FamilyError.USER_NOT_FOUND.code -> messages.familyUserNotFoundError()
+    FamilyError.ALREADY_MEMBER.code -> messages.familyAlreadyMemberError()
+    FamilyError.MEMBER_NOT_FOUND.code -> messages.familyMemberNotFoundError()
+    FamilyError.CANNOT_REMOVE_OWNER.code -> messages.familyCannotRemoveOwnerError()
+    FamilyError.BLANK_INPUT.code -> messages.familyBlankInputError()
+    FamilyError.NOT_INVITED.code -> messages.familyNotInvitedError()
+    FamilyError.OWNER_CANNOT_LEAVE.code -> messages.familyOwnerCannotLeaveError()
+    FamilyError.NOT_MEMBER.code -> messages.familyNotMemberError()
+    else -> messages.familyUnexpectedError()
   }
 }

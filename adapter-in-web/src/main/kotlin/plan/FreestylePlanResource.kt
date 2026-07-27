@@ -3,6 +3,7 @@ package de.chrgroth.familywall.adapter.`in`.web.plan
 import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.family.toView
+import de.chrgroth.familywall.adapter.`in`.web.i18n.PlanMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
 import de.chrgroth.familywall.domain.error.FreestylePlanError
@@ -45,6 +46,9 @@ class FreestylePlanResource {
   @Inject
   @Location("ui/family/plan.html")
   private lateinit var planTemplate: Template
+
+  @Inject
+  private lateinit var messages: PlanMessages
 
   @Inject
   private lateinit var securityIdentity: SecurityIdentity
@@ -101,7 +105,7 @@ class FreestylePlanResource {
     val input = buildPlanInput(name, weekCount, dailyStart, dailyEnd, weekdays)
     return planManagement.createPlan(familyId, username, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Plan erstellt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planCreatedMessage())).build() },
     )
   }
 
@@ -122,7 +126,7 @@ class FreestylePlanResource {
     val input = buildPlanInput(name, weekCount, dailyStart, dailyEnd, weekdays)
     return planManagement.updatePlan(familyId, username, planId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Plan aktualisiert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planUpdatedMessage())).build() },
     )
   }
 
@@ -133,7 +137,7 @@ class FreestylePlanResource {
     val username = securityIdentity.principal.name
     return planManagement.deletePlan(familyId, username, planId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Plan gelöscht.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planDeletedMessage())).build() },
     )
   }
 
@@ -156,7 +160,7 @@ class FreestylePlanResource {
     val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return invalidEventSlotResult()
     return planManagement.addEvent(familyId, username, planId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Ereignis hinzugefügt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planEventAddedMessage())).build() },
     )
   }
 
@@ -180,7 +184,7 @@ class FreestylePlanResource {
     val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return invalidEventSlotResult()
     return planManagement.updateEvent(familyId, username, planId, eventId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Ereignis aktualisiert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planEventUpdatedMessage())).build() },
     )
   }
 
@@ -191,7 +195,7 @@ class FreestylePlanResource {
     val username = securityIdentity.principal.name
     return planManagement.deleteEvent(familyId, username, planId, eventId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Ereignis gelöscht.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planEventDeletedMessage())).build() },
     )
   }
 
@@ -208,7 +212,7 @@ class FreestylePlanResource {
     val weekInsertPosition = position?.let { runCatching { WeekInsertPosition.valueOf(it) }.getOrNull() } ?: WeekInsertPosition.END
     return planManagement.insertWeek(familyId, username, planId, weekInsertPosition).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Woche hinzugefügt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planWeekInsertedMessage())).build() },
     )
   }
 
@@ -223,7 +227,7 @@ class FreestylePlanResource {
     val username = securityIdentity.principal.name
     return planManagement.clearWeek(familyId, username, planId, weekIndex).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Woche geleert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planWeekClearedMessage())).build() },
     )
   }
 
@@ -240,7 +244,7 @@ class FreestylePlanResource {
     val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return invalidEventSlotResult()
     return planManagement.clearDay(familyId, username, planId, weekIndex, day).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Tag geleert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planDayClearedMessage())).build() },
     )
   }
 
@@ -259,7 +263,7 @@ class FreestylePlanResource {
     val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return invalidEventSlotResult()
     return planManagement.copyDay(familyId, username, planId, weekIndex, day, targetWeekIndex ?: -1).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Tag kopiert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planDayCopiedMessage())).build() },
     )
   }
 
@@ -275,7 +279,7 @@ class FreestylePlanResource {
     val username = securityIdentity.principal.name
     return planManagement.addEvaluation(familyId, username, planId, title.orEmpty()).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Auswertung hinzugefügt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planEvaluationAddedMessage())).build() },
     )
   }
 
@@ -290,7 +294,7 @@ class FreestylePlanResource {
     val username = securityIdentity.principal.name
     return planManagement.removeEvaluation(familyId, username, planId, evaluationId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Auswertung entfernt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planEvaluationRemovedMessage())).build() },
     )
   }
 
@@ -354,7 +358,7 @@ class FreestylePlanResource {
           ifLeft = { error -> Response.status(statusFor(error)).build() },
           ifRight = { plan ->
             val familyView = family.toView(userRepository, username)
-            val detail = plan.toDetailView(family, userRepository)
+            val detail = plan.toDetailView(family, userRepository, messages)
             val template = if (fragment) planTemplate.getFragment("plan_grid") else planTemplate
             Response.ok(
               template
@@ -377,7 +381,7 @@ class FreestylePlanResource {
           ifRight = { plan ->
             Response.ok(
               planTemplate.getFragment("plan_evaluations")
-                .data("plan", plan.toDetailView(family, userRepository)),
+                .data("plan", plan.toDetailView(family, userRepository, messages)),
             ).build()
           },
         )
@@ -392,18 +396,18 @@ class FreestylePlanResource {
   }
 
   private fun errorMessage(code: String): String = when (code) {
-    FreestylePlanError.PLAN_NOT_FOUND.code -> "Plan nicht gefunden."
-    FreestylePlanError.NOT_MEMBER.code -> "Du bist kein Mitglied dieser Familie."
-    FreestylePlanError.BLANK_INPUT.code -> "Bitte alle Pflichtfelder ausfüllen."
-    FreestylePlanError.INVALID_WEEK_COUNT.code -> "Die Anzahl Wochen muss zwischen 1 und 8 liegen."
-    FreestylePlanError.INVALID_TIME_RANGE.code -> "Die Startzeit muss vor der Endzeit liegen und innerhalb des Planzeitfensters."
-    FreestylePlanError.INVALID_WEEKDAYS.code -> "Bitte mindestens einen Wochentag auswählen."
-    FreestylePlanError.EVENT_NOT_FOUND.code -> "Ereignis nicht gefunden."
-    FreestylePlanError.INVALID_MEMBER.code -> "Ein ausgewähltes Familienmitglied wurde nicht gefunden."
-    FreestylePlanError.INVALID_EVENT_SLOT.code -> "Woche oder Wochentag liegen außerhalb des Plans."
-    FreestylePlanError.INVALID_TIME_GRANULARITY.code -> "Zeiten müssen auf 0, 15, 30 oder 45 Minuten liegen."
-    FreestylePlanError.EVALUATION_NOT_FOUND.code -> "Auswertung nicht gefunden."
-    FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
-    else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
+    FreestylePlanError.PLAN_NOT_FOUND.code -> messages.planNotFoundError()
+    FreestylePlanError.NOT_MEMBER.code -> messages.planNotMemberError()
+    FreestylePlanError.BLANK_INPUT.code -> messages.planBlankInputError()
+    FreestylePlanError.INVALID_WEEK_COUNT.code -> messages.planInvalidWeekCountError()
+    FreestylePlanError.INVALID_TIME_RANGE.code -> messages.planInvalidTimeRangeError()
+    FreestylePlanError.INVALID_WEEKDAYS.code -> messages.planInvalidWeekdaysError()
+    FreestylePlanError.EVENT_NOT_FOUND.code -> messages.planEventNotFoundError()
+    FreestylePlanError.INVALID_MEMBER.code -> messages.planInvalidMemberError()
+    FreestylePlanError.INVALID_EVENT_SLOT.code -> messages.planInvalidEventSlotError()
+    FreestylePlanError.INVALID_TIME_GRANULARITY.code -> messages.planInvalidTimeGranularityError()
+    FreestylePlanError.EVALUATION_NOT_FOUND.code -> messages.planEvaluationNotFoundError()
+    FamilyError.FAMILY_NOT_FOUND.code -> messages.planFamilyNotFoundError()
+    else -> messages.planUnexpectedError()
   }
 }

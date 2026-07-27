@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.i18n.UserMessages
 import de.chrgroth.familywall.domain.error.LoginError
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.port.`in`.user.LoginServicePort
@@ -47,6 +48,9 @@ class LoginResource {
 
   @Inject
   private lateinit var csrfContext: CsrfContext
+
+  @Inject
+  private lateinit var messages: UserMessages
 
   @GET
   @PermitAll
@@ -120,9 +124,9 @@ class LoginResource {
   }
 
   private fun errorMessage(code: String): String = when (code) {
-    LoginError.INVALID_CREDENTIALS.code -> "Invalid username or password. Please try again."
-    "rate-limited" -> "Too many login attempts. Please wait a minute and try again."
-    "csrf" -> "Your session has expired. Please log in again."
-    else -> "An unexpected error occurred. Please try again."
+    LoginError.INVALID_CREDENTIALS.code -> messages.userInvalidCredentialsError()
+    "rate-limited" -> messages.userRateLimitedError()
+    "csrf" -> messages.userSessionExpiredError()
+    else -> messages.userUnexpectedError()
   }
 }

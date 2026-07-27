@@ -1,29 +1,29 @@
 {#include layout.html}
-    {#title}{appName} – {family.name} Mitglieder{/title}
+    {#title}{appName} – {family.name} {family:familyMembersHeading()}{/title}
     {#content}
     <div class="app-page-container py-4 px-3 px-md-4">
         <nav aria-label="breadcrumb" class="page-breadcrumb">
             <ol class="breadcrumb">
                 {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
                 <li class="breadcrumb-item"><a href="/ui/{family.id}/dashboard" class="breadcrumb-link" data-testid="breadcrumb-family">{family.name}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Mitglieder</li>
+                <li class="breadcrumb-item active" aria-current="page">{family:familyMembersHeading()}</li>
             </ol>
         </nav>
 
         <div class="d-flex align-items-center mb-4 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">Mitglieder</h1>
+            <h1 class="fs-4 fw-semibold mb-0">{family:familyMembersHeading()}</h1>
             <div class="ms-auto d-flex gap-2">
                 {#if family.currentUserIsOwner}
-                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteFamilyModal" data-testid="delete-family-button" title="Familie löschen" aria-label="Familie löschen">
+                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteFamilyModal" data-testid="delete-family-button" title="{family:familyDeleteFamilyActionLabel()}" aria-label="{family:familyDeleteFamilyActionLabel()}">
                     <i class="bi bi-trash" aria-hidden="true"></i>
                 </button>
                 {#else}
-                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#leaveFamilyModal" data-testid="leave-family-button" title="Familie verlassen" aria-label="Familie verlassen">
+                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#leaveFamilyModal" data-testid="leave-family-button" title="{family:familyLeaveFamilyActionLabel()}" aria-label="{family:familyLeaveFamilyActionLabel()}">
                     <i class="bi bi-box-arrow-left" aria-hidden="true"></i>
                 </button>
                 {/if}
                 {#if family.currentUserIsOwner}
-                <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#inviteUserModal" data-testid="invite-member-button" title="Mitglied einladen" aria-label="Mitglied einladen">
+                <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#inviteUserModal" data-testid="invite-member-button" title="{family:familyInviteMemberActionLabel()}" aria-label="{family:familyInviteMemberActionLabel()}">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                 </button>
                 {/if}
@@ -39,16 +39,16 @@
                     <table class="table table-sm table-striped mb-0 app-table" data-testid="members-table">
                         <thead>
                             <tr>
-                                <th>Name</th>
-                                <th>Emoji</th>
-                                <th>Status</th>
-                                <th class="text-end">Aktionen</th>
+                                <th>{family:familyMemberNameColumnHeader()}</th>
+                                <th>{family:familyEmojiLabel()}</th>
+                                <th>{family:familyMemberStatusColumnHeader()}</th>
+                                <th class="text-end">{family:familyMemberActionsColumnHeader()}</th>
                             </tr>
                         </thead>
                         <tbody id="members-table-body">
                             {#for member in family.members}
                             <tr data-testid="member-row" data-member-username="{member.username}">
-                                <td data-testid="member-name">{member.username}{#if member.owner} <span class="badge border-0 app-badge-muted" title="Besitzer" aria-label="Besitzer"><i class="bi bi-house-fill" aria-hidden="true"></i></span>{/if}</td>
+                                <td data-testid="member-name">{member.username}{#if member.owner} <span class="badge border-0 app-badge-muted" title="{family:familyOwnerBadgeLabel()}" aria-label="{family:familyOwnerBadgeLabel()}"><i class="bi bi-house-fill" aria-hidden="true"></i></span>{/if}</td>
                                 <td data-testid="member-emoji">
                                     {#if member.username == currentUsername}
                                     <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#setEmojiModal" data-testid="set-emoji-button">
@@ -59,7 +59,7 @@
                                     {/if}
                                 </td>
                                 <td>
-                                    <span class="badge border-0 {#if member.status == 'ACTIVE'}app-badge-processing{#else}app-badge-muted{/if}" data-testid="member-status" title="{#if member.status == 'ACTIVE'}Aktiv{#else}Eingeladen{/if}" aria-label="{#if member.status == 'ACTIVE'}Aktiv{#else}Eingeladen{/if}">
+                                    <span class="badge border-0 {#if member.status == 'ACTIVE'}app-badge-processing{#else}app-badge-muted{/if}" data-testid="member-status" title="{#if member.status == 'ACTIVE'}{family:familyMemberActiveStatusLabel()}{#else}{family:familyMemberInvitedStatusLabel()}{/if}" aria-label="{#if member.status == 'ACTIVE'}{family:familyMemberActiveStatusLabel()}{#else}{family:familyMemberInvitedStatusLabel()}{/if}">
                                         {#if member.status == 'ACTIVE'}
                                         <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
                                         {#else}
@@ -69,7 +69,7 @@
                                 </td>
                                 <td class="text-end">
                                     {#if family.currentUserIsOwner && !member.owner}
-                                    <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#removeMemberModal" data-member-username="{member.username}" data-testid="remove-member-button" title="Mitglied entfernen" aria-label="Mitglied entfernen">
+                                    <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#removeMemberModal" data-member-username="{member.username}" data-testid="remove-member-button" title="{family:familyRemoveMemberActionLabel()}" aria-label="{family:familyRemoveMemberActionLabel()}">
                                         <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                     {/if}
@@ -89,21 +89,21 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="inviteUserModalLabel">Mitglied einladen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="inviteUserModalLabel">{family:familyInviteMemberActionLabel()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <form id="inviteUserForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="inviteUsername" class="form-label">Benutzername</label>
+                            <label for="inviteUsername" class="form-label">{family:familyUsernameFieldLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="inviteUsername" name="username" required autocomplete="off" data-testid="invite-username-input">
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="invite-submit-button" title="Einladen" aria-label="Einladen">
+                        <button type="submit" class="btn btn-app-primary" data-testid="invite-submit-button" title="{family:familyInviteSubmitActionLabel()}" aria-label="{family:familyInviteSubmitActionLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -117,21 +117,21 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="setEmojiModalLabel">Dein Emoji</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="setEmojiModalLabel">{family:familySetEmojiModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <form id="setEmojiForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="setEmojiInput" class="form-label">Emoji</label>
+                            <label for="setEmojiInput" class="form-label">{family:familyEmojiLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="setEmojiInput" name="emoji" maxlength="8" data-testid="set-emoji-input">
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="set-emoji-submit-button" title="Speichern" aria-label="Speichern">
+                        <button type="submit" class="btn btn-app-primary" data-testid="set-emoji-submit-button" title="{family:familySaveActionLabel()}" aria-label="{family:familySaveActionLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -145,17 +145,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="removeMemberModalLabel">Mitglied entfernen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="removeMemberModalLabel">{family:familyRemoveMemberActionLabel()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du <strong id="removeMemberName" data-testid="remove-member-name"></strong> wirklich aus der Familie entfernen?</p>
+                    <p>{family:familyRemoveMemberConfirmPrefix()} <strong id="removeMemberName" data-testid="remove-member-name"></strong> {family:familyRemoveMemberConfirmSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmRemoveMemberBtn" data-testid="confirm-remove-member-button" title="Entfernen" aria-label="Entfernen">
+                    <button type="button" class="btn btn-app-danger" id="confirmRemoveMemberBtn" data-testid="confirm-remove-member-button" title="{family:familyRemoveActionLabel()}" aria-label="{family:familyRemoveActionLabel()}">
                         <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -167,17 +167,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="deleteFamilyModalLabel">Familie löschen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="deleteFamilyModalLabel">{family:familyDeleteFamilyActionLabel()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du die Familie <strong data-testid="delete-family-name">{family.name}</strong> wirklich löschen? Dies kann nicht rückgängig gemacht werden.</p>
+                    <p>{family:familyConfirmActionOnFamilyPrefix()} <strong data-testid="delete-family-name">{family.name}</strong> {family:familyDeleteFamilyConfirmSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmDeleteFamilyBtn" data-testid="confirm-delete-family-button" title="Löschen" aria-label="Löschen">
+                    <button type="button" class="btn btn-app-danger" id="confirmDeleteFamilyBtn" data-testid="confirm-delete-family-button" title="{family:familyDeleteActionLabel()}" aria-label="{family:familyDeleteActionLabel()}">
                         <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -190,17 +190,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="leaveFamilyModalLabel">Familie verlassen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="leaveFamilyModalLabel">{family:familyLeaveFamilyActionLabel()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du die Familie <strong data-testid="leave-family-name">{family.name}</strong> wirklich verlassen?</p>
+                    <p>{family:familyConfirmActionOnFamilyPrefix()} <strong data-testid="leave-family-name">{family.name}</strong> {family:familyLeaveFamilyConfirmSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmLeaveFamilyBtn" data-testid="confirm-leave-family-button" title="Verlassen" aria-label="Verlassen">
+                    <button type="button" class="btn btn-app-danger" id="confirmLeaveFamilyBtn" data-testid="confirm-leave-family-button" title="{family:familyLeaveActionLabel()}" aria-label="{family:familyLeaveActionLabel()}">
                         <i class="bi bi-box-arrow-left" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -215,13 +215,14 @@
             var messagePanel = document.getElementById('members-message');
             var messageTimer = null;
             var familyId = window.location.pathname.split('/')[2];
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
 
             function showMessage(ok, message) {
                 if (messageTimer) { clearTimeout(messageTimer); }
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
                 messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -234,7 +235,7 @@
                     var html = await response.text();
                     document.getElementById('members-table-container').innerHTML = html;
                 } catch (e) {
-                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                    showMessage(false, '{family:familyRefreshFailedMessage()}');
                 }
             }
 
@@ -250,7 +251,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: '{family:familyNetworkErrorMessage()}' };
                 }
             }
 
@@ -262,7 +263,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: '{family:familyNetworkErrorMessage()}' };
                 }
             }
 

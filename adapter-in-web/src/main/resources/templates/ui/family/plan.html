@@ -6,14 +6,14 @@
             <ol class="breadcrumb">
                 {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
                 <li class="breadcrumb-item"><a href="/ui/{family.id}/dashboard" class="breadcrumb-link" data-testid="breadcrumb-family">{family.name}</a></li>
-                <li class="breadcrumb-item"><a href="/ui/{family.id}/plans" class="breadcrumb-link" data-testid="breadcrumb-plans">Freestyle Pläne</a></li>
+                <li class="breadcrumb-item"><a href="/ui/{family.id}/plans" class="breadcrumb-link" data-testid="breadcrumb-plans">{plan:planListLabel()}</a></li>
                 <li class="breadcrumb-item active" aria-current="page" data-testid="breadcrumb-plan">{plan.name}</li>
             </ol>
         </nav>
 
         <div class="d-flex align-items-center mb-4 gap-3 flex-wrap">
             <h1 class="fs-4 fw-semibold mb-0" data-testid="plan-name">{plan.name}</h1>
-            <span class="app-section-label" data-testid="plan-info">{plan.weekCount} Woche(n) &middot; {plan.dailyStart} – {plan.dailyEnd}</span>
+            <span class="app-section-label" data-testid="plan-info">{plan.weekCount} {plan:planWeekCountUnitLabel()} &middot; {plan.dailyStart} – {plan.dailyEnd}</span>
         </div>
 
         <div id="plan-message" class="d-none mb-4" role="alert"></div>
@@ -21,9 +21,9 @@
         <div class="card app-card mb-4">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <label for="evaluationTitleInput" class="form-label mb-0">Auswertung</label>
-                    <input type="text" class="form-control app-form-control" id="evaluationTitleInput" style="max-width: 240px;" placeholder="Titel eingeben…" autocomplete="off" data-testid="evaluation-title-input">
-                    <button type="button" class="btn btn-app-secondary btn-sm" id="addEvaluationBtn" data-testid="add-evaluation-button" title="Auswertung hinzufügen" aria-label="Auswertung hinzufügen">
+                    <label for="evaluationTitleInput" class="form-label mb-0">{plan:planEvaluationLabel()}</label>
+                    <input type="text" class="form-control app-form-control" id="evaluationTitleInput" style="max-width: 240px;" placeholder="{plan:planEvaluationTitlePlaceholder()}" autocomplete="off" data-testid="evaluation-title-input">
+                    <button type="button" class="btn btn-app-secondary btn-sm" id="addEvaluationBtn" data-testid="add-evaluation-button" title="{plan:planAddEvaluationButtonLabel()}" aria-label="{plan:planAddEvaluationButtonLabel()}">
                         <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -33,7 +33,7 @@
                     <div class="d-flex align-items-center gap-2 flex-wrap mt-2" data-testid="evaluation-row" data-evaluation-id="{evaluation.id}" data-evaluation-title="{evaluation.title}">
                         <span class="fw-semibold">{evaluation.title}</span>
                         <div class="d-flex flex-wrap align-items-center gap-2" data-testid="evaluation-result"></div>
-                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-remove-evaluation-button" data-evaluation-id="{evaluation.id}" data-testid="remove-evaluation-button" title="Auswertung entfernen" aria-label="Auswertung entfernen">
+                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-remove-evaluation-button" data-evaluation-id="{evaluation.id}" data-testid="remove-evaluation-button" title="{plan:planRemoveEvaluationButtonLabel()}" aria-label="{plan:planRemoveEvaluationButtonLabel()}">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -46,9 +46,9 @@
         <div id="plan-grid-container">
             {#fragment id="plan_grid"}
             <div class="d-flex justify-content-start mb-2">
-                <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekStartBtn" data-testid="insert-week-start-button" title="Woche am Anfang einfügen" aria-label="Woche am Anfang einfügen">
+                <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekStartBtn" data-testid="insert-week-start-button" title="{plan:planInsertWeekStartButtonLabel()}" aria-label="{plan:planInsertWeekStartButtonLabel()}">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                    Woche am Anfang
+                    {plan:planInsertWeekStartButtonText()}
                 </button>
             </div>
             <div class="table-responsive">
@@ -70,7 +70,7 @@
                                         {#if plan.weekCount > 1}
                                         <div class="plan-week-number app-section-label" data-testid="plan-week-number">{week.weekNumber}</div>
                                         {/if}
-                                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-clear-week-button" data-week-index="{week.weekIndex}" data-testid="clear-week-button" title="Woche leeren" aria-label="Woche leeren">
+                                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-clear-week-button" data-week-index="{week.weekIndex}" data-testid="clear-week-button" title="{plan:planClearWeekButtonLabel()}" aria-label="{plan:planClearWeekButtonLabel()}">
                                             <i class="bi bi-trash" aria-hidden="true"></i>
                                         </button>
                                     </div>
@@ -88,7 +88,7 @@
                                     <div class="plan-grid-line" style="top: {mark.topPercent}%;"></div>
                                     {/for}
                                     {#for event in day.events}
-                                    <div class="plan-event" style="top: {event.topPercent}%; height: {event.heightPercent}%; left: calc({event.leftPercent}% + 2px); width: calc({event.widthPercent}% - 4px); border-left: 3px solid {event.color};" role="button" tabindex="0" title="{event.title} bearbeiten" aria-label="{event.title} bearbeiten" data-bs-toggle="modal" data-bs-target="#eventModal" data-testid="plan-event" data-event-id="{event.id}" data-event-week-index="{event.weekIndex}" data-event-day-of-week="{event.dayOfWeek}" data-event-start="{event.start}" data-event-end="{event.end}" data-event-title="{event.title}" data-event-color="{event.color}" data-event-members="{event.memberUsernamesCsv}">
+                                    <div class="plan-event" style="top: {event.topPercent}%; height: {event.heightPercent}%; left: calc({event.leftPercent}% + 2px); width: calc({event.widthPercent}% - 4px); border-left: 3px solid {event.color};" role="button" tabindex="0" title="{plan:planEditEventTitle(event.title)}" aria-label="{plan:planEditEventTitle(event.title)}" data-bs-toggle="modal" data-bs-target="#eventModal" data-testid="plan-event" data-event-id="{event.id}" data-event-week-index="{event.weekIndex}" data-event-day-of-week="{event.dayOfWeek}" data-event-start="{event.start}" data-event-end="{event.end}" data-event-title="{event.title}" data-event-color="{event.color}" data-event-members="{event.memberUsernamesCsv}">
                                         <div class="small app-section-label" data-testid="plan-event-time">{event.start}–{event.end}</div>
                                         <div data-testid="plan-event-title">{event.title}</div>
                                         {#if !event.memberEmojis.isEmpty}<div data-testid="plan-event-members">{#for emoji in event.memberEmojis}{emoji}{/for}</div>{/if}
@@ -96,20 +96,20 @@
                                     {/for}
                                 </div>
                                 <div class="d-flex gap-1 mt-1" data-testid="plan-day-actions">
-                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="Ereignis hinzufügen" aria-label="Ereignis hinzufügen">
+                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="{plan:planAddEventButtonLabel()}" aria-label="{plan:planAddEventButtonLabel()}">
                                         <i class="bi bi-plus-lg" aria-hidden="true"></i>
                                     </button>
                                     {#if !week.isFirstWeek}
-                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="prev" data-testid="copy-day-prev-button" title="Tag in vorherige Woche kopieren" aria-label="Tag in vorherige Woche kopieren">
+                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="prev" data-testid="copy-day-prev-button" title="{plan:planCopyDayPrevButtonLabel()}" aria-label="{plan:planCopyDayPrevButtonLabel()}">
                                         <i class="bi bi-arrow-left" aria-hidden="true"></i>
                                     </button>
                                     {/if}
                                     {#if !week.isLastWeek}
-                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="next" data-testid="copy-day-next-button" title="Tag in nächste Woche kopieren" aria-label="Tag in nächste Woche kopieren">
+                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="next" data-testid="copy-day-next-button" title="{plan:planCopyDayNextButtonLabel()}" aria-label="{plan:planCopyDayNextButtonLabel()}">
                                         <i class="bi bi-arrow-right" aria-hidden="true"></i>
                                     </button>
                                     {/if}
-                                    <button type="button" class="btn btn-app-danger btn-sm flex-fill plan-clear-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="clear-day-button" title="Tag leeren" aria-label="Tag leeren">
+                                    <button type="button" class="btn btn-app-danger btn-sm flex-fill plan-clear-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="clear-day-button" title="{plan:planClearDayButtonLabel()}" aria-label="{plan:planClearDayButtonLabel()}">
                                         <i class="bi bi-trash" aria-hidden="true"></i>
                                     </button>
                                 </div>
@@ -121,9 +121,9 @@
                 </table>
             </div>
             <div class="d-flex justify-content-start mt-2">
-                <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekEndBtn" data-testid="insert-week-end-button" title="Woche am Ende einfügen" aria-label="Woche am Ende einfügen">
+                <button type="button" class="btn btn-app-secondary btn-sm" id="insertWeekEndBtn" data-testid="insert-week-end-button" title="{plan:planInsertWeekEndButtonLabel()}" aria-label="{plan:planInsertWeekEndButtonLabel()}">
                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                    Woche am Ende
+                    {plan:planInsertWeekEndButtonText()}
                 </button>
             </div>
             {/fragment}
@@ -135,17 +135,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="confirmPlanActionModalLabel">Aktion bestätigen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="confirmPlanActionModalLabel">{plan:planConfirmActionModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{plan:planCloseLabel()}"></button>
                 </div>
                 <div class="modal-body">
                     <p id="confirmPlanActionText" data-testid="confirm-plan-action-text"></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{plan:planCancelLabel()}" aria-label="{plan:planCancelLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmPlanActionBtn" data-testid="confirm-plan-action-button" title="Bestätigen" aria-label="Bestätigen">
+                    <button type="button" class="btn btn-app-danger" id="confirmPlanActionBtn" data-testid="confirm-plan-action-button" title="{plan:planConfirmLabel()}" aria-label="{plan:planConfirmLabel()}">
                         <i class="bi bi-check-lg" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -158,14 +158,14 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="eventModalLabel">Ereignis</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="eventModalLabel">{plan:planEventModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{plan:planCloseLabel()}"></button>
                 </div>
                 <form id="eventForm">
                     <div class="modal-body">
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="eventWeek" class="form-label">Woche</label>
+                                <label for="eventWeek" class="form-label">{plan:planWeekFieldLabel()}</label>
                                 <select class="form-select app-select" id="eventWeek" name="weekIndex" data-testid="event-week-select">
                                     {#for week in plan.weekOptions}
                                     <option value="{week.value}">{week.label}</option>
@@ -173,7 +173,7 @@
                                 </select>
                             </div>
                             <div class="col-6">
-                                <label for="eventDay" class="form-label">Wochentag</label>
+                                <label for="eventDay" class="form-label">{plan:planWeekdayFieldLabel()}</label>
                                 <select class="form-select app-select" id="eventDay" name="dayOfWeek" data-testid="event-day-select">
                                     {#for day in plan.dayOptions}
                                     <option value="{day.value}">{day.label}</option>
@@ -183,24 +183,24 @@
                         </div>
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="eventStart" class="form-label">Start</label>
+                                <label for="eventStart" class="form-label">{plan:planStartFieldLabel()}</label>
                                 <input type="time" class="form-control app-form-control" id="eventStart" name="start" value="{plan.dailyStart}" step="900" required data-testid="event-start-input">
                             </div>
                             <div class="col-6">
-                                <label for="eventEnd" class="form-label">Ende</label>
+                                <label for="eventEnd" class="form-label">{plan:planEndFieldLabel()}</label>
                                 <input type="time" class="form-control app-form-control" id="eventEnd" name="end" value="{plan.dailyEnd}" step="900" required data-testid="event-end-input">
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label for="eventTitle" class="form-label">Titel</label>
+                            <label for="eventTitle" class="form-label">{plan:planTitleFieldLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="eventTitle" name="title" required autocomplete="off" data-testid="event-title-input">
                         </div>
                         <div class="mb-3">
-                            <label for="eventColor" class="form-label">Farbe</label>
+                            <label for="eventColor" class="form-label">{plan:planColorFieldLabel()}</label>
                             <input type="color" class="form-control app-form-control" id="eventColor" name="color" value="#1db954" data-testid="event-color-input">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Mitglieder</label>
+                            <label class="form-label">{plan:planMembersFieldLabel()}</label>
                             <div class="d-flex flex-wrap gap-2" data-testid="event-members-input">
                                 {#for member in family.members}
                                 <div class="form-check form-check-inline">
@@ -212,13 +212,13 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary me-auto" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <button type="button" class="btn btn-app-secondary me-auto" data-bs-dismiss="modal" title="{plan:planCancelLabel()}" aria-label="{plan:planCancelLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="button" class="btn btn-app-danger d-none" id="deleteEventBtn" title="Löschen" aria-label="Löschen" data-testid="delete-event-button">
+                        <button type="button" class="btn btn-app-danger d-none" id="deleteEventBtn" title="{plan:planDeleteLabel()}" aria-label="{plan:planDeleteLabel()}" data-testid="delete-event-button">
                             <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="event-submit-button" title="Speichern" aria-label="Speichern">
+                        <button type="submit" class="btn btn-app-primary" data-testid="event-submit-button" title="{plan:planSaveLabel()}" aria-label="{plan:planSaveLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -240,8 +240,24 @@
             var DEFAULT_EVENT_DURATION_MINUTES = 60;
             var messagePanel = document.getElementById('plan-message');
             var messageTimer = null;
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
 
             var TIME_INPUT_RASTER_MINUTES = 15;
+
+            var weekLabelPrefix = '{plan:planWeekLabelPrefix()}';
+            var weekCountUnitLabel = '{plan:planWeekCountUnitLabel()}';
+            var minutesUnitAbbr = '{plan:planMinutesUnitAbbr()}';
+            var hoursUnitAbbr = '{plan:planHoursUnitAbbr()}';
+            var evaluationTotalLabel = '{plan:planEvaluationTotalLabel()}';
+            var refreshFailedErrorText = '{plan:planRefreshFailedError()}';
+            var networkErrorText = '{plan:planNetworkError()}';
+            var eventModalTitleText = '{plan:planEventModalTitle()}';
+            var editEventModalTitleText = '{plan:planEditEventModalTitle()}';
+            var confirmRemoveEvaluationText = '{plan:planConfirmRemoveEvaluationText()}';
+            var confirmClearWeekText = '{plan:planConfirmClearWeekText()}';
+            var confirmClearDayText = '{plan:planConfirmClearDayText()}';
+            var confirmCopyDayNextText = '{plan:planConfirmCopyDayNextText()}';
+            var confirmCopyDayPrevText = '{plan:planConfirmCopyDayPrevText()}';
 
             function timeToMinutes(time) {
                 var parts = time.split(':');
@@ -280,7 +296,7 @@
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
                 messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -295,12 +311,12 @@
                     weekCount = document.querySelectorAll('[data-testid="plan-week-row"]').length;
                     var planInfo = document.querySelector('[data-testid="plan-info"]');
                     if (planInfo) {
-                        planInfo.textContent = weekCount + ' Woche(n) · ' + dailyStart + ' – ' + dailyEnd;
+                        planInfo.textContent = weekCount + ' ' + weekCountUnitLabel + ' · ' + dailyStart + ' – ' + dailyEnd;
                     }
                     rebuildWeekOptions();
                     renderEvaluations();
                 } catch (e) {
-                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                    showMessage(false, refreshFailedErrorText);
                 }
             }
 
@@ -311,7 +327,7 @@
                 for (var weekIndex = 0; weekIndex < weekCount; weekIndex++) {
                     var option = document.createElement('option');
                     option.value = weekIndex;
-                    option.textContent = 'Woche ' + (weekIndex + 1);
+                    option.textContent = weekLabelPrefix + ' ' + (weekIndex + 1);
                     select.appendChild(option);
                 }
                 if (previousValue && parseInt(previousValue, 10) < weekCount) {
@@ -320,12 +336,12 @@
             }
 
             function formatDuration(minutes) {
-                if (minutes <= 0) { return '0min'; }
+                if (minutes <= 0) { return '0' + minutesUnitAbbr; }
                 var hours = Math.floor(minutes / 60);
                 var mins = minutes % 60;
-                if (hours > 0 && mins > 0) { return hours + 'h ' + mins + 'min'; }
-                if (hours > 0) { return hours + 'h'; }
-                return mins + 'min';
+                if (hours > 0 && mins > 0) { return hours + hoursUnitAbbr + ' ' + mins + minutesUnitAbbr; }
+                if (hours > 0) { return hours + hoursUnitAbbr; }
+                return mins + minutesUnitAbbr;
             }
 
             function renderEvaluations() {
@@ -345,9 +361,9 @@
 
                     var badges = [];
                     for (var weekIndex = 0; weekIndex < weekCount; weekIndex++) {
-                        badges.push('<span class="badge app-badge-muted" data-testid="evaluation-week-' + weekIndex + '">Woche ' + (weekIndex + 1) + ': ' + formatDuration(minutesPerWeek[weekIndex] || 0) + '</span>');
+                        badges.push('<span class="badge app-badge-muted" data-testid="evaluation-week-' + weekIndex + '">' + weekLabelPrefix + ' ' + (weekIndex + 1) + ': ' + formatDuration(minutesPerWeek[weekIndex] || 0) + '</span>');
                     }
-                    badges.push('<span class="badge app-badge-processing" data-testid="evaluation-total">Gesamt: ' + formatDuration(totalMinutes) + '</span>');
+                    badges.push('<span class="badge app-badge-processing" data-testid="evaluation-total">' + evaluationTotalLabel + ' ' + formatDuration(totalMinutes) + '</span>');
                     resultEl.innerHTML = badges.join('');
                 });
             }
@@ -359,7 +375,7 @@
                     document.getElementById('evaluation-list-container').innerHTML = html;
                     renderEvaluations();
                 } catch (e) {
-                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                    showMessage(false, refreshFailedErrorText);
                 }
             }
 
@@ -379,7 +395,7 @@
                 var removeEvaluationBtn = e.target.closest('.plan-remove-evaluation-button');
                 if (!removeEvaluationBtn) { return; }
                 var evaluationId = removeEvaluationBtn.getAttribute('data-evaluation-id');
-                requestConfirmation('Möchtest du diese Auswertung wirklich entfernen?', function () {
+                requestConfirmation(confirmRemoveEvaluationText, function () {
                     return fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/evaluations/' + encodeURIComponent(evaluationId));
                 }, refreshEvaluations);
             });
@@ -396,7 +412,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: networkErrorText };
                 }
             }
 
@@ -408,7 +424,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: networkErrorText };
                 }
             }
 
@@ -429,7 +445,7 @@
                 eventIdToEdit = trigger.getAttribute('data-event-id');
                 eventForm.reset();
                 if (eventIdToEdit) {
-                    eventModalLabel.textContent = 'Ereignis bearbeiten';
+                    eventModalLabel.textContent = editEventModalTitleText;
                     deleteEventBtn.classList.remove('d-none');
                     document.getElementById('eventWeek').value = trigger.getAttribute('data-event-week-index') || '0';
                     document.getElementById('eventDay').value = trigger.getAttribute('data-event-day-of-week') || '';
@@ -439,7 +455,7 @@
                     document.getElementById('eventColor').value = trigger.getAttribute('data-event-color') || '#1db954';
                     setMembers(trigger.getAttribute('data-event-members'));
                 } else {
-                    eventModalLabel.textContent = 'Ereignis';
+                    eventModalLabel.textContent = eventModalTitleText;
                     deleteEventBtn.classList.add('d-none');
                     document.getElementById('eventWeek').value = trigger.getAttribute('data-week-index') || '0';
                     document.getElementById('eventDay').value = trigger.getAttribute('data-day-of-week') || '';
@@ -503,7 +519,7 @@
                 var clearWeekBtn = e.target.closest('.plan-clear-week-button');
                 if (clearWeekBtn) {
                     var clearWeekIndex = clearWeekBtn.getAttribute('data-week-index');
-                    requestConfirmation('Möchtest du diese Woche wirklich leeren? Alle Einträge dieser Woche werden unwiderruflich gelöscht.', function () {
+                    requestConfirmation(confirmClearWeekText, function () {
                         return fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks/' + encodeURIComponent(clearWeekIndex) + '/events');
                     });
                     return;
@@ -513,7 +529,7 @@
                 if (clearDayBtn) {
                     var clearDayWeekIndex = clearDayBtn.getAttribute('data-week-index');
                     var clearDayOfWeek = clearDayBtn.getAttribute('data-day-of-week');
-                    requestConfirmation('Möchtest du diesen Tag wirklich leeren? Alle Einträge dieses Tages werden unwiderruflich gelöscht.', function () {
+                    requestConfirmation(confirmClearDayText, function () {
                         return fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks/' + encodeURIComponent(clearDayWeekIndex) + '/days/' + encodeURIComponent(clearDayOfWeek) + '/events');
                     });
                     return;
@@ -525,8 +541,8 @@
                     var copyDayOfWeek = copyDayBtn.getAttribute('data-day-of-week');
                     var copyDirection = copyDayBtn.getAttribute('data-direction');
                     var targetWeekIndex = copyDirection === 'next' ? copyWeekIndex + 1 : copyWeekIndex - 1;
-                    var directionLabel = copyDirection === 'next' ? 'nächste' : 'vorherige';
-                    requestConfirmation('Möchtest du diesen Tag wirklich in die ' + directionLabel + ' Woche kopieren? Bestehende Einträge am Zieltag werden unwiderruflich überschrieben.', function () {
+                    var confirmCopyDayText = copyDirection === 'next' ? confirmCopyDayNextText : confirmCopyDayPrevText;
+                    requestConfirmation(confirmCopyDayText, function () {
                         return fetchForm('PUT', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/weeks/' + encodeURIComponent(copyWeekIndex) + '/days/' + encodeURIComponent(copyDayOfWeek) + '/copy', { targetWeekIndex: String(targetWeekIndex) });
                     });
                     return;

@@ -6,13 +6,13 @@
             <ol class="breadcrumb">
                 {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
                 <li class="breadcrumb-item"><a href="/ui/{family.id}/dashboard" class="breadcrumb-link" data-testid="breadcrumb-family">{family.name}</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Freestyle Pläne</li>
+                <li class="breadcrumb-item active" aria-current="page">{plan:planListLabel()}</li>
             </ol>
         </nav>
 
         <div class="d-flex align-items-center mb-4 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">Freestyle Pläne</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#addPlanModal" data-testid="add-plan-button" title="Plan hinzufügen" aria-label="Plan hinzufügen">
+            <h1 class="fs-4 fw-semibold mb-0">{plan:planListLabel()}</h1>
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#addPlanModal" data-testid="add-plan-button" title="{plan:planAddButtonLabel()}" aria-label="{plan:planAddButtonLabel()}">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
             </button>
         </div>
@@ -24,18 +24,18 @@
                 <table class="table table-sm table-striped mb-0 app-table" data-testid="plans-table">
                     <thead>
                         <tr>
-                            <th>Name</th>
-                            <th>Wochen</th>
-                            <th>Wochentage</th>
-                            <th>Zeitfenster</th>
-                            <th class="text-end">Aktionen</th>
+                            <th>{plan:planNameFieldLabel()}</th>
+                            <th>{plan:planWeeksColumnHeader()}</th>
+                            <th>{plan:planWeekdaysLabel()}</th>
+                            <th>{plan:planTimeRangeColumnHeader()}</th>
+                            <th class="text-end">{plan:planActionsColumnHeader()}</th>
                         </tr>
                     </thead>
                     <tbody id="plans-table-body">
                         {#fragment id="plans_table"}
                         {#if plans.isEmpty}
                         <tr data-testid="no-plans-empty-state">
-                            <td colspan="5" class="app-section-label">Noch keine Freestyle Pläne angelegt.</td>
+                            <td colspan="5" class="app-section-label">{plan:planEmptyStateText()}</td>
                         </tr>
                         {/if}
                         {#for plan in plans}
@@ -45,10 +45,10 @@
                             <td data-testid="plan-weekdays">{plan.weekdayLabels}</td>
                             <td data-testid="plan-time-range">{plan.timeRange}</td>
                             <td class="text-end">
-                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addPlanModal" data-plan-id="{plan.id}" data-plan-name="{plan.name}" data-plan-week-count="{plan.weekCount}" data-plan-daily-start="{plan.dailyStart}" data-plan-daily-end="{plan.dailyEnd}" data-plan-weekdays="{plan.weekdaysCsv}" data-testid="edit-plan-button" title="Plan bearbeiten" aria-label="Plan bearbeiten" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addPlanModal" data-plan-id="{plan.id}" data-plan-name="{plan.name}" data-plan-week-count="{plan.weekCount}" data-plan-daily-start="{plan.dailyStart}" data-plan-daily-end="{plan.dailyEnd}" data-plan-weekdays="{plan.weekdaysCsv}" data-testid="edit-plan-button" title="{plan:planEditLabel()}" aria-label="{plan:planEditLabel()}" onclick="event.stopPropagation();">
                                     <i class="bi bi-pencil" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deletePlanModal" data-plan-id="{plan.id}" data-plan-name="{plan.name}" data-testid="delete-plan-button" title="Plan löschen" aria-label="Plan löschen" onclick="event.stopPropagation();">
+                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deletePlanModal" data-plan-id="{plan.id}" data-plan-name="{plan.name}" data-testid="delete-plan-button" title="{plan:planDeletePlanModalTitle()}" aria-label="{plan:planDeletePlanModalTitle()}" onclick="event.stopPropagation();">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
                             </td>
@@ -66,47 +66,47 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addPlanModalLabel">Plan</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="addPlanModalLabel">{plan:planAddModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{plan:planCloseLabel()}"></button>
                 </div>
                 <form id="addPlanForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="planName" class="form-label">Name</label>
+                            <label for="planName" class="form-label">{plan:planNameFieldLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="planName" name="name" required autocomplete="off" data-testid="plan-name-input">
                         </div>
                         <div class="mb-3">
-                            <label for="planWeekCount" class="form-label">Anzahl Wochen</label>
+                            <label for="planWeekCount" class="form-label">{plan:planWeekCountFieldLabel()}</label>
                             <input type="number" class="form-control app-form-control" id="planWeekCount" name="weekCount" min="1" max="8" value="1" required data-testid="plan-week-count-input">
                         </div>
                         <div class="row mb-3">
                             <div class="col-6">
-                                <label for="planDailyStart" class="form-label">Früheste Zeit</label>
+                                <label for="planDailyStart" class="form-label">{plan:planEarliestTimeFieldLabel()}</label>
                                 <input type="time" class="form-control app-form-control" id="planDailyStart" name="dailyStart" value="08:00" step="900" required data-testid="plan-daily-start-input">
                             </div>
                             <div class="col-6">
-                                <label for="planDailyEnd" class="form-label">Späteste Zeit</label>
+                                <label for="planDailyEnd" class="form-label">{plan:planLatestTimeFieldLabel()}</label>
                                 <input type="time" class="form-control app-form-control" id="planDailyEnd" name="dailyEnd" value="20:00" step="900" required data-testid="plan-daily-end-input">
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">Wochentage</label>
+                            <label class="form-label">{plan:planWeekdaysLabel()}</label>
                             <div class="d-flex flex-wrap gap-2" data-testid="plan-weekdays-input">
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="MONDAY" id="weekdayMonday" checked><label class="form-check-label" for="weekdayMonday">Mo</label></div>
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="TUESDAY" id="weekdayTuesday" checked><label class="form-check-label" for="weekdayTuesday">Di</label></div>
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="WEDNESDAY" id="weekdayWednesday" checked><label class="form-check-label" for="weekdayWednesday">Mi</label></div>
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="THURSDAY" id="weekdayThursday" checked><label class="form-check-label" for="weekdayThursday">Do</label></div>
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="FRIDAY" id="weekdayFriday" checked><label class="form-check-label" for="weekdayFriday">Fr</label></div>
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="SATURDAY" id="weekdaySaturday"><label class="form-check-label" for="weekdaySaturday">Sa</label></div>
-                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="SUNDAY" id="weekdaySunday"><label class="form-check-label" for="weekdaySunday">So</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="MONDAY" id="weekdayMonday" checked><label class="form-check-label" for="weekdayMonday">{plan:planWeekdayMondayAbbr()}</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="TUESDAY" id="weekdayTuesday" checked><label class="form-check-label" for="weekdayTuesday">{plan:planWeekdayTuesdayAbbr()}</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="WEDNESDAY" id="weekdayWednesday" checked><label class="form-check-label" for="weekdayWednesday">{plan:planWeekdayWednesdayAbbr()}</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="THURSDAY" id="weekdayThursday" checked><label class="form-check-label" for="weekdayThursday">{plan:planWeekdayThursdayAbbr()}</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="FRIDAY" id="weekdayFriday" checked><label class="form-check-label" for="weekdayFriday">{plan:planWeekdayFridayAbbr()}</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="SATURDAY" id="weekdaySaturday"><label class="form-check-label" for="weekdaySaturday">{plan:planWeekdaySaturdayAbbr()}</label></div>
+                                <div class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="weekdays" value="SUNDAY" id="weekdaySunday"><label class="form-check-label" for="weekdaySunday">{plan:planWeekdaySundayAbbr()}</label></div>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{plan:planCancelLabel()}" aria-label="{plan:planCancelLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="plan-submit-button" title="Speichern" aria-label="Speichern">
+                        <button type="submit" class="btn btn-app-primary" data-testid="plan-submit-button" title="{plan:planSaveLabel()}" aria-label="{plan:planSaveLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -120,17 +120,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="deletePlanModalLabel">Plan löschen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="deletePlanModalLabel">{plan:planDeletePlanModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{plan:planCloseLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du den Plan <strong id="deletePlanName" data-testid="delete-plan-name"></strong> wirklich löschen? Dies kann nicht rückgängig gemacht werden.</p>
+                    <p>{plan:planConfirmDeletePlanPrefix()} <strong id="deletePlanName" data-testid="delete-plan-name"></strong> {plan:planConfirmDeletePlanSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{plan:planCancelLabel()}" aria-label="{plan:planCancelLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmDeletePlanBtn" data-testid="confirm-delete-plan-button" title="Löschen" aria-label="Löschen">
+                    <button type="button" class="btn btn-app-danger" id="confirmDeletePlanBtn" data-testid="confirm-delete-plan-button" title="{plan:planDeleteLabel()}" aria-label="{plan:planDeleteLabel()}">
                         <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -145,7 +145,13 @@
             var familyId = '{family.id}';
             var messagePanel = document.getElementById('plans-message');
             var messageTimer = null;
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
             var TIME_INPUT_RASTER_MINUTES = 15;
+
+            var refreshFailedErrorText = '{plan:planRefreshFailedError()}';
+            var networkErrorText = '{plan:planNetworkError()}';
+            var editPlanModalTitleText = '{plan:planEditLabel()}';
+            var addPlanModalTitleText = '{plan:planAddModalTitle()}';
 
             function timeToMinutes(time) {
                 var parts = time.split(':');
@@ -174,7 +180,7 @@
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
                 messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -188,7 +194,7 @@
                     document.getElementById('plans-table-body').innerHTML = html;
                     bindRowNavigation();
                 } catch (e) {
-                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                    showMessage(false, refreshFailedErrorText);
                 }
             }
 
@@ -204,7 +210,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: networkErrorText };
                 }
             }
 
@@ -216,7 +222,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: networkErrorText };
                 }
             }
 
@@ -244,14 +250,14 @@
                 var trigger = event.relatedTarget;
                 planIdToEdit = trigger.getAttribute('data-plan-id');
                 if (planIdToEdit) {
-                    addPlanModalLabel.textContent = 'Plan bearbeiten';
+                    addPlanModalLabel.textContent = editPlanModalTitleText;
                     document.getElementById('planName').value = trigger.getAttribute('data-plan-name') || '';
                     document.getElementById('planWeekCount').value = trigger.getAttribute('data-plan-week-count') || '1';
                     document.getElementById('planDailyStart').value = trigger.getAttribute('data-plan-daily-start') || '08:00';
                     document.getElementById('planDailyEnd').value = trigger.getAttribute('data-plan-daily-end') || '20:00';
                     setWeekdays(trigger.getAttribute('data-plan-weekdays'));
                 } else {
-                    addPlanModalLabel.textContent = 'Plan';
+                    addPlanModalLabel.textContent = addPlanModalTitleText;
                     addPlanForm.reset();
                 }
             });

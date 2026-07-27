@@ -17,13 +17,13 @@
                 {/for}
             </div>
             <div class="ms-auto d-flex gap-2">
-                <a href="/ui/{family.id}/calendars" class="btn btn-app-secondary btn-sm" data-testid="manage-calendars-link" title="Kalender verwalten" aria-label="Kalender verwalten">
+                <a href="/ui/{family.id}/calendars" class="btn btn-app-secondary btn-sm" data-testid="manage-calendars-link" title="{family:familyManageCalendarsActionLabel()}" aria-label="{family:familyManageCalendarsActionLabel()}">
                     <i class="bi bi-calendar3" aria-hidden="true"></i>
                 </a>
-                <a href="/ui/{family.id}/plans" class="btn btn-app-secondary btn-sm" data-testid="manage-plans-link" title="Freestyle Pläne verwalten" aria-label="Freestyle Pläne verwalten">
+                <a href="/ui/{family.id}/plans" class="btn btn-app-secondary btn-sm" data-testid="manage-plans-link" title="{family:familyManagePlansActionLabel()}" aria-label="{family:familyManagePlansActionLabel()}">
                     <i class="bi bi-calendar-week" aria-hidden="true"></i>
                 </a>
-                <a href="/ui/{family.id}/users" class="btn btn-app-secondary btn-sm" data-testid="manage-users-link" title="Mitglieder verwalten" aria-label="Mitglieder verwalten">
+                <a href="/ui/{family.id}/users" class="btn btn-app-secondary btn-sm" data-testid="manage-users-link" title="{family:familyManageMembersActionLabel()}" aria-label="{family:familyManageMembersActionLabel()}">
                     <i class="bi bi-people-fill" aria-hidden="true"></i>
                 </a>
             </div>
@@ -32,13 +32,13 @@
         <div class="card app-card">
             <div class="card-body">
                 <div class="d-flex align-items-center mb-3 gap-2 flex-wrap">
-                    <button type="button" class="btn btn-app-secondary btn-sm" data-values="3,7" data-labels="Heute + 2 Tage,Heute + 6 Tage" data-value="3" data-testid="range-toggle-button">Heute + 2 Tage</button>
-                    <button type="button" class="btn btn-app-secondary btn-sm ms-auto" data-values="all,mine" data-labels="Alle Termine,Meine Termine" data-value="all" data-testid="filter-toggle-button">Alle Termine</button>
+                    <button type="button" class="btn btn-app-secondary btn-sm" data-values="3,7" data-labels="{family:familyRangeTodayPlus2Label()},{family:familyRangeTodayPlus6Label()}" data-value="3" data-testid="range-toggle-button">{family:familyRangeTodayPlus2Label()}</button>
+                    <button type="button" class="btn btn-app-secondary btn-sm ms-auto" data-values="all,mine" data-labels="{family:familyFilterAllEventsLabel()},{family:familyFilterMyEventsLabel()}" data-value="all" data-testid="filter-toggle-button">{family:familyFilterAllEventsLabel()}</button>
                 </div>
                 <div id="events-list">
                     {#fragment id="events_list"}
                     {#if events.isEmpty}
-                    <p class="app-section-label mb-0" data-testid="no-events-empty-state">Keine Termine in den nächsten 7 Tagen.</p>
+                    <p class="app-section-label mb-0" data-testid="no-events-empty-state">{family:familyNoUpcomingEventsText()}</p>
                     {/if}
                     {#for event in events}
                     <div class="d-flex align-items-center gap-3 py-2 border-bottom" data-day="{event.dayOffset}" data-mine="{event.mine}" data-testid="event-row">

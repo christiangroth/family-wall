@@ -3,20 +3,20 @@
     {#content}
     <div class="app-page-container py-4 px-3 px-md-4">
 
-        <h1 class="mb-4 fs-4 fw-semibold">Configuration</h1>
+        <h1 class="mb-4 fs-4 fw-semibold">{monitoring:monitoringConfigurationTitle()}</h1>
 
         <div id="config-section">
             <div class="row g-3 mb-4">
                 <div class="col-12">
                     <div class="card h-100 app-card">
                         <div class="card-body">
-                            <p class="card-subtitle mb-3 app-section-label">Environment</p>
+                            <p class="card-subtitle mb-3 app-section-label">{monitoring:monitoringEnvironmentLabel()}</p>
                             <div class="table-responsive">
                                 <table class="table table-sm mb-0 app-table" data-testid="env-table">
                                     <thead>
                                         <tr>
-                                            <th>Key</th>
-                                            <th>Value</th>
+                                            <th>{monitoring:monitoringKeyHeader()}</th>
+                                            <th>{monitoring:monitoringValueHeader()}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -37,13 +37,13 @@
                 <div class="col-12">
                     <div class="card h-100 app-card">
                         <div class="card-body">
-                            <p class="card-subtitle mb-3 app-section-label">Config</p>
+                            <p class="card-subtitle mb-3 app-section-label">{monitoring:monitoringConfigLabel()}</p>
                             <div class="table-responsive">
                                 <table class="table table-sm mb-0 app-table" data-testid="config-table">
                                     <thead>
                                         <tr>
-                                            <th>Key</th>
-                                            <th>Value</th>
+                                            <th>{monitoring:monitoringKeyHeader()}</th>
+                                            <th>{monitoring:monitoringValueHeader()}</th>
                                         </tr>
                                     </thead>
                                     <tbody>

@@ -6,6 +6,7 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.family.toView
+import de.chrgroth.familywall.adapter.`in`.web.i18n.CalendarMessages
 import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
@@ -55,6 +56,9 @@ class CalendarResource {
   @Inject
   private lateinit var userRepository: UserRepositoryPort
 
+  @Inject
+  private lateinit var messages: CalendarMessages
+
   // -- HTML pages --------------------------------------------------------
 
   @GET
@@ -85,7 +89,7 @@ class CalendarResource {
     }
     return calendarManagement.addCalendar(familyId, username, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Kalender hinzugefügt.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.calendarAddedMessage())).build() },
     )
   }
 
@@ -108,7 +112,7 @@ class CalendarResource {
     }
     return calendarManagement.updateCalendar(familyId, username, calendarId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Kalender aktualisiert.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.calendarUpdatedMessage())).build() },
     )
   }
 
@@ -119,7 +123,7 @@ class CalendarResource {
     val username = securityIdentity.principal.name
     return calendarManagement.deleteCalendar(familyId, username, calendarId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
-      ifRight = { Response.ok(ApiResult(true, "Kalender gelöscht.")).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.calendarDeletedMessage())).build() },
     )
   }
 
@@ -131,7 +135,7 @@ class CalendarResource {
     val username = securityIdentity.principal.name
     return calendarManagement.testConnection(familyId, username, url.orEmpty()).fold(
       ifLeft = { error -> Response.ok(CalendarTestResult(false, errorMessage(error.code))).build() },
-      ifRight = { result -> Response.ok(result.toApiResult()).build() },
+      ifRight = { result -> Response.ok(result.toApiResult(messages)).build() },
     )
   }
 
@@ -187,13 +191,13 @@ class CalendarResource {
   }
 
   private fun errorMessage(code: String): String = when (code) {
-    CalendarError.CALENDAR_NOT_FOUND.code -> "Kalender nicht gefunden."
-    CalendarError.NOT_MEMBER.code -> "Du bist kein Mitglied dieser Familie."
-    CalendarError.BLANK_INPUT.code -> "Bitte Name und URL ausfüllen."
-    CalendarError.INVALID_URL.code -> "Die Kalender-URL muss mit http:// oder https:// beginnen."
-    CalendarError.FETCH_FAILED.code -> "Der Kalender konnte nicht abgerufen werden."
-    CalendarError.INVALID_MEMBER.code -> "Das ausgewählte Familienmitglied wurde nicht gefunden."
-    FamilyError.FAMILY_NOT_FOUND.code -> "Familie nicht gefunden."
-    else -> "Ein unerwarteter Fehler ist aufgetreten. Bitte versuche es erneut."
+    CalendarError.CALENDAR_NOT_FOUND.code -> messages.calendarNotFoundError()
+    CalendarError.NOT_MEMBER.code -> messages.notMemberError()
+    CalendarError.BLANK_INPUT.code -> messages.blankInputError()
+    CalendarError.INVALID_URL.code -> messages.invalidUrlError()
+    CalendarError.FETCH_FAILED.code -> messages.fetchFailedError()
+    CalendarError.INVALID_MEMBER.code -> messages.invalidMemberError()
+    FamilyError.FAMILY_NOT_FOUND.code -> messages.familyNotFoundError()
+    else -> messages.unexpectedError()
   }
 }

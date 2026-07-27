@@ -4,7 +4,7 @@
     <div class="app-page-container py-4 px-3 px-md-4">
         <div class="d-flex align-items-center mb-4 gap-3">
             <h1 class="fs-4 fw-semibold mb-0">Family Wall</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button" title="Familie erstellen" aria-label="Familie erstellen">
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button" title="{family:familyCreateFamilyActionLabel()}" aria-label="{family:familyCreateFamilyActionLabel()}">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
             </button>
         </div>
@@ -15,17 +15,17 @@
             {#fragment id="dashboard_body"}
             {#if invitations.isEmpty}{#else}
             <div class="mb-4">
-                <div class="app-section-header mb-2">Ausstehende Einladungen</div>
+                <div class="app-section-header mb-2">{family:familyPendingInvitationsHeading()}</div>
                 <div id="invitations-list" data-testid="invitations-list">
                     {#for invitation in invitations}
                     <div class="card app-card mb-2" data-testid="invitation-row" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}">
                         <div class="card-body d-flex align-items-center gap-3 py-2">
-                            <span>Du wurdest von {invitation.invitedBy} eingeladen, der Familie <strong>{invitation.familyName}</strong> beizutreten.</span>
+                            <span>{family:familyInvitationIntro(invitation.invitedBy)} <strong>{invitation.familyName}</strong> {family:familyInvitationOutro()}</span>
                             <div class="ms-auto d-flex gap-2">
-                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button" title="Ablehnen" aria-label="Ablehnen">
+                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#declineInvitationModal" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}" data-testid="decline-invitation-button" title="{family:familyDeclineActionLabel()}" aria-label="{family:familyDeclineActionLabel()}">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
-                                <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button" title="Annehmen" aria-label="Annehmen">
+                                <button type="button" class="btn btn-app-primary btn-sm" data-bs-toggle="modal" data-bs-target="#acceptInvitationModal" data-family-id="{invitation.familyId}" data-family-name="{invitation.familyName}" data-testid="accept-invitation-button" title="{family:familyAcceptActionLabel()}" aria-label="{family:familyAcceptActionLabel()}">
                                     <i class="bi bi-check-lg" aria-hidden="true"></i>
                                 </button>
                             </div>
@@ -36,13 +36,13 @@
             </div>
             {/if}
 
-            <div class="app-section-header mb-2">Deine Familien</div>
+            <div class="app-section-header mb-2">{family:familyYourFamiliesHeading()}</div>
             {#if families.isEmpty && invitations.isEmpty}
             <div class="card app-card" data-testid="no-families-empty-state">
                 <div class="card-body text-center py-4">
-                    <p class="mb-3">Du hast noch keine Familie. Erstelle jetzt deine erste Familie, um Family Wall zu nutzen.</p>
-                    <button type="button" class="btn btn-app-primary" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-first-family-button" title="Familie erstellen" aria-label="Familie erstellen">
-                        Familie erstellen
+                    <p class="mb-3">{family:familyNoFamiliesEmptyStateText()}</p>
+                    <button type="button" class="btn btn-app-primary" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-first-family-button" title="{family:familyCreateFamilyActionLabel()}" aria-label="{family:familyCreateFamilyActionLabel()}">
+                        {family:familyCreateFamilyActionLabel()}
                     </button>
                 </div>
             </div>
@@ -75,21 +75,21 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="createFamilyModalLabel">Familie erstellen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="createFamilyModalLabel">{family:familyCreateFamilyActionLabel()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <form id="createFamilyForm">
                     <div class="modal-body">
                         <div class="mb-3">
-                            <label for="newFamilyName" class="form-label">Familienname</label>
+                            <label for="newFamilyName" class="form-label">{family:familyNameFieldLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="newFamilyName" name="name" required autocomplete="off" data-testid="create-family-name-input">
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button" title="Erstellen" aria-label="Erstellen">
+                        <button type="submit" class="btn btn-app-primary" data-testid="create-family-submit-button" title="{family:familyCreateSubmitActionLabel()}" aria-label="{family:familyCreateSubmitActionLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -103,17 +103,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="declineInvitationModalLabel">Einladung ablehnen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="declineInvitationModalLabel">{family:familyDeclineInvitationModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du die Einladung zur Familie <strong id="declineInvitationFamilyName" data-testid="decline-invitation-family-name"></strong> wirklich ablehnen?</p>
+                    <p>{family:familyInvitationConfirmPrefix()} <strong id="declineInvitationFamilyName" data-testid="decline-invitation-family-name"></strong> {family:familyDeclineInvitationConfirmSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-danger" id="confirmDeclineInvitationBtn" data-testid="confirm-decline-invitation-button" title="Ablehnen" aria-label="Ablehnen">
+                    <button type="button" class="btn btn-app-danger" id="confirmDeclineInvitationBtn" data-testid="confirm-decline-invitation-button" title="{family:familyDeclineActionLabel()}" aria-label="{family:familyDeclineActionLabel()}">
                         <i class="bi bi-trash" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -126,17 +126,17 @@
         <div class="modal-dialog">
             <div class="modal-content app-modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="acceptInvitationModalLabel">Einladung annehmen</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Schließen"></button>
+                    <h5 class="modal-title" id="acceptInvitationModalLabel">{family:familyAcceptInvitationModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{family:familyModalCloseActionLabel()}"></button>
                 </div>
                 <div class="modal-body">
-                    <p>Möchtest du die Einladung zur Familie <strong id="acceptInvitationFamilyName" data-testid="accept-invitation-family-name"></strong> annehmen?</p>
+                    <p>{family:familyInvitationConfirmPrefix()} <strong id="acceptInvitationFamilyName" data-testid="accept-invitation-family-name"></strong> {family:familyAcceptInvitationConfirmSuffix()}</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="Abbrechen" aria-label="Abbrechen">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{family:familyCancelActionLabel()}" aria-label="{family:familyCancelActionLabel()}">
                         <i class="bi bi-x-lg" aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="btn btn-app-primary" id="confirmAcceptInvitationBtn" data-testid="confirm-accept-invitation-button" title="Annehmen" aria-label="Annehmen">
+                    <button type="button" class="btn btn-app-primary" id="confirmAcceptInvitationBtn" data-testid="confirm-accept-invitation-button" title="{family:familyAcceptActionLabel()}" aria-label="{family:familyAcceptActionLabel()}">
                         <i class="bi bi-check-lg" aria-hidden="true"></i>
                     </button>
                 </div>
@@ -150,13 +150,14 @@
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             var messagePanel = document.getElementById('dashboard-message');
             var messageTimer = null;
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
 
             function showMessage(ok, message) {
                 if (messageTimer) { clearTimeout(messageTimer); }
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
                 messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -169,7 +170,7 @@
                     var html = await response.text();
                     document.getElementById('dashboard-container').innerHTML = html;
                 } catch (e) {
-                    showMessage(false, 'Aktualisierung fehlgeschlagen. Bitte Seite neu laden.');
+                    showMessage(false, '{family:familyRefreshFailedMessage()}');
                 }
             }
 
@@ -185,7 +186,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: '{family:familyNetworkErrorMessage()}' };
                 }
             }
 
@@ -197,7 +198,7 @@
                     });
                     return await response.json();
                 } catch (e) {
-                    return { ok: false, message: 'Netzwerkfehler. Bitte versuche es erneut.' };
+                    return { ok: false, message: '{family:familyNetworkErrorMessage()}' };
                 }
             }
 
