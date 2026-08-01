@@ -1,3 +1,29 @@
+# 0.11.0 (2026.08.01)
+
+## New Features
+* Die Release Notes lassen sich jetzt direkt in der App ansehen: über den Versionslink oder das Technik-Menü öffnet sich eine Übersicht mit ausklappbaren Versionsgruppen statt der reinen Markdown-Datei.
+* Neues Light Theme hinzugefügt: Die App erkennt automatisch die bevorzugte Farbdarstellung des Betriebssystems und lässt sich über einen neuen Umschalter in der Navigationsleiste manuell zwischen Hell und Dunkel wechseln; die Wahl wird gespeichert.
+* Breadcrumb-Navigation bricht auf schmalen Bildschirmen nicht mehr um: Bei zu langen Pfaden werden mittlere Segmente automatisch hinter einem „…“ ausgeblendet, Start und Ziel bleiben sichtbar.
+* Alle Texte der Benutzeroberfläche kommen jetzt aus fachlichen Message-Bundles statt fest im Code zu stehen.
+* Neu für Monitoring-Nutzer: ein Sprachumschalter in der Navigationsleiste zeigt eine Test-Pseudosprache
+  ("_"), mit der sich fehlende Übersetzungen leichter erkennen lassen.
+* Neuer Seitenhintergrund mit dezentem Blau/Amber-Farbverlauf statt einer flachen dunklen Fläche.
+* Die Login-Seite zeigt jetzt ein Hero-Panel mit App-Icon und dem Text „Der gemeinsame Ort für eure Familie.“ statt nur einer nackten Login-Karte.
+* Neues App-Icon (Haus mit Herz) ersetzt das generische Platzhalter-Symbol im Favicon, in der Navigationsleiste und auf der Login-Seite.
+
+## Bugfixes / Chore
+* Behoben: In der Release-Notes-Ansicht fehlte bei allen Versionsgruppen außer der ersten die obere Rahmenlinie im Dark Mode, und beim Anklicken einer Gruppe erschien ein unpassender blauer Fokus-Rahmen.
+* Docker images now report their health status via a built-in container HEALTHCHECK, so orchestrators can detect an unready or stuck instance without extra configuration.
+* Added the Bootstrap Icons icon font as a dependency, replacing hand-copied inline icon graphics throughout the app.
+* All pages now share one consistent content width, capped and centered on wide monitors so lines and tables no longer stretch edge-to-edge on large screens.
+* Links in der Dokumentenansicht sind im hellen Design jetzt gut lesbar (vorher zu kontrastarm).
+* Rahmenlinien im dunklen Design (z. B. um Karten und Tabellen) sind jetzt deutlicher erkennbar.
+* Icons in der Navigation werden in einigen Browsern zuverlässiger dargestellt.
+
+
+
+---
+
 # 0.10.1 (2026.07.11)
 
 ## Bugfixes / Chore
