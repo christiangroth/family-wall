@@ -65,6 +65,7 @@ class ReleaseNotesPageTests {
   }
 
   @Test
+  @TestSecurity(user = "test-user-a", roles = ["ADMIN"])
   fun `release notes page contains navbar link`() {
     given()
       .`when`()
