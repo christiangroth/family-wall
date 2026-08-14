@@ -5,6 +5,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.family.toView
 import de.chrgroth.familywall.adapter.`in`.web.i18n.CalendarMessages
 import de.chrgroth.familywall.domain.error.CalendarError
@@ -59,16 +60,23 @@ class CalendarResource {
   @Inject
   private lateinit var messages: CalendarMessages
 
+  @Inject
+  private lateinit var httpResponseMetrics: HttpResponseMetrics
+
   // -- HTML pages --------------------------------------------------------
 
   @GET
   @Produces(MediaType.TEXT_HTML)
-  fun calendars(@PathParam("familyId") familyId: String): Response = renderCalendars(familyId, fragment = false)
+  fun calendars(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("page.calendar.calendars") {
+    renderCalendars(familyId, fragment = false)
+  }
 
   @GET
   @Path("/table")
   @Produces(MediaType.TEXT_HTML)
-  fun calendarsTable(@PathParam("familyId") familyId: String): Response = renderCalendars(familyId, fragment = true)
+  fun calendarsTable(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("fragment.calendar.calendars-table") {
+    renderCalendars(familyId, fragment = true)
+  }
 
   // -- JSON mutation endpoints --------------------------------------------
 
@@ -82,12 +90,12 @@ class CalendarResource {
     @FormParam("color") color: String?,
     @FormParam("filterPattern") filterPattern: String?,
     @FormParam("filterMemberUsername") filterMemberUsername: String?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.calendar.calendar-add") {
     val username = securityIdentity.principal.name
     val input = buildInput(name, url, color, filterPattern, filterMemberUsername).getOrElse { error ->
-      return Response.ok(ApiResult(false, errorMessage(error.code))).build()
+      return@timed Response.ok(ApiResult(false, errorMessage(error.code))).build()
     }
-    return calendarManagement.addCalendar(familyId, username, input).fold(
+    calendarManagement.addCalendar(familyId, username, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.calendarAddedMessage())).build() },
     )
@@ -105,12 +113,12 @@ class CalendarResource {
     @FormParam("color") color: String?,
     @FormParam("filterPattern") filterPattern: String?,
     @FormParam("filterMemberUsername") filterMemberUsername: String?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.calendar.calendar-update") {
     val username = securityIdentity.principal.name
     val input = buildInput(name, url, color, filterPattern, filterMemberUsername).getOrElse { error ->
-      return Response.ok(ApiResult(false, errorMessage(error.code))).build()
+      return@timed Response.ok(ApiResult(false, errorMessage(error.code))).build()
     }
-    return calendarManagement.updateCalendar(familyId, username, calendarId, input).fold(
+    calendarManagement.updateCalendar(familyId, username, calendarId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.calendarUpdatedMessage())).build() },
     )
@@ -119,9 +127,9 @@ class CalendarResource {
   @DELETE
   @Path("/{calendarId}")
   @Produces(MediaType.APPLICATION_JSON)
-  fun deleteCalendar(@PathParam("familyId") familyId: String, @PathParam("calendarId") calendarId: String): Response {
+  fun deleteCalendar(@PathParam("familyId") familyId: String, @PathParam("calendarId") calendarId: String): Response = httpResponseMetrics.timed("rest.calendar.calendar-delete") {
     val username = securityIdentity.principal.name
-    return calendarManagement.deleteCalendar(familyId, username, calendarId).fold(
+    calendarManagement.deleteCalendar(familyId, username, calendarId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.calendarDeletedMessage())).build() },
     )
@@ -131,9 +139,9 @@ class CalendarResource {
   @Path("/test")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun testConnection(@PathParam("familyId") familyId: String, @FormParam("url") url: String?): Response {
+  fun testConnection(@PathParam("familyId") familyId: String, @FormParam("url") url: String?): Response = httpResponseMetrics.timed("rest.calendar.connection-test") {
     val username = securityIdentity.principal.name
-    return calendarManagement.testConnection(familyId, username, url.orEmpty()).fold(
+    calendarManagement.testConnection(familyId, username, url.orEmpty()).fold(
       ifLeft = { error -> Response.ok(CalendarTestResult(false, errorMessage(error.code))).build() },
       ifRight = { result -> Response.ok(result.toApiResult(messages)).build() },
     )

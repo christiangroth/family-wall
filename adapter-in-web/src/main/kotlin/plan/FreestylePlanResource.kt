@@ -2,6 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web.plan
 
 import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.family.toView
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PlanMessages
 import de.chrgroth.familywall.domain.error.DomainError
@@ -62,31 +63,40 @@ class FreestylePlanResource {
   @Inject
   private lateinit var userRepository: UserRepositoryPort
 
+  @Inject
+  private lateinit var httpResponseMetrics: HttpResponseMetrics
+
   // -- HTML pages --------------------------------------------------------
 
   @GET
   @Produces(MediaType.TEXT_HTML)
-  fun plans(@PathParam("familyId") familyId: String): Response = renderPlans(familyId, fragment = false)
+  fun plans(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("page.plan.plans") { renderPlans(familyId, fragment = false) }
 
   @GET
   @Path("/table")
   @Produces(MediaType.TEXT_HTML)
-  fun plansTable(@PathParam("familyId") familyId: String): Response = renderPlans(familyId, fragment = true)
+  fun plansTable(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("fragment.plan.plans-table") { renderPlans(familyId, fragment = true) }
 
   @GET
   @Path("/{planId}")
   @Produces(MediaType.TEXT_HTML)
-  fun plan(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlan(familyId, planId, fragment = false)
+  fun plan(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = httpResponseMetrics.timed("page.plan.plan") {
+    renderPlan(familyId, planId, fragment = false)
+  }
 
   @GET
   @Path("/{planId}/grid")
   @Produces(MediaType.TEXT_HTML)
-  fun planGrid(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlan(familyId, planId, fragment = true)
+  fun planGrid(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = httpResponseMetrics.timed("fragment.plan.plan-grid") {
+    renderPlan(familyId, planId, fragment = true)
+  }
 
   @GET
   @Path("/{planId}/evaluations")
   @Produces(MediaType.TEXT_HTML)
-  fun planEvaluations(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = renderPlanEvaluations(familyId, planId)
+  fun planEvaluations(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = httpResponseMetrics.timed("fragment.plan.plan-evaluations") {
+    renderPlanEvaluations(familyId, planId)
+  }
 
   // -- JSON mutation endpoints --------------------------------------------
 
@@ -100,10 +110,10 @@ class FreestylePlanResource {
     @FormParam("dailyStart") dailyStart: String?,
     @FormParam("dailyEnd") dailyEnd: String?,
     @FormParam("weekdays") weekdays: List<String>?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.plan-create") {
     val username = securityIdentity.principal.name
     val input = buildPlanInput(name, weekCount, dailyStart, dailyEnd, weekdays)
-    return planManagement.createPlan(familyId, username, input).fold(
+    planManagement.createPlan(familyId, username, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planCreatedMessage())).build() },
     )
@@ -121,10 +131,10 @@ class FreestylePlanResource {
     @FormParam("dailyStart") dailyStart: String?,
     @FormParam("dailyEnd") dailyEnd: String?,
     @FormParam("weekdays") weekdays: List<String>?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.plan-update") {
     val username = securityIdentity.principal.name
     val input = buildPlanInput(name, weekCount, dailyStart, dailyEnd, weekdays)
-    return planManagement.updatePlan(familyId, username, planId, input).fold(
+    planManagement.updatePlan(familyId, username, planId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planUpdatedMessage())).build() },
     )
@@ -133,9 +143,9 @@ class FreestylePlanResource {
   @DELETE
   @Path("/{planId}")
   @Produces(MediaType.APPLICATION_JSON)
-  fun deletePlan(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response {
+  fun deletePlan(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String): Response = httpResponseMetrics.timed("rest.plan.plan-delete") {
     val username = securityIdentity.principal.name
-    return planManagement.deletePlan(familyId, username, planId).fold(
+    planManagement.deletePlan(familyId, username, planId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planDeletedMessage())).build() },
     )
@@ -155,10 +165,10 @@ class FreestylePlanResource {
     @FormParam("title") title: String?,
     @FormParam("color") color: String?,
     @FormParam("members") members: List<String>?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.event-add") {
     val username = securityIdentity.principal.name
-    val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return invalidEventSlotResult()
-    return planManagement.addEvent(familyId, username, planId, input).fold(
+    val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return@timed invalidEventSlotResult()
+    planManagement.addEvent(familyId, username, planId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planEventAddedMessage())).build() },
     )
@@ -179,10 +189,10 @@ class FreestylePlanResource {
     @FormParam("title") title: String?,
     @FormParam("color") color: String?,
     @FormParam("members") members: List<String>?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.event-update") {
     val username = securityIdentity.principal.name
-    val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return invalidEventSlotResult()
-    return planManagement.updateEvent(familyId, username, planId, eventId, input).fold(
+    val input = buildEventInput(weekIndex, dayOfWeek, start, end, title, color, members) ?: return@timed invalidEventSlotResult()
+    planManagement.updateEvent(familyId, username, planId, eventId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planEventUpdatedMessage())).build() },
     )
@@ -191,9 +201,13 @@ class FreestylePlanResource {
   @DELETE
   @Path("/{planId}/events/{eventId}")
   @Produces(MediaType.APPLICATION_JSON)
-  fun deleteEvent(@PathParam("familyId") familyId: String, @PathParam("planId") planId: String, @PathParam("eventId") eventId: String): Response {
+  fun deleteEvent(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("eventId") eventId: String,
+  ): Response = httpResponseMetrics.timed("rest.plan.event-delete") {
     val username = securityIdentity.principal.name
-    return planManagement.deleteEvent(familyId, username, planId, eventId).fold(
+    planManagement.deleteEvent(familyId, username, planId, eventId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planEventDeletedMessage())).build() },
     )
@@ -207,10 +221,10 @@ class FreestylePlanResource {
     @PathParam("familyId") familyId: String,
     @PathParam("planId") planId: String,
     @FormParam("position") position: String?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.week-insert") {
     val username = securityIdentity.principal.name
     val weekInsertPosition = position?.let { runCatching { WeekInsertPosition.valueOf(it) }.getOrNull() } ?: WeekInsertPosition.END
-    return planManagement.insertWeek(familyId, username, planId, weekInsertPosition).fold(
+    planManagement.insertWeek(familyId, username, planId, weekInsertPosition).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planWeekInsertedMessage())).build() },
     )
@@ -223,9 +237,9 @@ class FreestylePlanResource {
     @PathParam("familyId") familyId: String,
     @PathParam("planId") planId: String,
     @PathParam("weekIndex") weekIndex: Int,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.week-clear") {
     val username = securityIdentity.principal.name
-    return planManagement.clearWeek(familyId, username, planId, weekIndex).fold(
+    planManagement.clearWeek(familyId, username, planId, weekIndex).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planWeekClearedMessage())).build() },
     )
@@ -239,10 +253,10 @@ class FreestylePlanResource {
     @PathParam("planId") planId: String,
     @PathParam("weekIndex") weekIndex: Int,
     @PathParam("dayOfWeek") dayOfWeek: String,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.day-clear") {
     val username = securityIdentity.principal.name
-    val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return invalidEventSlotResult()
-    return planManagement.clearDay(familyId, username, planId, weekIndex, day).fold(
+    val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return@timed invalidEventSlotResult()
+    planManagement.clearDay(familyId, username, planId, weekIndex, day).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planDayClearedMessage())).build() },
     )
@@ -258,10 +272,10 @@ class FreestylePlanResource {
     @PathParam("weekIndex") weekIndex: Int,
     @PathParam("dayOfWeek") dayOfWeek: String,
     @FormParam("targetWeekIndex") targetWeekIndex: Int?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.day-copy") {
     val username = securityIdentity.principal.name
-    val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return invalidEventSlotResult()
-    return planManagement.copyDay(familyId, username, planId, weekIndex, day, targetWeekIndex ?: -1).fold(
+    val day = runCatching { DayOfWeek.valueOf(dayOfWeek) }.getOrNull() ?: return@timed invalidEventSlotResult()
+    planManagement.copyDay(familyId, username, planId, weekIndex, day, targetWeekIndex ?: -1).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planDayCopiedMessage())).build() },
     )
@@ -275,9 +289,9 @@ class FreestylePlanResource {
     @PathParam("familyId") familyId: String,
     @PathParam("planId") planId: String,
     @FormParam("title") title: String?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.evaluation-add") {
     val username = securityIdentity.principal.name
-    return planManagement.addEvaluation(familyId, username, planId, title.orEmpty()).fold(
+    planManagement.addEvaluation(familyId, username, planId, title.orEmpty()).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planEvaluationAddedMessage())).build() },
     )
@@ -290,9 +304,9 @@ class FreestylePlanResource {
     @PathParam("familyId") familyId: String,
     @PathParam("planId") planId: String,
     @PathParam("evaluationId") evaluationId: String,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.plan.evaluation-remove") {
     val username = securityIdentity.principal.name
-    return planManagement.removeEvaluation(familyId, username, planId, evaluationId).fold(
+    planManagement.removeEvaluation(familyId, username, planId, evaluationId).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planEvaluationRemovedMessage())).build() },
     )

@@ -5,6 +5,7 @@ import de.chrgroth.familywall.domain.port.`in`.health.HealthPort
 import de.chrgroth.familywall.domain.port.out.config.ConfigurationInfoPort
 import de.chrgroth.familywall.domain.port.out.scheduler.CronjobInfoPort
 import de.chrgroth.familywall.domain.port.out.mongoviewer.MongoStatsPort
+import de.chrgroth.familywall.domain.port.out.webmetrics.WebMetricsPort
 import jakarta.enterprise.context.ApplicationScoped
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ThreadContextElement
@@ -16,6 +17,7 @@ import kotlin.coroutines.CoroutineContext
 @Suppress("Unused")
 class HealthService(
   private val mongoStats: MongoStatsPort,
+  private val webMetrics: WebMetricsPort,
   private val cronjobInfo: CronjobInfoPort,
   private val configurationInfo: ConfigurationInfoPort,
 ) : HealthPort {
@@ -24,11 +26,13 @@ class HealthService(
     val dispatcher = Dispatchers.IO + tcclContext()
     val mongoCollectionStatsAsync = async(dispatcher) { mongoStats.getCollectionStats() }
     val mongoQueryStatsAsync = async(dispatcher) { mongoStats.getQueryStats() }
+    val httpResponseStatsAsync = async(dispatcher) { webMetrics.getResponseStats() }
     val cronjobStatsAsync = async(dispatcher) { cronjobInfo.getCronjobStats() }
     val configurationStatsAsync = async(dispatcher) { configurationInfo.getConfigurationStats() }
     HealthStats(
       mongoCollectionStats = mongoCollectionStatsAsync.await(),
       mongoQueryStats = mongoQueryStatsAsync.await(),
+      httpResponseStats = httpResponseStatsAsync.await(),
       cronjobStats = cronjobStatsAsync.await(),
       configurationStats = configurationStatsAsync.await(),
       scriptStats = emptyList(),

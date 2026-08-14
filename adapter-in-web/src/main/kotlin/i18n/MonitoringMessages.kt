@@ -53,6 +53,15 @@ interface MonitoringMessages {
   fun monitoringExecutionsHeader(): String
 
   @Message
+  fun monitoringHttpTitle(): String
+
+  @Message
+  fun monitoringResponsesLast24hLabel(): String
+
+  @Message
+  fun monitoringOperationHeader(): String
+
+  @Message
   fun monitoringScriptingTitle(): String
 
   @Message

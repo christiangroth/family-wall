@@ -46,21 +46,26 @@ class ProfileResource {
   @Inject
   private lateinit var messages: UserMessages
 
+  @Inject
+  private lateinit var httpResponseMetrics: HttpResponseMetrics
+
   @GET
   @Produces(MediaType.TEXT_HTML)
-  fun profile(): Any = renderProfile()
+  fun profile(): Any = httpResponseMetrics.timed("page.profile.view") { renderProfile() }
 
   @GET
   @Produces(MediaType.TEXT_HTML)
   @Path("/success")
-  fun profileSuccess(@jakarta.ws.rs.QueryParam("msg") msg: String?): Any =
+  fun profileSuccess(@jakarta.ws.rs.QueryParam("msg") msg: String?): Any = httpResponseMetrics.timed("page.profile.success") {
     renderProfile(successMsg = msg?.let { successMessage(it) })
+  }
 
   @GET
   @Produces(MediaType.TEXT_HTML)
   @Path("/error")
-  fun profileError(@jakarta.ws.rs.QueryParam("error") error: String?): Any =
+  fun profileError(@jakarta.ws.rs.QueryParam("error") error: String?): Any = httpResponseMetrics.timed("page.profile.error") {
     renderProfile(errorMsg = error?.let { errorMessage(it) })
+  }
 
   @POST
   @Path("/username")
@@ -68,15 +73,15 @@ class ProfileResource {
   fun changeUsername(
     @FormParam("newUsername") newUsername: String?,
     @FormParam("_csrf") csrf: String?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.profile.change-username") {
     if (!csrfTokenService.validate(csrfContext.nonce, csrf)) {
-      return Response.seeOther(URI.create("/ui/profile/error?error=csrf")).build()
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=csrf")).build()
     }
     val currentUsername = securityIdentity.principal.name
     if (newUsername.isNullOrBlank()) {
-      return Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.BLANK_INPUT.code}")).build()
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.BLANK_INPUT.code}")).build()
     }
-    return userProfileService.changeUsername(currentUsername, newUsername).fold(
+    userProfileService.changeUsername(currentUsername, newUsername).fold(
       ifLeft = { error -> Response.seeOther(URI.create("/ui/profile/error?error=${error.code}")).build() },
       ifRight = { Response.seeOther(URI.create("/ui/profile/success?msg=username-changed")).build() },
     )
@@ -90,18 +95,18 @@ class ProfileResource {
     @FormParam("newPassword") newPassword: String?,
     @FormParam("confirmPassword") confirmPassword: String?,
     @FormParam("_csrf") csrf: String?,
-  ): Response {
+  ): Response = httpResponseMetrics.timed("rest.profile.change-password") {
     if (!csrfTokenService.validate(csrfContext.nonce, csrf)) {
-      return Response.seeOther(URI.create("/ui/profile/error?error=csrf")).build()
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=csrf")).build()
     }
     val username = securityIdentity.principal.name
     if (currentPassword.isNullOrBlank() || newPassword.isNullOrBlank() || confirmPassword.isNullOrBlank()) {
-      return Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.BLANK_INPUT.code}")).build()
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.BLANK_INPUT.code}")).build()
     }
     if (newPassword != confirmPassword) {
-      return Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.PASSWORDS_DO_NOT_MATCH.code}")).build()
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.PASSWORDS_DO_NOT_MATCH.code}")).build()
     }
-    return userProfileService.changePassword(username, currentPassword, newPassword).fold(
+    userProfileService.changePassword(username, currentPassword, newPassword).fold(
       ifLeft = { error -> Response.seeOther(URI.create("/ui/profile/error?error=${error.code}")).build() },
       ifRight = { Response.seeOther(URI.create("/ui/profile/success?msg=password-changed")).build() },
     )

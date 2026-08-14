@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.adapter.`in`.web.family
 
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarSseAdapter
 import de.chrgroth.familywall.adapter.`in`.web.calendar.dayOffset
 import de.chrgroth.familywall.adapter.`in`.web.calendar.toView
@@ -70,35 +71,43 @@ class FamilyResource {
   @Inject
   private lateinit var messages: FamilyMessages
 
+  @Inject
+  private lateinit var httpResponseMetrics: HttpResponseMetrics
+
   // -- HTML pages --------------------------------------------------------
 
   @GET
   @Path("/dashboard")
   @Produces(MediaType.TEXT_HTML)
-  fun overview(): Response {
+  fun overview(): Response = httpResponseMetrics.timed("page.family.overview") {
     val username = securityIdentity.principal.name
     val soleFamilyId = soleFamilyRedirectTarget(username)
     if (soleFamilyId != null) {
-      return Response.seeOther(URI.create("/ui/$soleFamilyId/dashboard")).build()
+      return@timed Response.seeOther(URI.create("/ui/$soleFamilyId/dashboard")).build()
     }
-    return Response.ok(renderOverview()).build()
+    Response.ok(renderOverview()).build()
   }
 
   @GET
   @Path("/dashboard/families")
   @Produces(MediaType.TEXT_HTML)
-  fun overviewFragment(): Any = renderOverview(fragment = true)
+  fun overviewFragment(): Any = httpResponseMetrics.timed("fragment.family.families") { renderOverview(fragment = true) }
 
   @GET
   @Path("/{familyId}/dashboard")
   @Produces(MediaType.TEXT_HTML)
-  fun familyDashboard(@PathParam("familyId") familyId: String): Response = renderFamilyDashboard(familyId, fragment = false)
+  fun familyDashboard(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("page.family.dashboard") {
+    renderFamilyDashboard(familyId, fragment = false)
+  }
 
   @GET
   @Path("/{familyId}/dashboard/events")
   @Produces(MediaType.TEXT_HTML)
-  fun familyDashboardEvents(@PathParam("familyId") familyId: String): Response = renderFamilyDashboard(familyId, fragment = true)
+  fun familyDashboardEvents(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("fragment.family.dashboard-events") {
+    renderFamilyDashboard(familyId, fragment = true)
+  }
 
+  // Not wrapped in httpResponseMetrics.timed: this is a long-lived SSE stream, not a bounded request/response.
   @GET
   @Path("/{familyId}/dashboard/events-stream")
   @Produces(MediaType.SERVER_SENT_EVENTS)
@@ -114,12 +123,16 @@ class FamilyResource {
   @GET
   @Path("/{familyId}/users")
   @Produces(MediaType.TEXT_HTML)
-  fun users(@PathParam("familyId") familyId: String): Response = renderUsers(familyId, fragment = false)
+  fun users(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("page.family.users") {
+    renderUsers(familyId, fragment = false)
+  }
 
   @GET
   @Path("/{familyId}/users/table")
   @Produces(MediaType.TEXT_HTML)
-  fun usersTable(@PathParam("familyId") familyId: String): Response = renderUsers(familyId, fragment = true)
+  fun usersTable(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("fragment.family.users-table") {
+    renderUsers(familyId, fragment = true)
+  }
 
   // -- JSON mutation endpoints --------------------------------------------
 
@@ -127,9 +140,9 @@ class FamilyResource {
   @Path("/families")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun createFamily(@FormParam("name") name: String?): Response {
+  fun createFamily(@FormParam("name") name: String?): Response = httpResponseMetrics.timed("rest.family.family-create") {
     val username = securityIdentity.principal.name
-    return familyManagement.createFamily(name.orEmpty(), username).fold(
+    familyManagement.createFamily(name.orEmpty(), username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyCreatedMessage())).build() },
     )
@@ -138,9 +151,9 @@ class FamilyResource {
   @DELETE
   @Path("/families/{familyId}")
   @Produces(MediaType.APPLICATION_JSON)
-  fun deleteFamily(@PathParam("familyId") familyId: String): Response {
+  fun deleteFamily(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("rest.family.family-delete") {
     val username = securityIdentity.principal.name
-    return familyManagement.deleteFamily(familyId, username).fold(
+    familyManagement.deleteFamily(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyDeletedMessage())).build() },
     )
@@ -149,9 +162,9 @@ class FamilyResource {
   @POST
   @Path("/families/{familyId}/leave")
   @Produces(MediaType.APPLICATION_JSON)
-  fun leaveFamily(@PathParam("familyId") familyId: String): Response {
+  fun leaveFamily(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("rest.family.family-leave") {
     val username = securityIdentity.principal.name
-    return familyManagement.leaveFamily(familyId, username).fold(
+    familyManagement.leaveFamily(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyLeftMessage())).build() },
     )
@@ -161,9 +174,9 @@ class FamilyResource {
   @Path("/families/{familyId}/members")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun inviteMember(@PathParam("familyId") familyId: String, @FormParam("username") inviteeUsername: String?): Response {
+  fun inviteMember(@PathParam("familyId") familyId: String, @FormParam("username") inviteeUsername: String?): Response = httpResponseMetrics.timed("rest.family.member-invite") {
     val username = securityIdentity.principal.name
-    return familyManagement.inviteMember(familyId, username, inviteeUsername.orEmpty()).fold(
+    familyManagement.inviteMember(familyId, username, inviteeUsername.orEmpty()).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyInvitationSentMessage())).build() },
     )
@@ -172,9 +185,9 @@ class FamilyResource {
   @DELETE
   @Path("/families/{familyId}/members/{username}")
   @Produces(MediaType.APPLICATION_JSON)
-  fun removeMember(@PathParam("familyId") familyId: String, @PathParam("username") memberUsername: String): Response {
+  fun removeMember(@PathParam("familyId") familyId: String, @PathParam("username") memberUsername: String): Response = httpResponseMetrics.timed("rest.family.member-remove") {
     val username = securityIdentity.principal.name
-    return familyManagement.removeMember(familyId, username, memberUsername).fold(
+    familyManagement.removeMember(familyId, username, memberUsername).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyMemberRemovedMessage())).build() },
     )
@@ -184,9 +197,9 @@ class FamilyResource {
   @Path("/families/{familyId}/emoji")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun setEmoji(@PathParam("familyId") familyId: String, @FormParam("emoji") emoji: String?): Response {
+  fun setEmoji(@PathParam("familyId") familyId: String, @FormParam("emoji") emoji: String?): Response = httpResponseMetrics.timed("rest.family.emoji-set") {
     val username = securityIdentity.principal.name
-    return familyManagement.setMemberEmoji(familyId, username, emoji).fold(
+    familyManagement.setMemberEmoji(familyId, username, emoji).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyEmojiSavedMessage())).build() },
     )
@@ -195,9 +208,9 @@ class FamilyResource {
   @POST
   @Path("/families/{familyId}/accept")
   @Produces(MediaType.APPLICATION_JSON)
-  fun acceptInvitation(@PathParam("familyId") familyId: String): Response {
+  fun acceptInvitation(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("rest.family.invitation-accept") {
     val username = securityIdentity.principal.name
-    return familyManagement.acceptInvitation(familyId, username).fold(
+    familyManagement.acceptInvitation(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyInvitationAcceptedMessage())).build() },
     )
@@ -206,9 +219,9 @@ class FamilyResource {
   @POST
   @Path("/families/{familyId}/decline")
   @Produces(MediaType.APPLICATION_JSON)
-  fun declineInvitation(@PathParam("familyId") familyId: String): Response {
+  fun declineInvitation(@PathParam("familyId") familyId: String): Response = httpResponseMetrics.timed("rest.family.invitation-decline") {
     val username = securityIdentity.principal.name
-    return familyManagement.declineInvitation(familyId, username).fold(
+    familyManagement.declineInvitation(familyId, username).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.familyInvitationDeclinedMessage())).build() },
     )

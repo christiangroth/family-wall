@@ -23,9 +23,14 @@ class AdminDashboardResource {
   @Inject
   private lateinit var userRepository: UserRepositoryPort
 
+  @Inject
+  private lateinit var httpResponseMetrics: HttpResponseMetrics
+
   @GET
   @Path("/admin/dashboard")
   @RolesAllowed("ADMIN")
   @Produces(MediaType.TEXT_HTML)
-  fun adminDashboard() = adminDashboardTemplate.data("userCount", userRepository.findAll().size)
+  fun adminDashboard() = httpResponseMetrics.timed("page.dashboard.admin") {
+    adminDashboardTemplate.data("userCount", userRepository.findAll().size)
+  }
 }
