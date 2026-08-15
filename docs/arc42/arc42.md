@@ -277,6 +277,8 @@ All sensitive configuration is provided via environment variables:
 | [0003](../adr/0003-no-separate-frontend-project.md)         | No Separate Frontend Project                       |
 | [0004](../adr/0004-using-ai-coding-agents.md)               | Using AI Coding Agents                             |
 | [0005](../adr/0005-error-handling-concept.md)               | Error Handling: Arrow Either&lt;DomainError, T&gt; |
+| [0006](../adr/0006-i18n-message-bundle-architecture.md)     | i18n Message-Bundle Architecture with Pseudo-Locale QA Technique |
+| [0007](../adr/0007-precomputed-read-models-per-ui-page.md)  | Precomputed Read Models per UI Page (Scoped CQRS Exception) |
 
 # Quality Requirements
 
