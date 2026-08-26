@@ -135,7 +135,7 @@ class HealthPageTests {
       .then()
       .statusCode(200)
       .body(containsString("""data-testid="grafana-logs-link""""))
-      .body(containsString("https://grafana.example.org/d/sadlil-loki-apps-dashboard/quarkus-logs"))
+      .body(containsString("https://grafana.example.org/d/q-family-wall-logs/quarkus-logs"))
   }
 
   @Test
@@ -146,7 +146,7 @@ class HealthPageTests {
       .then()
       .statusCode(200)
       .body(containsString("""data-testid="grafana-metrics-link""""))
-      .body(containsString("https://grafana.example.org/d/quarkus-familywall/quarkus-metrics"))
+      .body(containsString("https://grafana.example.org/d/q-family-wall-metrics/quarkus-metrics"))
   }
 
   @Test

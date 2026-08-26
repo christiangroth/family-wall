@@ -20,6 +20,9 @@ class AppTemplateGlobals {
   @field:ConfigProperty(name = "quarkus.application.name")
   lateinit var appName: String
 
+  @field:ConfigProperty(name = "grafana.cloud.stack-url", defaultValue = "")
+  lateinit var grafanaCloudStackUrl: String
+
   @Inject
   private lateinit var securityIdentity: SecurityIdentity
 
@@ -33,6 +36,7 @@ class AppTemplateGlobals {
     builder.addTemplateInstanceInitializer { instance ->
       instance.data("appBuildVersion", version)
       instance.data("appName", appName)
+      instance.data("grafanaCloudStackUrl", grafanaCloudStackUrl)
       instance.data("csrfToken", csrfContext.token)
       val isAdmin = runCatching { securityIdentity.roles?.contains(UserRole.ADMIN.name) ?: false }.getOrDefault(false)
       instance.data("isAdmin", isAdmin)
