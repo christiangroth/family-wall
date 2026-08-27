@@ -40,7 +40,10 @@ interface MsgMessages {
   fun navLogs(): String
 
   @Message
-  fun navMetrics(): String
+  fun navOverview(): String
+
+  @Message
+  fun navTechnical(): String
 
   @Message
   fun navViewer(): String

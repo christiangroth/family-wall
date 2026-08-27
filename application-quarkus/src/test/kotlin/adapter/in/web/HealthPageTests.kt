@@ -139,14 +139,25 @@ class HealthPageTests {
   }
 
   @Test
-  fun `health page contains grafana metrics link in navbar`() {
+  fun `health page contains grafana overview link in navbar`() {
     given()
       .`when`()
       .get("/health")
       .then()
       .statusCode(200)
-      .body(containsString("""data-testid="grafana-metrics-link""""))
-      .body(containsString("https://grafana.example.org/d/q-family-wall-metrics/quarkus-metrics"))
+      .body(containsString("""data-testid="grafana-overview-link""""))
+      .body(containsString("https://grafana.example.org/d/q-family-wall-overview/overview"))
+  }
+
+  @Test
+  fun `health page contains grafana technical overview link in navbar`() {
+    given()
+      .`when`()
+      .get("/health")
+      .then()
+      .statusCode(200)
+      .body(containsString("""data-testid="grafana-technical-overview-link""""))
+      .body(containsString("https://grafana.example.org/d/q-family-wall-technical/technical-overview"))
   }
 
   @Test
