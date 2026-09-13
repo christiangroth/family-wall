@@ -1,1 +1,0 @@
-* Hardened the CI pipeline: prepared the application for a future switch to native (GraalVM) packaging by fixing known runtime pitfalls up front (page rendering, doc pages, base container image) and adding an automated check that starts and exercises the packaged application before it can be deployed.

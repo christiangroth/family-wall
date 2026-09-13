@@ -1,3 +1,11 @@
+# 0.12.11 (2026.09.13)
+
+## Bugfixes / Chore
+* Hardened the CI pipeline: prepared the application for a future switch to native (GraalVM) packaging by fixing known runtime pitfalls up front (page rendering, doc pages, base container image) and adding an automated check that starts and exercises the packaged application before it can be deployed.
+
+
+---
+
 # 0.12.0 (2026.08.14)
 
 ## New Features
