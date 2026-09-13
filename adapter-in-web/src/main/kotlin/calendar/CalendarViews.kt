@@ -7,6 +7,7 @@ import de.chrgroth.familywall.domain.model.calendar.FamilyCalendar
 import de.chrgroth.familywall.domain.model.family.Family
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import io.quarkus.runtime.annotations.RegisterForReflection
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -24,6 +25,8 @@ data class CalendarView(
 
 data class EventView(val title: String, val dayOffset: Int, val time: String, val color: String, val emojis: List<String>, val mine: Boolean)
 
+// See ApiResult in AdminUserManagementResource.kt for why this needs explicit registration in native mode.
+@RegisterForReflection
 data class CalendarTestResult(val ok: Boolean, val message: String)
 
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")

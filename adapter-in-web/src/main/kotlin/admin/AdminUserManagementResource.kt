@@ -6,6 +6,7 @@ import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.port.`in`.user.AdminUserManagementPort
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
+import io.quarkus.runtime.annotations.RegisterForReflection
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
@@ -22,6 +23,13 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 
+// Every JSON mutation endpoint across the app (admin/calendar/family/plan resources) returns this wrapped in a
+// generic `Response`, not as the declared method return type - Quarkus's build-time Jackson scan (which registers
+// reflection metadata for JSON bodies by statically inspecting resource method signatures) can't see through that to
+// find ApiResult, so without explicit registration Jackson silently serializes it as an empty JSON object `{}` in
+// native mode instead of throwing: the HTTP response is a normal 200 OK, but `ok`/`message` are both `undefined` on
+// the client. JVM mode never hits this because its reflection isn't restricted to build-time-discovered classes.
+@RegisterForReflection
 data class ApiResult(val ok: Boolean, val message: String)
 
 @Path("/ui/admin/users")
