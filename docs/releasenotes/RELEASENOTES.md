@@ -1,3 +1,12 @@
+# 0.12.12 (2026.09.13)
+
+## Bugfixes / Chore
+* Fixed create/edit/delete actions across admin, calendar, family and freestyle plan pages showing a misleading "undefined" error even though the change was actually saved.
+
+
+
+---
+
 # 0.12.11 (2026.09.13)
 
 ## Bugfixes / Chore
