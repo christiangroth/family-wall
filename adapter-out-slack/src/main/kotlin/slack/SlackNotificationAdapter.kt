@@ -43,6 +43,12 @@ class SlackNotificationAdapter(
 
   private val enabled: Boolean = webhookUrl.orElse("").isNotBlank()
 
+  // Instance property (not in the companion object): a companion-object val is a static field, eagerly built during
+  // class-init, which native-image bakes into the build-time image heap ("An object of type
+  // 'jdk.internal.net.http.HttpClientFacade' was found in the image heap") - as an instance property it's only
+  // created when Quarkus/ArC actually instantiates this bean at runtime (#77).
+  private val httpClient: HttpClient = HttpClient.newHttpClient()
+
   init {
     if (enabled) {
       logger.info { "Slack notifications enabled (webhook URL configured)" }
@@ -111,6 +117,5 @@ class SlackNotificationAdapter(
 
   companion object : KLogging() {
     private const val HTTP_OK = 200
-    private val httpClient: HttpClient = HttpClient.newHttpClient()
   }
 }

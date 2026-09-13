@@ -191,7 +191,7 @@ interface MonitoringMessages {
   fun monitoringResultsTitle(): String
 
   @Message
-  fun monitoringDocumentsTotalLabel(count: Int): String
+  fun monitoringDocumentsTotalLabel(count: Long): String
 
   @Message
   fun monitoringPerPageLabel(): String

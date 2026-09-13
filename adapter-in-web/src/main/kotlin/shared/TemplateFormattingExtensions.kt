@@ -36,6 +36,10 @@ object TemplateFormattingExtensions {
   @JvmStatic
   fun formattedShort(instant: Instant): String = DATETIME_SHORT_FORMATTER.format(instant.toJavaInstant())
 
+  /** Exposes Kotlin's `Instant.toEpochMilliseconds()` top-level extension function as a template member (Qute can't see top-level extension functions). */
+  @JvmStatic
+  fun toEpochMilliseconds(instant: Instant): Long = instant.toEpochMilliseconds()
+
   @JvmStatic
   fun formattedDuration(durationSeconds: Long): String {
     val minutes = durationSeconds / SECONDS_PER_MINUTE

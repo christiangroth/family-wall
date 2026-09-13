@@ -19,6 +19,12 @@ import java.util.Base64
 @Suppress("TooGenericExceptionCaught")
 class ICalFetchAdapter : ICalFetchPort {
 
+  // Instance property (not in the companion object): a companion-object val is a static field, eagerly built during
+  // class-init, which native-image bakes into the build-time image heap ("An object of type
+  // 'jdk.internal.net.http.HttpClientFacade' was found in the image heap") - as an instance property it's only
+  // created when Quarkus/ArC actually instantiates this bean at runtime (#77).
+  private val httpClient: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
+
   override fun fetch(url: String, authUsername: String?, authPassword: String?): Either<DomainError, List<FetchedICalEvent>> {
     return try {
       val requestBuilder = HttpRequest.newBuilder().uri(URI.create(url)).GET()
@@ -40,6 +46,5 @@ class ICalFetchAdapter : ICalFetchPort {
 
   companion object : KLogging() {
     private const val HTTP_OK = 200
-    private val httpClient: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
   }
 }

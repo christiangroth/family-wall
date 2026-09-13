@@ -36,6 +36,20 @@ dependencies {
 
 tasks.withType<Test> {
   systemProperty("java.util.logging.manager", "org.jboss.logmanager.LogManager")
+  testLogging {
+    showStandardStreams = true
+    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+  }
+}
+
+// jline (pulled in transitively via kotlin-scripting-jsr223 for kotlinc's interactive REPL, never used by JSR223
+// script evaluation) ships native-image metadata that's inconsistent across its own sub-artifacts and breaks the
+// native build with "Could not find reflection configuration resource ... jline-terminal/reflection-config.json".
+// Excluding it on the single `implementation(...)` declaration in domain-impl isn't enough - Quarkus resolves its
+// own AppModel for native-image augmentation from the full configuration graph, so the exclusion needs to apply to
+// every configuration of the actual native-image-building module to reliably propagate.
+configurations.all {
+  exclude(group = "org.jline")
 }
 
 allOpen {
