@@ -1,3 +1,22 @@
+# 0.13.0 (2026.09.14)
+
+## New Features
+* Auswertungen bei Freestyle Plänen können jetzt neben einem fixen Text auch per einfacher Regex oder per Ereignis-Farbe matchen.
+* Auswertungen lassen sich jetzt auch nachträglich bearbeiten, nicht nur löschen.
+* Das Anlegen einer Auswertung erfolgt jetzt über ein Modal (auch für die Bearbeitung genutzt).
+
+## Bugfixes / Chore
+* Auswertungen bei Freestyle Plänen werden jetzt als übersichtliche Tabelle dargestellt (Label, Wert je Woche, Durchschnitt, Summe).
+* Durchschnitt und Summe werden nur angezeigt, wenn der Plan mehr als eine Woche hat.
+* Der Button „Woche leeren“ zeigt jetzt ein X-Symbol statt eines Papierkorbs und sitzt direkt neben der Wochennummer.
+* Der separate Button „Ereignis hinzufügen“ in der Tagesansicht wurde entfernt (Ereignisse lassen sich weiterhin direkt im Zeitraster anlegen).
+* Die Buttons zum Kopieren eines Tages in die vorherige/nächste Woche zeigen jetzt Pfeile nach oben/unten statt links/rechts.
+* Der Button „Tag leeren“ zeigt jetzt ebenfalls das X-Symbol.
+
+
+
+---
+
 # 0.12.12 (2026.09.13)
 
 ## Bugfixes / Chore
