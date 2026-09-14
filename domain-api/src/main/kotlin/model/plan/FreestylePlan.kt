@@ -25,9 +25,18 @@ data class FreestylePlanEvent(
   val memberIds: List<UserId> = emptyList(),
 )
 
+enum class FreestylePlanEvaluationMatchType {
+  TEXT,
+  REGEX,
+  COLOR,
+  ;
+}
+
 data class FreestylePlanEvaluation(
   val id: FreestylePlanEvaluationId,
-  val title: String,
+  val label: String,
+  val matchType: FreestylePlanEvaluationMatchType,
+  val matchValue: String,
 )
 
 data class FreestylePlan(

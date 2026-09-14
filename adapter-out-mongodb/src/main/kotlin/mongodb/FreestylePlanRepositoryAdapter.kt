@@ -6,6 +6,7 @@ import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationMatchType
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -73,7 +74,9 @@ class FreestylePlanRepositoryAdapter(
 
   private fun FreestylePlanEvaluationDocument.toDomain() = FreestylePlanEvaluation(
     id = FreestylePlanEvaluationId(id),
-    title = title,
+    label = label,
+    matchType = FreestylePlanEvaluationMatchType.valueOf(matchType),
+    matchValue = matchValue,
   )
 
   private fun FreestylePlan.toDocument() = FreestylePlanDocument().also { doc ->
@@ -101,7 +104,9 @@ class FreestylePlanRepositoryAdapter(
 
   private fun FreestylePlanEvaluation.toDocument() = FreestylePlanEvaluationDocument().also { doc ->
     doc.id = id.value
-    doc.title = title
+    doc.label = label
+    doc.matchType = matchType.name
+    doc.matchValue = matchValue
   }
 
   companion object {

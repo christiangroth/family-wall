@@ -3,6 +3,7 @@ package de.chrgroth.familywall.domain.port.`in`.plan
 import arrow.core.Either
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationMatchType
 import java.time.DayOfWeek
 import java.time.LocalTime
 
@@ -24,6 +25,12 @@ data class FreestylePlanEventInput(
   val memberUsernames: List<String>,
 )
 
+data class FreestylePlanEvaluationInput(
+  val label: String,
+  val matchType: FreestylePlanEvaluationMatchType,
+  val matchValue: String,
+)
+
 enum class WeekInsertPosition {
   START,
   END,
@@ -43,6 +50,7 @@ interface FreestylePlanManagementPort {
   fun clearWeek(familyId: String, username: String, planId: String, weekIndex: Int): Either<DomainError, FreestylePlan>
   fun clearDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek): Either<DomainError, FreestylePlan>
   fun copyDay(familyId: String, username: String, planId: String, weekIndex: Int, dayOfWeek: DayOfWeek, targetWeekIndex: Int): Either<DomainError, FreestylePlan>
-  fun addEvaluation(familyId: String, username: String, planId: String, title: String): Either<DomainError, FreestylePlan>
+  fun addEvaluation(familyId: String, username: String, planId: String, input: FreestylePlanEvaluationInput): Either<DomainError, FreestylePlan>
+  fun updateEvaluation(familyId: String, username: String, planId: String, evaluationId: String, input: FreestylePlanEvaluationInput): Either<DomainError, FreestylePlan>
   fun removeEvaluation(familyId: String, username: String, planId: String, evaluationId: String): Either<DomainError, FreestylePlan>
 }

@@ -634,7 +634,9 @@ class FreestylePlanPageTests {
 
     given()
       .contentType("application/x-www-form-urlencoded")
-      .formParam("title", "  Fußballtraining  ")
+      .formParam("label", "  Fußball  ")
+      .formParam("matchType", "TEXT")
+      .formParam("matchValue", "  Fußballtraining  ")
       .`when`()
       .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
       .then()
@@ -643,19 +645,22 @@ class FreestylePlanPageTests {
 
     val stored = planRepository.findById(plan.id)!!
     assertThat(stored.evaluations).hasSize(1)
-    assertThat(stored.evaluations.first().title).isEqualTo("Fußballtraining")
+    val evaluation = stored.evaluations.first()
+    assertThat(evaluation.label).isEqualTo("Fußball")
+    assertThat(evaluation.matchType.name).isEqualTo("TEXT")
+    assertThat(evaluation.matchValue).isEqualTo("Fußballtraining")
 
     given()
       .`when`()
       .get("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
       .then()
       .statusCode(200)
-      .body(containsString("Fußballtraining"))
+      .body(containsString("Fußball"))
       .body(containsString("""data-testid="evaluation-row""""))
   }
 
   @Test
-  fun `add evaluation fails with a blank title`() {
+  fun `add evaluation accepts a regex match value`() {
     setUp()
     val plan = FreestylePlan(
       id = FreestylePlanId(UUID.randomUUID().toString()),
@@ -670,7 +675,65 @@ class FreestylePlanPageTests {
 
     given()
       .contentType("application/x-www-form-urlencoded")
-      .formParam("title", "   ")
+      .formParam("label", "Sport")
+      .formParam("matchType", "REGEX")
+      .formParam("matchValue", "^Fußball.*")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    assertThat(planRepository.findById(plan.id)!!.evaluations.single().matchType.name).isEqualTo("REGEX")
+  }
+
+  @Test
+  fun `add evaluation accepts a color match value`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("label", "Grün")
+      .formParam("matchType", "COLOR")
+      .formParam("matchValue", "#1db954")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    assertThat(planRepository.findById(plan.id)!!.evaluations.single().matchType.name).isEqualTo("COLOR")
+  }
+
+  @Test
+  fun `add evaluation fails with a blank label`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("label", "   ")
+      .formParam("matchType", "TEXT")
+      .formParam("matchValue", "Fußball")
       .`when`()
       .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
       .then()
@@ -678,6 +741,102 @@ class FreestylePlanPageTests {
       .body(containsString(""""ok":false"""))
 
     assertThat(planRepository.findById(plan.id)!!.evaluations).isEmpty()
+  }
+
+  @Test
+  fun `add evaluation fails with an invalid regex`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("label", "Sport")
+      .formParam("matchType", "REGEX")
+      .formParam("matchValue", "[")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
+
+    assertThat(planRepository.findById(plan.id)!!.evaluations).isEmpty()
+  }
+
+  @Test
+  fun `update evaluation replaces label, match type and match value`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("label", "Schwimmen")
+      .formParam("matchType", "TEXT")
+      .formParam("matchValue", "Schwimmen")
+      .`when`()
+      .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
+      .then()
+      .statusCode(200)
+    val evaluationId = planRepository.findById(plan.id)!!.evaluations.single().id.value
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("label", "Sport")
+      .formParam("matchType", "REGEX")
+      .formParam("matchValue", "^Sport.*")
+      .`when`()
+      .post("/ui/${family.id.value}/plans/${plan.id.value}/evaluations/$evaluationId")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    val updated = planRepository.findById(plan.id)!!.evaluations.single()
+    assertThat(updated.id.value).isEqualTo(evaluationId)
+    assertThat(updated.label).isEqualTo("Sport")
+    assertThat(updated.matchType.name).isEqualTo("REGEX")
+    assertThat(updated.matchValue).isEqualTo("^Sport.*")
+  }
+
+  @Test
+  fun `update evaluation fails for an unknown evaluation id`() {
+    setUp()
+    val plan = FreestylePlan(
+      id = FreestylePlanId(UUID.randomUUID().toString()),
+      familyId = family.id,
+      name = "Wochenplan",
+      weekCount = 1,
+      dailyStart = LocalTime.of(8, 0),
+      dailyEnd = LocalTime.of(20, 0),
+      weekdays = listOf(DayOfWeek.MONDAY),
+    )
+    planRepository.save(plan)
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("label", "Sport")
+      .formParam("matchType", "TEXT")
+      .formParam("matchValue", "Sport")
+      .`when`()
+      .post("/ui/${family.id.value}/plans/${plan.id.value}/evaluations/unknown-evaluation")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":false"""))
   }
 
   @Test
@@ -695,19 +854,23 @@ class FreestylePlanPageTests {
     planRepository.save(plan)
     given()
       .contentType("application/x-www-form-urlencoded")
-      .formParam("title", "Schwimmen")
+      .formParam("label", "Schwimmen")
+      .formParam("matchType", "TEXT")
+      .formParam("matchValue", "Schwimmen")
       .`when`()
       .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
       .then()
       .statusCode(200)
     given()
       .contentType("application/x-www-form-urlencoded")
-      .formParam("title", "Klavier")
+      .formParam("label", "Klavier")
+      .formParam("matchType", "TEXT")
+      .formParam("matchValue", "Klavier")
       .`when`()
       .put("/ui/${family.id.value}/plans/${plan.id.value}/evaluations")
       .then()
       .statusCode(200)
-    val evaluationToRemove = planRepository.findById(plan.id)!!.evaluations.first { it.title == "Schwimmen" }.id.value
+    val evaluationToRemove = planRepository.findById(plan.id)!!.evaluations.first { it.label == "Schwimmen" }.id.value
 
     given()
       .`when`()
@@ -718,7 +881,7 @@ class FreestylePlanPageTests {
 
     val updated = planRepository.findById(plan.id)!!
     assertThat(updated.evaluations).hasSize(1)
-    assertThat(updated.evaluations.single().title).isEqualTo("Klavier")
+    assertThat(updated.evaluations.single().label).isEqualTo("Klavier")
   }
 
   @Test

@@ -4,6 +4,7 @@ import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationMatchType
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -69,7 +70,12 @@ class FreestylePlanRepositoryTests {
   @Test
   fun `save creates plan and findById retrieves it with evaluations`() {
     val familyId = FamilyId(UUID.randomUUID().toString())
-    val evaluation = FreestylePlanEvaluation(id = FreestylePlanEvaluationId(UUID.randomUUID().toString()), title = "Fußballtraining")
+    val evaluation = FreestylePlanEvaluation(
+      id = FreestylePlanEvaluationId(UUID.randomUUID().toString()),
+      label = "Fußball",
+      matchType = FreestylePlanEvaluationMatchType.TEXT,
+      matchValue = "Fußballtraining",
+    )
     val plan = plan(familyId, evaluations = listOf(evaluation))
 
     planRepository.save(plan)

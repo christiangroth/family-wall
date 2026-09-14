@@ -10,6 +10,7 @@ import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationMatchType
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
@@ -17,6 +18,7 @@ import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEvaluationInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
 import de.chrgroth.familywall.domain.port.`in`.plan.WeekInsertPosition
@@ -573,7 +575,7 @@ class FreestylePlanManagementServiceTests {
   }
 
   @Test
-  fun `addEvaluation trims the title and appends it to the plan`() {
+  fun `addEvaluation trims label and match value and appends it to the plan`() {
     val f = family()
     val p = plan(f.id)
     mockUsers(owner)
@@ -581,30 +583,146 @@ class FreestylePlanManagementServiceTests {
     every { planRepository.findById(p.id) } returns p
     justRun { planRepository.save(any()) }
 
-    val result = service.addEvaluation(f.id.value, "owner", p.id.value, "  Fußballtraining  ")
+    val result = service.addEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      FreestylePlanEvaluationInput(label = "  Fußball  ", matchType = FreestylePlanEvaluationMatchType.TEXT, matchValue = "  Fußballtraining  "),
+    )
 
     assertThat(result.isRight()).isTrue()
-    assertThat(result.getOrNull()!!.evaluations.single().title).isEqualTo("Fußballtraining")
+    val evaluation = result.getOrNull()!!.evaluations.single()
+    assertThat(evaluation.label).isEqualTo("Fußball")
+    assertThat(evaluation.matchType).isEqualTo(FreestylePlanEvaluationMatchType.TEXT)
+    assertThat(evaluation.matchValue).isEqualTo("Fußballtraining")
   }
 
   @Test
-  fun `addEvaluation fails with a blank title`() {
+  fun `addEvaluation accepts a regex match value`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.addEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      FreestylePlanEvaluationInput(label = "Sport", matchType = FreestylePlanEvaluationMatchType.REGEX, matchValue = "^Fußball.*"),
+    )
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.evaluations.single().matchType).isEqualTo(FreestylePlanEvaluationMatchType.REGEX)
+  }
+
+  @Test
+  fun `addEvaluation fails with an invalid regex`() {
     val f = family()
     val p = plan(f.id)
     mockUsers(owner)
     every { familyRepository.findById(f.id) } returns f
     every { planRepository.findById(p.id) } returns p
 
-    val result = service.addEvaluation(f.id.value, "owner", p.id.value, "   ")
+    val result = service.addEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      FreestylePlanEvaluationInput(label = "Sport", matchType = FreestylePlanEvaluationMatchType.REGEX, matchValue = "["),
+    )
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.INVALID_EVALUATION_REGEX)
+  }
+
+  @Test
+  fun `addEvaluation accepts a color match value`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.addEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      FreestylePlanEvaluationInput(label = "Grün", matchType = FreestylePlanEvaluationMatchType.COLOR, matchValue = "#1db954"),
+    )
+
+    assertThat(result.isRight()).isTrue()
+    assertThat(result.getOrNull()!!.evaluations.single().matchType).isEqualTo(FreestylePlanEvaluationMatchType.COLOR)
+  }
+
+  @Test
+  fun `addEvaluation fails with a blank label`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.addEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      FreestylePlanEvaluationInput(label = "   ", matchType = FreestylePlanEvaluationMatchType.TEXT, matchValue = "Fußball"),
+    )
 
     assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.BLANK_INPUT)
   }
 
   @Test
+  fun `updateEvaluation replaces label, match type and match value`() {
+    val f = family()
+    val existing = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-1"), label = "Schwimmen", matchType = FreestylePlanEvaluationMatchType.TEXT, matchValue = "Schwimmen")
+    val p = plan(f.id, evaluations = listOf(existing))
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+    justRun { planRepository.save(any()) }
+
+    val result = service.updateEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      "eval-1",
+      FreestylePlanEvaluationInput(label = "Sport", matchType = FreestylePlanEvaluationMatchType.REGEX, matchValue = "^Sport.*"),
+    )
+
+    assertThat(result.isRight()).isTrue()
+    val updated = result.getOrNull()!!.evaluations.single()
+    assertThat(updated.id).isEqualTo(existing.id)
+    assertThat(updated.label).isEqualTo("Sport")
+    assertThat(updated.matchType).isEqualTo(FreestylePlanEvaluationMatchType.REGEX)
+    assertThat(updated.matchValue).isEqualTo("^Sport.*")
+  }
+
+  @Test
+  fun `updateEvaluation fails for an unknown evaluation id`() {
+    val f = family()
+    val p = plan(f.id)
+    mockUsers(owner)
+    every { familyRepository.findById(f.id) } returns f
+    every { planRepository.findById(p.id) } returns p
+
+    val result = service.updateEvaluation(
+      f.id.value,
+      "owner",
+      p.id.value,
+      "unknown-evaluation",
+      FreestylePlanEvaluationInput(label = "Sport", matchType = FreestylePlanEvaluationMatchType.TEXT, matchValue = "Sport"),
+    )
+
+    assertThat(result.leftOrNull()).isEqualTo(FreestylePlanError.EVALUATION_NOT_FOUND)
+  }
+
+  @Test
   fun `removeEvaluation removes only the given evaluation`() {
     val f = family()
-    val kept = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-1"), title = "Schwimmen")
-    val removed = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-2"), title = "Klavier")
+    val kept = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-1"), label = "Schwimmen", matchType = FreestylePlanEvaluationMatchType.TEXT, matchValue = "Schwimmen")
+    val removed = FreestylePlanEvaluation(FreestylePlanEvaluationId("eval-2"), label = "Klavier", matchType = FreestylePlanEvaluationMatchType.TEXT, matchValue = "Klavier")
     val p = plan(f.id, evaluations = listOf(kept, removed))
     mockUsers(owner)
     every { familyRepository.findById(f.id) } returns f

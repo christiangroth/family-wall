@@ -13,12 +13,14 @@ import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
 import de.chrgroth.familywall.domain.model.plan.FreestylePlan
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluation
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationId
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationMatchType
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvent
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanEventId
 import de.chrgroth.familywall.domain.model.plan.FreestylePlanId
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEvaluationInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanManagementPort
@@ -221,16 +223,40 @@ class FreestylePlanManagementService(
     return updated.right()
   }
 
-  override fun addEvaluation(familyId: String, username: String, planId: String, title: String): Either<DomainError, FreestylePlan> {
+  override fun addEvaluation(familyId: String, username: String, planId: String, input: FreestylePlanEvaluationInput): Either<DomainError, FreestylePlan> {
     val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
     val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
-    val trimmedTitle = title.trim()
-    if (trimmedTitle.isBlank()) return FreestylePlanError.BLANK_INPUT.left()
+    validateEvaluationInput(input)?.let { return it.left() }
 
-    val evaluation = FreestylePlanEvaluation(id = FreestylePlanEvaluationId(UUID.randomUUID().toString()), title = trimmedTitle)
+    val evaluation = FreestylePlanEvaluation(
+      id = FreestylePlanEvaluationId(UUID.randomUUID().toString()),
+      label = input.label.trim(),
+      matchType = input.matchType,
+      matchValue = input.matchValue.trim(),
+    )
     val updated = plan.copy(evaluations = plan.evaluations + evaluation)
     planRepository.save(updated)
     logger.info { "Freestyle plan evaluation added to plan $planId by $username" }
+    return updated.right()
+  }
+
+  override fun updateEvaluation(familyId: String, username: String, planId: String, evaluationId: String, input: FreestylePlanEvaluationInput): Either<DomainError, FreestylePlan> {
+    val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
+    val plan = findOwnedPlan(family.id, planId).getOrElse { return it.left() }
+    if (plan.evaluations.none { it.id.value == evaluationId }) return FreestylePlanError.EVALUATION_NOT_FOUND.left()
+    validateEvaluationInput(input)?.let { return it.left() }
+
+    val updated = plan.copy(
+      evaluations = plan.evaluations.map { evaluation ->
+        if (evaluation.id.value == evaluationId) {
+          evaluation.copy(label = input.label.trim(), matchType = input.matchType, matchValue = input.matchValue.trim())
+        } else {
+          evaluation
+        }
+      },
+    )
+    planRepository.save(updated)
+    logger.info { "Freestyle plan evaluation $evaluationId updated on plan $planId by $username" }
     return updated.right()
   }
 
@@ -273,6 +299,14 @@ class FreestylePlanManagementService(
     if (!input.start.isBefore(input.end)) return FreestylePlanError.INVALID_TIME_RANGE
     if (input.weekIndex !in 0 until plan.weekCount || input.dayOfWeek !in plan.weekdays) return FreestylePlanError.INVALID_EVENT_SLOT
     if (input.start.isBefore(plan.dailyStart) || input.end.isAfter(plan.dailyEnd)) return FreestylePlanError.INVALID_TIME_RANGE
+    return null
+  }
+
+  private fun validateEvaluationInput(input: FreestylePlanEvaluationInput): DomainError? {
+    if (input.label.isBlank() || input.matchValue.isBlank()) return FreestylePlanError.BLANK_INPUT
+    if (input.matchType == FreestylePlanEvaluationMatchType.REGEX && runCatching { Regex(input.matchValue) }.isFailure) {
+      return FreestylePlanError.INVALID_EVALUATION_REGEX
+    }
     return null
   }
 

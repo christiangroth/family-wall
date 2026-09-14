@@ -9,6 +9,8 @@ import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
 import de.chrgroth.familywall.domain.error.FreestylePlanError
 import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
+import de.chrgroth.familywall.domain.model.plan.FreestylePlanEvaluationMatchType
+import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEvaluationInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanEventInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanManagementPort
@@ -288,12 +290,35 @@ class FreestylePlanResource {
   fun addEvaluation(
     @PathParam("familyId") familyId: String,
     @PathParam("planId") planId: String,
-    @FormParam("title") title: String?,
+    @FormParam("label") label: String?,
+    @FormParam("matchType") matchType: String?,
+    @FormParam("matchValue") matchValue: String?,
   ): Response = httpResponseMetrics.timed("rest.plan.evaluation-add") {
     val username = securityIdentity.principal.name
-    planManagement.addEvaluation(familyId, username, planId, title.orEmpty()).fold(
+    val input = buildEvaluationInput(label, matchType, matchValue) ?: return@timed invalidEvaluationMatchTypeResult()
+    planManagement.addEvaluation(familyId, username, planId, input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.planEvaluationAddedMessage())).build() },
+    )
+  }
+
+  @POST
+  @Path("/{planId}/evaluations/{evaluationId}")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun updateEvaluation(
+    @PathParam("familyId") familyId: String,
+    @PathParam("planId") planId: String,
+    @PathParam("evaluationId") evaluationId: String,
+    @FormParam("label") label: String?,
+    @FormParam("matchType") matchType: String?,
+    @FormParam("matchValue") matchValue: String?,
+  ): Response = httpResponseMetrics.timed("rest.plan.evaluation-update") {
+    val username = securityIdentity.principal.name
+    val input = buildEvaluationInput(label, matchType, matchValue) ?: return@timed invalidEvaluationMatchTypeResult()
+    planManagement.updateEvaluation(familyId, username, planId, evaluationId, input).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { Response.ok(ApiResult(true, messages.planEvaluationUpdatedMessage())).build() },
     )
   }
 
@@ -345,6 +370,13 @@ class FreestylePlanResource {
   }
 
   private fun invalidEventSlotResult(): Response = Response.ok(ApiResult(false, errorMessage(FreestylePlanError.INVALID_EVENT_SLOT.code))).build()
+
+  private fun buildEvaluationInput(label: String?, matchType: String?, matchValue: String?): FreestylePlanEvaluationInput? {
+    val type = matchType?.let { runCatching { FreestylePlanEvaluationMatchType.valueOf(it) }.getOrNull() } ?: return null
+    return FreestylePlanEvaluationInput(label = label.orEmpty(), matchType = type, matchValue = matchValue.orEmpty())
+  }
+
+  private fun invalidEvaluationMatchTypeResult(): Response = Response.ok(ApiResult(false, errorMessage(FreestylePlanError.BLANK_INPUT.code))).build()
 
   private fun renderPlans(familyId: String, fragment: Boolean): Response {
     val username = securityIdentity.principal.name
@@ -421,6 +453,7 @@ class FreestylePlanResource {
     FreestylePlanError.INVALID_EVENT_SLOT.code -> messages.planInvalidEventSlotError()
     FreestylePlanError.INVALID_TIME_GRANULARITY.code -> messages.planInvalidTimeGranularityError()
     FreestylePlanError.EVALUATION_NOT_FOUND.code -> messages.planEvaluationNotFoundError()
+    FreestylePlanError.INVALID_EVALUATION_REGEX.code -> messages.planInvalidEvaluationRegexError()
     FamilyError.FAMILY_NOT_FOUND.code -> messages.planFamilyNotFoundError()
     else -> messages.planUnexpectedError()
   }

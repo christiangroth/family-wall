@@ -16,7 +16,9 @@ class FreestylePlanEventDocument {
 
 class FreestylePlanEvaluationDocument {
   lateinit var id: String
-  lateinit var title: String
+  lateinit var label: String
+  lateinit var matchType: String
+  lateinit var matchValue: String
 }
 
 @MongoEntity(collection = "freestyle_plan")

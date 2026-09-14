@@ -42,10 +42,10 @@ interface PlanMessages {
   fun planEvaluationLabel(): String
 
   @Message
-  fun planEvaluationTitlePlaceholder(): String
+  fun planAddEvaluationButtonLabel(): String
 
   @Message
-  fun planAddEvaluationButtonLabel(): String
+  fun planEditEvaluationButtonLabel(): String
 
   @Message
   fun planRemoveEvaluationButtonLabel(): String
@@ -69,9 +69,6 @@ interface PlanMessages {
 
   @Message
   fun planClearWeekButtonLabel(): String
-
-  @Message
-  fun planAddEventButtonLabel(): String
 
   @Message
   fun planCopyDayPrevButtonLabel(): String
@@ -98,7 +95,13 @@ interface PlanMessages {
   fun planHoursUnitAbbr(): String
 
   @Message
-  fun planEvaluationTotalLabel(): String
+  fun planEvaluationLabelColumnHeader(): String
+
+  @Message
+  fun planEvaluationAverageColumnHeader(): String
+
+  @Message
+  fun planEvaluationSumColumnHeader(): String
 
   // -- plan.html - event modal ---------------------------------------------
 
@@ -128,6 +131,32 @@ interface PlanMessages {
 
   @Message
   fun planMembersFieldLabel(): String
+
+  // -- plan.html - evaluation modal -----------------------------------------
+
+  @Message
+  fun planEvaluationModalTitle(): String
+
+  @Message
+  fun planEditEvaluationModalTitle(): String
+
+  @Message
+  fun planEvaluationLabelFieldLabel(): String
+
+  @Message
+  fun planEvaluationMatchTypeFieldLabel(): String
+
+  @Message
+  fun planEvaluationMatchTypeTextOption(): String
+
+  @Message
+  fun planEvaluationMatchTypeRegexOption(): String
+
+  @Message
+  fun planEvaluationMatchTypeColorOption(): String
+
+  @Message
+  fun planEvaluationMatchValueFieldLabel(): String
 
   // -- plan.html - confirm action modal & JS confirmation texts ------------
 
@@ -254,6 +283,9 @@ interface PlanMessages {
   fun planEvaluationAddedMessage(): String
 
   @Message
+  fun planEvaluationUpdatedMessage(): String
+
+  @Message
   fun planEvaluationRemovedMessage(): String
 
   // -- FreestylePlanResource - error messages -------------------------------
@@ -290,6 +322,9 @@ interface PlanMessages {
 
   @Message
   fun planEvaluationNotFoundError(): String
+
+  @Message
+  fun planInvalidEvaluationRegexError(): String
 
   @Message
   fun planFamilyNotFoundError(): String

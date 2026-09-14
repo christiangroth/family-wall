@@ -21,23 +21,54 @@
         <div class="card app-card mb-4">
             <div class="card-body">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <label for="evaluationTitleInput" class="form-label mb-0">{plan:planEvaluationLabel()}</label>
-                    <input type="text" class="form-control app-form-control" id="evaluationTitleInput" style="max-width: 240px;" placeholder="{plan:planEvaluationTitlePlaceholder()}" autocomplete="off" data-testid="evaluation-title-input">
-                    <button type="button" class="btn btn-app-secondary btn-sm" id="addEvaluationBtn" data-testid="add-evaluation-button" title="{plan:planAddEvaluationButtonLabel()}" aria-label="{plan:planAddEvaluationButtonLabel()}">
+                    <h2 class="fs-6 fw-semibold mb-0">{plan:planEvaluationLabel()}</h2>
+                    <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#evaluationModal" data-testid="add-evaluation-button" title="{plan:planAddEvaluationButtonLabel()}" aria-label="{plan:planAddEvaluationButtonLabel()}">
                         <i class="bi bi-plus-lg" aria-hidden="true"></i>
                     </button>
                 </div>
                 <div id="evaluation-list-container" class="mt-2">
                     {#fragment id="plan_evaluations"}
-                    {#for evaluation in plan.evaluations}
-                    <div class="d-flex align-items-center gap-2 flex-wrap mt-2" data-testid="evaluation-row" data-evaluation-id="{evaluation.id}" data-evaluation-title="{evaluation.title}">
-                        <span class="fw-semibold">{evaluation.title}</span>
-                        <div class="d-flex flex-wrap align-items-center gap-2" data-testid="evaluation-result"></div>
-                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-remove-evaluation-button" data-evaluation-id="{evaluation.id}" data-testid="remove-evaluation-button" title="{plan:planRemoveEvaluationButtonLabel()}" aria-label="{plan:planRemoveEvaluationButtonLabel()}">
-                            <i class="bi bi-trash" aria-hidden="true"></i>
-                        </button>
+                    {#if !plan.evaluations.isEmpty}
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 app-table plan-evaluation-table" data-testid="plan-evaluation-table">
+                            <thead>
+                                <tr>
+                                    <th>{plan:planEvaluationLabelColumnHeader()}</th>
+                                    {#for week in plan.weekOptions}
+                                    <th>{week.label}</th>
+                                    {/for}
+                                    {#if plan.weekCount > 1}
+                                    <th>{plan:planEvaluationAverageColumnHeader()}</th>
+                                    <th>{plan:planEvaluationSumColumnHeader()}</th>
+                                    {/if}
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {#for evaluation in plan.evaluations}
+                                <tr data-testid="evaluation-row" data-evaluation-id="{evaluation.id}" data-evaluation-label="{evaluation.label}" data-evaluation-match-type="{evaluation.matchType}" data-evaluation-match-value="{evaluation.matchValue}">
+                                    <td class="fw-semibold">{evaluation.label}</td>
+                                    {#for week in plan.weekOptions}
+                                    <td data-testid="evaluation-week-{week.value}"></td>
+                                    {/for}
+                                    {#if plan.weekCount > 1}
+                                    <td data-testid="evaluation-average"></td>
+                                    <td data-testid="evaluation-sum"></td>
+                                    {/if}
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-app-secondary btn-sm plan-edit-evaluation-button" data-bs-toggle="modal" data-bs-target="#evaluationModal" data-evaluation-id="{evaluation.id}" data-evaluation-label="{evaluation.label}" data-evaluation-match-type="{evaluation.matchType}" data-evaluation-match-value="{evaluation.matchValue}" data-testid="edit-evaluation-button" title="{plan:planEditEvaluationButtonLabel()}" aria-label="{plan:planEditEvaluationButtonLabel()}">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-app-danger btn-sm plan-remove-evaluation-button" data-evaluation-id="{evaluation.id}" data-testid="remove-evaluation-button" title="{plan:planRemoveEvaluationButtonLabel()}" aria-label="{plan:planRemoveEvaluationButtonLabel()}">
+                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {/for}
+                            </tbody>
+                        </table>
                     </div>
-                    {/for}
+                    {/if}
                     {/fragment}
                 </div>
             </div>
@@ -66,12 +97,12 @@
                         <tr data-testid="plan-week-row" data-week-index="{week.weekIndex}">
                             <td class="plan-time-axis align-top" data-testid="plan-time-axis">
                                 <div class="plan-time-axis-row">
-                                    <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
+                                    <div class="d-flex align-items-center gap-1 mb-1">
                                         {#if plan.weekCount > 1}
                                         <div class="plan-week-number app-section-label" data-testid="plan-week-number">{week.weekNumber}</div>
                                         {/if}
-                                        <button type="button" class="btn btn-app-danger btn-sm ms-auto plan-clear-week-button" data-week-index="{week.weekIndex}" data-testid="clear-week-button" title="{plan:planClearWeekButtonLabel()}" aria-label="{plan:planClearWeekButtonLabel()}">
-                                            <i class="bi bi-trash" aria-hidden="true"></i>
+                                        <button type="button" class="btn btn-app-danger btn-sm plan-clear-week-button" data-week-index="{week.weekIndex}" data-testid="clear-week-button" title="{plan:planClearWeekButtonLabel()}" aria-label="{plan:planClearWeekButtonLabel()}">
+                                            <i class="bi bi-x-lg" aria-hidden="true"></i>
                                         </button>
                                     </div>
                                     <div class="plan-time-axis-inner" style="height: {plan.gridHeightPx}px;">
@@ -96,21 +127,18 @@
                                     {/for}
                                 </div>
                                 <div class="d-flex gap-1 mt-1" data-testid="plan-day-actions">
-                                    <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-add-event-button" data-bs-toggle="modal" data-bs-target="#eventModal" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="add-event-button" title="{plan:planAddEventButtonLabel()}" aria-label="{plan:planAddEventButtonLabel()}">
-                                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                                    </button>
                                     {#if !week.isFirstWeek}
                                     <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="prev" data-testid="copy-day-prev-button" title="{plan:planCopyDayPrevButtonLabel()}" aria-label="{plan:planCopyDayPrevButtonLabel()}">
-                                        <i class="bi bi-arrow-left" aria-hidden="true"></i>
+                                        <i class="bi bi-arrow-up" aria-hidden="true"></i>
                                     </button>
                                     {/if}
                                     {#if !week.isLastWeek}
                                     <button type="button" class="btn btn-app-secondary btn-sm flex-fill plan-copy-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-direction="next" data-testid="copy-day-next-button" title="{plan:planCopyDayNextButtonLabel()}" aria-label="{plan:planCopyDayNextButtonLabel()}">
-                                        <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                                        <i class="bi bi-arrow-down" aria-hidden="true"></i>
                                     </button>
                                     {/if}
                                     <button type="button" class="btn btn-app-danger btn-sm flex-fill plan-clear-day-button" data-week-index="{week.weekIndex}" data-day-of-week="{day.dayOfWeek}" data-testid="clear-day-button" title="{plan:planClearDayButtonLabel()}" aria-label="{plan:planClearDayButtonLabel()}">
-                                        <i class="bi bi-trash" aria-hidden="true"></i>
+                                        <i class="bi bi-x-lg" aria-hidden="true"></i>
                                     </button>
                                 </div>
                             </td>
@@ -226,6 +254,49 @@
             </div>
         </div>
     </div>
+    <!-- Add/Edit Evaluation Modal -->
+    <div class="modal fade" id="evaluationModal" tabindex="-1" aria-labelledby="evaluationModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="evaluationModalLabel">{plan:planEvaluationModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{plan:planCloseLabel()}"></button>
+                </div>
+                <form id="evaluationForm">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="evaluationLabel" class="form-label">{plan:planEvaluationLabelFieldLabel()}</label>
+                            <input type="text" class="form-control app-form-control" id="evaluationLabel" name="label" required autocomplete="off" data-testid="evaluation-label-input">
+                        </div>
+                        <div class="mb-3">
+                            <label for="evaluationMatchType" class="form-label">{plan:planEvaluationMatchTypeFieldLabel()}</label>
+                            <select class="form-select app-select" id="evaluationMatchType" name="matchType" data-testid="evaluation-match-type-select">
+                                <option value="TEXT">{plan:planEvaluationMatchTypeTextOption()}</option>
+                                <option value="REGEX">{plan:planEvaluationMatchTypeRegexOption()}</option>
+                                <option value="COLOR">{plan:planEvaluationMatchTypeColorOption()}</option>
+                            </select>
+                        </div>
+                        <div class="mb-3" id="evaluationMatchValueTextGroup">
+                            <label for="evaluationMatchValueText" class="form-label">{plan:planEvaluationMatchValueFieldLabel()}</label>
+                            <input type="text" class="form-control app-form-control" id="evaluationMatchValueText" name="matchValue" autocomplete="off" data-testid="evaluation-match-value-text-input">
+                        </div>
+                        <div class="mb-3 d-none" id="evaluationMatchValueColorGroup">
+                            <label for="evaluationMatchValueColor" class="form-label">{plan:planEvaluationMatchValueFieldLabel()}</label>
+                            <input type="color" class="form-control app-form-control" id="evaluationMatchValueColor" name="matchValue" value="#1db954" disabled data-testid="evaluation-match-value-color-input">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{plan:planCancelLabel()}" aria-label="{plan:planCancelLabel()}">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="evaluation-submit-button" title="{plan:planSaveLabel()}" aria-label="{plan:planSaveLabel()}">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
     {/content}
     {#scripts}
     <script>
@@ -248,11 +319,12 @@
             var weekCountUnitLabel = '{plan:planWeekCountUnitLabel()}';
             var minutesUnitAbbr = '{plan:planMinutesUnitAbbr()}';
             var hoursUnitAbbr = '{plan:planHoursUnitAbbr()}';
-            var evaluationTotalLabel = '{plan:planEvaluationTotalLabel()}';
             var refreshFailedErrorText = '{plan:planRefreshFailedError()}';
             var networkErrorText = '{plan:planNetworkError()}';
             var eventModalTitleText = '{plan:planEventModalTitle()}';
             var editEventModalTitleText = '{plan:planEditEventModalTitle()}';
+            var evaluationModalTitleText = '{plan:planEvaluationModalTitle()}';
+            var editEvaluationModalTitleText = '{plan:planEditEvaluationModalTitle()}';
             var confirmRemoveEvaluationText = '{plan:planConfirmRemoveEvaluationText()}';
             var confirmClearWeekText = '{plan:planConfirmClearWeekText()}';
             var confirmClearDayText = '{plan:planConfirmClearDayText()}';
@@ -314,7 +386,7 @@
                         planInfo.textContent = weekCount + ' ' + weekCountUnitLabel + ' · ' + dailyStart + ' – ' + dailyEnd;
                     }
                     rebuildWeekOptions();
-                    renderEvaluations();
+                    await refreshEvaluations();
                 } catch (e) {
                     showMessage(false, refreshFailedErrorText);
                 }
@@ -344,27 +416,44 @@
                 return mins + minutesUnitAbbr;
             }
 
+            function evaluationMatchesEvent(row, eventEl) {
+                var matchType = row.getAttribute('data-evaluation-match-type');
+                var matchValue = (row.getAttribute('data-evaluation-match-value') || '').trim();
+                if (matchType === 'REGEX') {
+                    try {
+                        return new RegExp(matchValue).test(eventEl.getAttribute('data-event-title') || '');
+                    } catch (e) {
+                        return false;
+                    }
+                }
+                if (matchType === 'COLOR') {
+                    return (eventEl.getAttribute('data-event-color') || '').toLowerCase() === matchValue.toLowerCase();
+                }
+                return (eventEl.getAttribute('data-event-title') || '').trim() === matchValue;
+            }
+
             function renderEvaluations() {
                 document.querySelectorAll('[data-testid="evaluation-row"]').forEach(function (row) {
-                    var query = (row.getAttribute('data-evaluation-title') || '').trim();
-                    var resultEl = row.querySelector('[data-testid="evaluation-result"]');
-
                     var minutesPerWeek = {};
                     var totalMinutes = 0;
                     document.querySelectorAll('.plan-event').forEach(function (eventEl) {
-                        if ((eventEl.getAttribute('data-event-title') || '').trim() !== query) { return; }
+                        if (!evaluationMatchesEvent(row, eventEl)) { return; }
                         var eventWeekIndex = eventEl.getAttribute('data-event-week-index');
                         var duration = timeToMinutes(eventEl.getAttribute('data-event-end')) - timeToMinutes(eventEl.getAttribute('data-event-start'));
                         minutesPerWeek[eventWeekIndex] = (minutesPerWeek[eventWeekIndex] || 0) + duration;
                         totalMinutes += duration;
                     });
 
-                    var badges = [];
                     for (var weekIndex = 0; weekIndex < weekCount; weekIndex++) {
-                        badges.push('<span class="badge app-badge-muted" data-testid="evaluation-week-' + weekIndex + '">' + weekLabelPrefix + ' ' + (weekIndex + 1) + ': ' + formatDuration(minutesPerWeek[weekIndex] || 0) + '</span>');
+                        var weekCell = row.querySelector('[data-testid="evaluation-week-' + weekIndex + '"]');
+                        if (weekCell) { weekCell.textContent = formatDuration(minutesPerWeek[weekIndex] || 0); }
                     }
-                    badges.push('<span class="badge app-badge-processing" data-testid="evaluation-total">' + evaluationTotalLabel + ' ' + formatDuration(totalMinutes) + '</span>');
-                    resultEl.innerHTML = badges.join('');
+
+                    var averageCell = row.querySelector('[data-testid="evaluation-average"]');
+                    if (averageCell) { averageCell.textContent = formatDuration(Math.round(totalMinutes / weekCount)); }
+
+                    var sumCell = row.querySelector('[data-testid="evaluation-sum"]');
+                    if (sumCell) { sumCell.textContent = formatDuration(totalMinutes); }
                 });
             }
 
@@ -378,18 +467,6 @@
                     showMessage(false, refreshFailedErrorText);
                 }
             }
-
-            document.getElementById('addEvaluationBtn').addEventListener('click', async function () {
-                var input = document.getElementById('evaluationTitleInput');
-                var title = input.value.trim();
-                if (!title) { return; }
-                var result = await fetchForm('PUT', '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/evaluations', { title: title });
-                showMessage(result.ok, result.message);
-                if (result.ok) {
-                    input.value = '';
-                    await refreshEvaluations();
-                }
-            });
 
             document.getElementById('evaluation-list-container').addEventListener('click', function (e) {
                 var removeEvaluationBtn = e.target.closest('.plan-remove-evaluation-button');
@@ -477,6 +554,69 @@
             eventModal.addEventListener('hidden.bs.modal', function () {
                 eventForm.reset();
                 eventForm.querySelector('[type="submit"]').disabled = false;
+            });
+
+            var evaluationModal = document.getElementById('evaluationModal');
+            var evaluationModalLabel = document.getElementById('evaluationModalLabel');
+            var evaluationForm = document.getElementById('evaluationForm');
+            var evaluationMatchType = document.getElementById('evaluationMatchType');
+            var evaluationMatchValueText = document.getElementById('evaluationMatchValueText');
+            var evaluationMatchValueColor = document.getElementById('evaluationMatchValueColor');
+            var evaluationMatchValueTextGroup = document.getElementById('evaluationMatchValueTextGroup');
+            var evaluationMatchValueColorGroup = document.getElementById('evaluationMatchValueColorGroup');
+            var evaluationIdToEdit = null;
+
+            function toggleEvaluationMatchValueInput() {
+                var isColor = evaluationMatchType.value === 'COLOR';
+                evaluationMatchValueColorGroup.classList.toggle('d-none', !isColor);
+                evaluationMatchValueTextGroup.classList.toggle('d-none', isColor);
+                evaluationMatchValueColor.disabled = !isColor;
+                evaluationMatchValueText.disabled = isColor;
+            }
+
+            evaluationMatchType.addEventListener('change', toggleEvaluationMatchValueInput);
+
+            evaluationModal.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                evaluationIdToEdit = trigger.getAttribute('data-evaluation-id');
+                evaluationForm.reset();
+                if (evaluationIdToEdit) {
+                    evaluationModalLabel.textContent = editEvaluationModalTitleText;
+                    document.getElementById('evaluationLabel').value = trigger.getAttribute('data-evaluation-label') || '';
+                    var matchType = trigger.getAttribute('data-evaluation-match-type') || 'TEXT';
+                    var matchValue = trigger.getAttribute('data-evaluation-match-value') || '';
+                    evaluationMatchType.value = matchType;
+                    if (matchType === 'COLOR') {
+                        evaluationMatchValueColor.value = matchValue || '#1db954';
+                    } else {
+                        evaluationMatchValueText.value = matchValue;
+                    }
+                } else {
+                    evaluationModalLabel.textContent = evaluationModalTitleText;
+                    evaluationMatchType.value = 'TEXT';
+                }
+                toggleEvaluationMatchValueInput();
+            });
+            evaluationModal.addEventListener('shown.bs.modal', function () {
+                document.getElementById('evaluationLabel').focus();
+            });
+            evaluationModal.addEventListener('hidden.bs.modal', function () {
+                evaluationForm.reset();
+                evaluationForm.querySelector('[type="submit"]').disabled = false;
+            });
+
+            evaluationForm.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var method = evaluationIdToEdit ? 'POST' : 'PUT';
+                var url = evaluationIdToEdit
+                    ? '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/evaluations/' + encodeURIComponent(evaluationIdToEdit)
+                    : '/ui/' + encodeURIComponent(familyId) + '/plans/' + encodeURIComponent(planId) + '/evaluations';
+                var result = await fetchForm(method, url, new FormData(this));
+                if (result.ok) {
+                    bootstrap.Modal.getInstance(evaluationModal).hide();
+                    await refreshEvaluations();
+                }
+                showMessage(result.ok, result.message);
             });
 
             var confirmPlanActionModalEl = document.getElementById('confirmPlanActionModal');
