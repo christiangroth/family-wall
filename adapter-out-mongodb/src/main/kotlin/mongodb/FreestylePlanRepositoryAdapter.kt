@@ -74,9 +74,9 @@ class FreestylePlanRepositoryAdapter(
 
   private fun FreestylePlanEvaluationDocument.toDomain() = FreestylePlanEvaluation(
     id = FreestylePlanEvaluationId(id),
-    label = label,
-    matchType = FreestylePlanEvaluationMatchType.valueOf(matchType),
-    matchValue = matchValue,
+    label = label ?: title.orEmpty(),
+    matchType = matchType?.let { FreestylePlanEvaluationMatchType.valueOf(it) } ?: FreestylePlanEvaluationMatchType.TEXT,
+    matchValue = matchValue ?: title.orEmpty(),
   )
 
   private fun FreestylePlan.toDocument() = FreestylePlanDocument().also { doc ->

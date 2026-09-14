@@ -11,4 +11,13 @@ class FreestylePlanDocumentTests {
 
     assertThat(document.evaluations).isEmpty()
   }
+
+  @Test
+  fun `evaluation label, matchType and matchValue default to null for documents persisted before those fields existed`() {
+    val document = FreestylePlanEvaluationDocument()
+
+    assertThat(document.label).isNull()
+    assertThat(document.matchType).isNull()
+    assertThat(document.matchValue).isNull()
+  }
 }

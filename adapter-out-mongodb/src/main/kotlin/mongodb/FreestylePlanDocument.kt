@@ -16,9 +16,12 @@ class FreestylePlanEventDocument {
 
 class FreestylePlanEvaluationDocument {
   lateinit var id: String
-  lateinit var label: String
-  lateinit var matchType: String
-  lateinit var matchValue: String
+  var label: String? = null
+  var matchType: String? = null
+  var matchValue: String? = null
+
+  // legacy field from before matchType/matchValue existed; evaluations persisted back then only matched an exact event title
+  var title: String? = null
 }
 
 @MongoEntity(collection = "freestyle_plan")
