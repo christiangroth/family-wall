@@ -1,3 +1,12 @@
+# 0.13.1 (2026.09.14)
+
+## Bugfixes / Chore
+* Fixed an error when opening freestyle plans with evaluations that were created before the evaluation matching feature existed.
+
+
+
+---
+
 # 0.13.0 (2026.09.14)
 
 ## New Features
