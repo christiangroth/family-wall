@@ -1,3 +1,12 @@
+# 0.13.2 (2026.09.21)
+
+## Bugfixes / Chore
+* Strengthened build-time checks for page templates so typos are caught before they reach users.
+
+
+
+---
+
 # 0.13.1 (2026.09.14)
 
 ## Bugfixes / Chore
