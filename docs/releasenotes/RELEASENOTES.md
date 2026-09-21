@@ -1,3 +1,12 @@
+# 0.13.3 (2026.09.21)
+
+## Bugfixes / Chore
+* Fixed the background gradient not covering the full page height on pages with little content.
+
+
+
+---
+
 # 0.13.2 (2026.09.21)
 
 ## Bugfixes / Chore
