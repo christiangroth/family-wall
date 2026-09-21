@@ -1,8 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
@@ -17,10 +15,6 @@ import jakarta.ws.rs.core.MediaType
 class AdminDashboardResource {
 
   @Inject
-  @Location("ui/admin/dashboard.html")
-  private lateinit var adminDashboardTemplate: Template
-
-  @Inject
   private lateinit var userRepository: UserRepositoryPort
 
   @Inject
@@ -31,6 +25,6 @@ class AdminDashboardResource {
   @RolesAllowed("ADMIN")
   @Produces(MediaType.TEXT_HTML)
   fun adminDashboard() = httpResponseMetrics.timed("page.dashboard.admin") {
-    adminDashboardTemplate.data("userCount", userRepository.findAll().size)
+    AdminTemplates.dashboard(userRepository.findAll().size)
   }
 }

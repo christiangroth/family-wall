@@ -3,8 +3,6 @@ package de.chrgroth.familywall.adapter.`in`.web
 import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilter
 import de.chrgroth.familywall.domain.model.viewer.MongoViewerFilterOperator
 import de.chrgroth.familywall.domain.port.`in`.mongoviewer.MongoViewerPort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
@@ -21,10 +19,6 @@ import jakarta.ws.rs.core.UriInfo
 @ApplicationScoped
 @Suppress("Unused")
 class MongoViewerResource {
-
-  @Inject
-  @Location("mongodb-viewer.html")
-  private lateinit var viewerTemplate: Template
 
   @Inject
   private lateinit var mongoViewer: MongoViewerPort
@@ -80,9 +74,7 @@ class MongoViewerResource {
       pageSize = effectivePageSize,
     )
 
-    viewerTemplate
-      .data("result", result)
-      .data("pageSizes", PAGE_SIZES)
+    Templates.`mongodb-viewer`(result, PAGE_SIZES)
   }
 
   companion object {

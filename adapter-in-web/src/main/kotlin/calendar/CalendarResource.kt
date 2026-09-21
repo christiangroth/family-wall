@@ -5,6 +5,7 @@ import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.FamilyTemplates
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.family.toView
 import de.chrgroth.familywall.adapter.`in`.web.i18n.CalendarMessages
@@ -17,8 +18,6 @@ import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarInput
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarManagementPort
 import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -40,10 +39,6 @@ import jakarta.ws.rs.core.Response
 @Authenticated
 @Suppress("Unused")
 class CalendarResource {
-
-  @Inject
-  @Location("ui/family/calendars.html")
-  private lateinit var calendarsTemplate: Template
 
   @Inject
   private lateinit var securityIdentity: SecurityIdentity
@@ -182,11 +177,12 @@ class CalendarResource {
       ifRight = { family ->
         val familyView = family.toView(userRepository, username)
         val calendars = calendarManagement.listCalendars(familyId, username).getOrElse { emptyList() }.map { it.toView(userRepository) }
-        val template = if (fragment) calendarsTemplate.getFragment("calendars_table") else calendarsTemplate
         Response.ok(
-          template
-            .data("family", familyView)
-            .data("calendars", calendars),
+          if (fragment) {
+            FamilyTemplates.`calendars$calendars_table`(familyView, calendars)
+          } else {
+            FamilyTemplates.calendars(familyView, calendars)
+          },
         ).build()
       },
     )

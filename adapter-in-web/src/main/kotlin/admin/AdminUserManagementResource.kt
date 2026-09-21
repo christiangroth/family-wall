@@ -4,8 +4,6 @@ import de.chrgroth.familywall.adapter.`in`.web.i18n.AdminMessages
 import de.chrgroth.familywall.domain.error.UserAdminError
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.port.`in`.user.AdminUserManagementPort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.runtime.annotations.RegisterForReflection
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.annotation.security.RolesAllowed
@@ -37,10 +35,6 @@ data class ApiResult(val ok: Boolean, val message: String)
 @RolesAllowed("ADMIN")
 @Suppress("Unused")
 class AdminUserManagementResource {
-
-  @Inject
-  @Location("ui/admin/users.html")
-  private lateinit var usersTemplate: Template
 
   @Inject
   private lateinit var securityIdentity: SecurityIdentity
@@ -149,19 +143,9 @@ class AdminUserManagementResource {
     )
   }
 
-  private fun renderUsers(): Any {
-    val users = adminUserManagement.listUsers()
-    return usersTemplate
-      .data("users", users)
-      .data("allRoles", UserRole.entries)
-  }
+  private fun renderUsers(): Any = AdminTemplates.users(adminUserManagement.listUsers(), UserRole.entries)
 
-  private fun renderUsersTable(): Any {
-    val users = adminUserManagement.listUsers()
-    return usersTemplate.getFragment("users_table")
-      .data("users", users)
-      .data("allRoles", UserRole.entries)
-  }
+  private fun renderUsersTable(): Any = AdminTemplates.`users$users_table`(adminUserManagement.listUsers(), UserRole.entries)
 
   private fun errorMessage(code: String): String = when (code) {
     UserAdminError.USER_NOT_FOUND.code -> messages.adminUserNotFoundError()

@@ -3,8 +3,6 @@ package de.chrgroth.familywall.adapter.`in`.web
 import de.chrgroth.familywall.adapter.`in`.web.i18n.UserMessages
 import de.chrgroth.familywall.domain.error.UserProfileError
 import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -26,10 +24,6 @@ import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 @Authenticated
 @Suppress("Unused")
 class ProfileResource {
-
-  @Inject
-  @Location("ui/profile.html")
-  private lateinit var profileTemplate: Template
 
   @Inject
   private lateinit var securityIdentity: SecurityIdentity
@@ -132,20 +126,10 @@ class ProfileResource {
     val username = securityIdentity.principal.name
     return userProfileService.getProfile(username).fold(
       ifLeft = {
-        profileTemplate
-          .data("username", username)
-          .data("createdAt", null)
-          .data("lastLoginAt", null)
-          .data("successMessage", successMsg)
-          .data("errorMessage", errorMsg)
+        ProfileTemplates.profile(username, null, null, successMsg, errorMsg, csrfContext.token)
       },
       ifRight = { user ->
-        profileTemplate
-          .data("username", user.username.value)
-          .data("createdAt", user.createdAt)
-          .data("lastLoginAt", user.lastLoginAt)
-          .data("successMessage", successMsg)
-          .data("errorMessage", errorMsg)
+        ProfileTemplates.profile(user.username.value, user.createdAt, user.lastLoginAt, successMsg, errorMsg, csrfContext.token)
       },
     )
   }

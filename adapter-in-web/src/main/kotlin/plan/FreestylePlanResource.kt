@@ -2,6 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web.plan
 
 import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
+import de.chrgroth.familywall.adapter.`in`.web.FamilyTemplates
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.family.toView
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PlanMessages
@@ -16,8 +17,6 @@ import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanInput
 import de.chrgroth.familywall.domain.port.`in`.plan.FreestylePlanManagementPort
 import de.chrgroth.familywall.domain.port.`in`.plan.WeekInsertPosition
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -41,14 +40,6 @@ import java.time.LocalTime
 @Authenticated
 @Suppress("Unused", "TooManyFunctions")
 class FreestylePlanResource {
-
-  @Inject
-  @Location("ui/family/plans.html")
-  private lateinit var plansTemplate: Template
-
-  @Inject
-  @Location("ui/family/plan.html")
-  private lateinit var planTemplate: Template
 
   @Inject
   private lateinit var messages: PlanMessages
@@ -385,11 +376,12 @@ class FreestylePlanResource {
       ifRight = { family ->
         val familyView = family.toView(userRepository, username)
         val plans = planManagement.listPlans(familyId, username).getOrElse { emptyList() }.map { it.toListView() }
-        val template = if (fragment) plansTemplate.getFragment("plans_table") else plansTemplate
         Response.ok(
-          template
-            .data("family", familyView)
-            .data("plans", plans),
+          if (fragment) {
+            FamilyTemplates.`plans$plans_table`(familyView, plans)
+          } else {
+            FamilyTemplates.plans(familyView, plans)
+          },
         ).build()
       },
     )
@@ -405,11 +397,12 @@ class FreestylePlanResource {
           ifRight = { plan ->
             val familyView = family.toView(userRepository, username)
             val detail = plan.toDetailView(family, userRepository, messages)
-            val template = if (fragment) planTemplate.getFragment("plan_grid") else planTemplate
             Response.ok(
-              template
-                .data("family", familyView)
-                .data("plan", detail),
+              if (fragment) {
+                FamilyTemplates.`plan$plan_grid`(familyView, detail)
+              } else {
+                FamilyTemplates.plan(familyView, detail)
+              },
             ).build()
           },
         )
@@ -426,8 +419,7 @@ class FreestylePlanResource {
           ifLeft = { error -> Response.status(statusFor(error)).build() },
           ifRight = { plan ->
             Response.ok(
-              planTemplate.getFragment("plan_evaluations")
-                .data("plan", plan.toDetailView(family, userRepository, messages)),
+              FamilyTemplates.`plan$plan_evaluations`(plan.toDetailView(family, userRepository, messages)),
             ).build()
           },
         )

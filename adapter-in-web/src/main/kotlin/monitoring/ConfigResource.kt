@@ -1,8 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.domain.port.out.config.ConfigurationInfoPort
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.ApplicationScoped
@@ -18,10 +16,6 @@ import jakarta.ws.rs.core.MediaType
 class ConfigResource {
 
   @Inject
-  @Location("config.html")
-  private lateinit var configTemplate: Template
-
-  @Inject
   private lateinit var configurationInfo: ConfigurationInfoPort
 
   @Inject
@@ -31,6 +25,6 @@ class ConfigResource {
   @RolesAllowed("ADMIN", "MONITORING")
   @Produces(MediaType.TEXT_HTML)
   fun config(): TemplateInstance = httpResponseMetrics.timed("page.config.view") {
-    configTemplate.data("stats", configurationInfo.getConfigurationStats())
+    Templates.config(configurationInfo.getConfigurationStats())
   }
 }

@@ -1,8 +1,6 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.adapter.`in`.web.i18n.MonitoringMessages
-import io.quarkus.qute.Location
-import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
 import io.quarkus.security.Authenticated
 import jakarta.enterprise.context.ApplicationScoped
@@ -33,8 +31,6 @@ data class ReleaseNotesGroupView(
 @ApplicationScoped
 @Suppress("Unused")
 class ReleaseNotesResource(
-  @param:Location("release-notes.html")
-  private val releaseNotesTemplate: Template,
   private val messages: MonitoringMessages,
   private val httpResponseMetrics: HttpResponseMetrics,
 ) {
@@ -46,8 +42,7 @@ class ReleaseNotesResource(
     val content = DocsUtils.readMarkdown("docs/releasenotes/RELEASENOTES.md")
       ?: throw NotFoundException("Release notes not found")
     val groups = ReleaseNotesParser.groupByMinorVersion(ReleaseNotesParser.parse(content))
-    releaseNotesTemplate.instance()
-      .data("groups", groups.mapIndexed { index, group -> toView(group, expanded = index < EXPANDED_GROUP_COUNT) })
+    Templates.`release-notes`(groups.mapIndexed { index, group -> toView(group, expanded = index < EXPANDED_GROUP_COUNT) })
   }
 
   private fun toView(group: ReleaseNotesMinorGroup, expanded: Boolean): ReleaseNotesGroupView {
