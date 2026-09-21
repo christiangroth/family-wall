@@ -1,3 +1,12 @@
+# 0.13.4 (2026.09.21)
+
+## Bugfixes / Chore
+* Removed an unused build dependency that was slowing down native application builds.
+* Removed the unused "Scripting" placeholder section from the system health page.
+
+
+---
+
 # 0.13.3 (2026.09.21)
 
 ## Bugfixes / Chore
