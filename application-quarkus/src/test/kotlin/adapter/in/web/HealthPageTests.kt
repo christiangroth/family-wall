@@ -73,29 +73,6 @@ class HealthPageTests {
   }
 
   @Test
-  fun `health page displays scripting sub-heading and snippet`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("Scripting"))
-      .body(containsString("Skript-Ausführungen"))
-      .body(containsString("""id="snippet-scripting""""))
-  }
-
-  @Test
-  fun `health snippet endpoint for scripting is available`() {
-    given()
-      .`when`()
-      .get("/health/snippets/scripting")
-      .then()
-      .statusCode(200)
-      .contentType(containsString("text/html"))
-      .body(containsString("Skript-Ausführungen"))
-  }
-
-  @Test
   fun `health page contains sse connection setup with reconnect interval`() {
     given()
       .`when`()

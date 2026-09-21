@@ -20,7 +20,6 @@ import de.chrgroth.familywall.domain.model.health.HealthStats
 import de.chrgroth.familywall.domain.model.mongoviewer.MongoCollectionStats
 import de.chrgroth.familywall.domain.model.mongoviewer.MongoQueryStats
 import de.chrgroth.familywall.domain.model.scheduler.CronjobStats
-import de.chrgroth.familywall.domain.model.scripting.ScriptExecutionStats
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.viewer.MongoViewerField
 import de.chrgroth.familywall.domain.model.viewer.MongoViewerResult
@@ -34,7 +33,7 @@ import io.quarkus.qute.TemplateData
 // native mode). Every class below is bound untyped to a template (directly or as part of another bound class's
 // object graph, e.g. HealthStats' nested types) and needs to be listed here explicitly.
 //
-// Plain enum classes (UserRole, ScriptType, MongoViewerFieldType) are intentionally NOT listed here: they only ever
+// Plain enum classes (UserRole, MongoViewerFieldType) are intentionally NOT listed here: they only ever
 // reach templates as loop variables or through implicit `toString()`, which Qute's rendering resolves via a direct
 // virtual call, not reflection - no registration needed. The one exception is explicit `.name` navigation (e.g.
 // `field.fieldType.name`), which needs its own fix - see EnumTemplateExtensions.kt.
@@ -45,7 +44,6 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = MongoQueryStats::class)
 @TemplateData(target = HttpResponseStats::class)
 @TemplateData(target = CronjobStats::class)
-@TemplateData(target = ScriptExecutionStats::class)
 @TemplateData(target = User::class)
 @TemplateData(target = MongoViewerResult::class)
 @TemplateData(target = MongoViewerField::class)

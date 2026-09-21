@@ -59,12 +59,4 @@ class HealthResource {
   fun snippetHttpResponses(): TemplateInstance = httpResponseMetrics.timed("fragment.health.http-responses") {
     Templates.`health$snippet_http_responses`(health.getStats())
   }
-
-  @GET
-  @Path("/snippets/scripting")
-  @RolesAllowed("ADMIN", "MONITORING")
-  @Produces(MediaType.TEXT_HTML)
-  fun snippetScripting(): TemplateInstance = httpResponseMetrics.timed("fragment.health.scripting") {
-    Templates.`health$snippet_scripting`(health.getStats())
-  }
 }

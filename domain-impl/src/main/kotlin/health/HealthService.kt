@@ -35,7 +35,6 @@ class HealthService(
       httpResponseStats = httpResponseStatsAsync.await(),
       cronjobStats = cronjobStatsAsync.await(),
       configurationStats = configurationStatsAsync.await(),
-      scriptStats = emptyList(),
     )
   }
 }

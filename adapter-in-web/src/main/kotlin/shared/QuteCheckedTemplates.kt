@@ -48,9 +48,6 @@ object Templates {
   external fun `health$snippet_http_responses`(stats: HealthStats): TemplateInstance
 
   @JvmStatic
-  external fun `health$snippet_scripting`(stats: HealthStats): TemplateInstance
-
-  @JvmStatic
   external fun login(errorMessage: String?, csrfToken: String): TemplateInstance
 
   @JvmStatic

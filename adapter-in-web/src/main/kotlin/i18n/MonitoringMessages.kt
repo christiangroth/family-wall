@@ -62,30 +62,6 @@ interface MonitoringMessages {
   fun monitoringOperationHeader(): String
 
   @Message
-  fun monitoringScriptingTitle(): String
-
-  @Message
-  fun monitoringScriptExecutionsLabel(): String
-
-  @Message
-  fun monitoringNoScriptExecutionsMessage(): String
-
-  @Message
-  fun monitoringTypeHeader(): String
-
-  @Message
-  fun monitoringEntityHeader(): String
-
-  @Message
-  fun monitoringPropertyHeader(): String
-
-  @Message
-  fun monitoringErrorsHeader(): String
-
-  @Message
-  fun monitoringTotalMsHeader(): String
-
-  @Message
   fun monitoringNowLabel(): String
 
   // config.html
