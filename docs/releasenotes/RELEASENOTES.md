@@ -1,3 +1,12 @@
+# 0.13.5 (2026.09.22)
+
+## Bugfixes / Chore
+* Updated the release-notes generator dependency to fix a Windows issue where the tracked release-notes file could be deleted during generation.
+
+
+
+---
+
 # 0.13.4 (2026.09.21)
 
 ## Bugfixes / Chore
