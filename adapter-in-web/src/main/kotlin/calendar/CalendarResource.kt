@@ -13,6 +13,8 @@ import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
 import de.chrgroth.familywall.domain.model.calendar.CalendarFilterRule
+import de.chrgroth.familywall.domain.model.calendar.CalendarVisibilityFilter
+import de.chrgroth.familywall.domain.model.calendar.CalendarVisibilityMode
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarInput
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarManagementPort
@@ -22,6 +24,7 @@ import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
+import jakarta.ws.rs.BeanParam
 import jakarta.ws.rs.Consumes
 import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.FormParam
@@ -80,14 +83,10 @@ class CalendarResource {
   @Produces(MediaType.APPLICATION_JSON)
   fun addCalendar(
     @PathParam("familyId") familyId: String,
-    @FormParam("name") name: String?,
-    @FormParam("url") url: String?,
-    @FormParam("color") color: String?,
-    @FormParam("filterPattern") filterPattern: String?,
-    @FormParam("filterMemberUsername") filterMemberUsername: String?,
+    @BeanParam form: CalendarForm,
   ): Response = httpResponseMetrics.timed("rest.calendar.calendar-add") {
     val username = securityIdentity.principal.name
-    val input = buildInput(name, url, color, filterPattern, filterMemberUsername).getOrElse { error ->
+    val input = buildInput(form).getOrElse { error ->
       return@timed Response.ok(ApiResult(false, errorMessage(error.code))).build()
     }
     calendarManagement.addCalendar(familyId, username, input).fold(
@@ -103,14 +102,10 @@ class CalendarResource {
   fun updateCalendar(
     @PathParam("familyId") familyId: String,
     @PathParam("calendarId") calendarId: String,
-    @FormParam("name") name: String?,
-    @FormParam("url") url: String?,
-    @FormParam("color") color: String?,
-    @FormParam("filterPattern") filterPattern: String?,
-    @FormParam("filterMemberUsername") filterMemberUsername: String?,
+    @BeanParam form: CalendarForm,
   ): Response = httpResponseMetrics.timed("rest.calendar.calendar-update") {
     val username = securityIdentity.principal.name
-    val input = buildInput(name, url, color, filterPattern, filterMemberUsername).getOrElse { error ->
+    val input = buildInput(form).getOrElse { error ->
       return@timed Response.ok(ApiResult(false, errorMessage(error.code))).build()
     }
     calendarManagement.updateCalendar(familyId, username, calendarId, input).fold(
@@ -130,29 +125,11 @@ class CalendarResource {
     )
   }
 
-  @POST
-  @Path("/test")
-  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
-  @Produces(MediaType.APPLICATION_JSON)
-  fun testConnection(@PathParam("familyId") familyId: String, @FormParam("url") url: String?): Response = httpResponseMetrics.timed("rest.calendar.connection-test") {
-    val username = securityIdentity.principal.name
-    calendarManagement.testConnection(familyId, username, url.orEmpty()).fold(
-      ifLeft = { error -> Response.ok(CalendarTestResult(false, errorMessage(error.code))).build() },
-      ifRight = { result -> Response.ok(result.toApiResult(messages)).build() },
-    )
-  }
-
   // -- helpers -------------------------------------------------------------
 
-  private fun buildInput(
-    name: String?,
-    url: String?,
-    color: String?,
-    filterPattern: String?,
-    filterMemberUsername: String?,
-  ): Either<DomainError, CalendarInput> {
-    val pattern = filterPattern.orEmpty().trim()
-    val memberUsername = filterMemberUsername.orEmpty().trim()
+  private fun buildInput(form: CalendarForm): Either<DomainError, CalendarInput> {
+    val pattern = form.filterPattern.orEmpty().trim()
+    val memberUsername = form.filterMemberUsername.orEmpty().trim()
     val filterRules = if (pattern.isNotEmpty() && memberUsername.isNotEmpty()) {
       val member = userRepository.findByUsername(Username(memberUsername))
         ?: return CalendarError.INVALID_MEMBER.left()
@@ -160,15 +137,17 @@ class CalendarResource {
     } else {
       emptyList()
     }
+    val visibilityFilters = patternLines(form.includePatterns).map { CalendarVisibilityFilter(it, CalendarVisibilityMode.INCLUDE) } +
+      patternLines(form.excludePatterns).map { CalendarVisibilityFilter(it, CalendarVisibilityMode.EXCLUDE) }
     return CalendarInput(
-      name = name.orEmpty(),
-      icalUrl = url.orEmpty(),
-      color = color.orEmpty(),
-      authUsername = null,
-      authPassword = null,
+      personalCalendarId = form.personalCalendarId?.takeIf { it.isNotBlank() },
+      color = form.color.takeIf { form.colorOverride == "on" },
+      visibilityFilters = visibilityFilters,
       filterRules = filterRules,
     ).right()
   }
+
+  private fun patternLines(patterns: String?): List<String> = patterns.orEmpty().lines().map { it.trim() }.filter { it.isNotEmpty() }
 
   private fun renderCalendars(familyId: String, fragment: Boolean): Response {
     val username = securityIdentity.principal.name
@@ -176,12 +155,14 @@ class CalendarResource {
       ifLeft = { error -> Response.status(statusFor(error)).build() },
       ifRight = { family ->
         val familyView = family.toView(userRepository, username)
-        val calendars = calendarManagement.listCalendars(familyId, username).getOrElse { emptyList() }.map { it.toView(userRepository) }
+        val currentUserId = userRepository.findByUsername(Username(username))?.id
+        val calendars = calendarManagement.listCalendars(familyId, username).getOrElse { emptyList() }.map { it.toView(userRepository, currentUserId) }
+        val linkable = calendarManagement.listLinkableCalendars(familyId, username).getOrElse { emptyList() }.map { it.toLinkableView() }
         Response.ok(
           if (fragment) {
-            FamilyTemplates.`calendars$calendars_table`(familyView, calendars)
+            FamilyTemplates.`calendars$calendars_table`(familyView, calendars, linkable)
           } else {
-            FamilyTemplates.calendars(familyView, calendars)
+            FamilyTemplates.calendars(familyView, calendars, linkable)
           },
         ).build()
       },
@@ -198,10 +179,37 @@ class CalendarResource {
     CalendarError.CALENDAR_NOT_FOUND.code -> messages.calendarNotFoundError()
     CalendarError.NOT_MEMBER.code -> messages.notMemberError()
     CalendarError.BLANK_INPUT.code -> messages.blankInputError()
-    CalendarError.INVALID_URL.code -> messages.invalidUrlError()
     CalendarError.FETCH_FAILED.code -> messages.fetchFailedError()
     CalendarError.INVALID_MEMBER.code -> messages.invalidMemberError()
+    CalendarError.PERSONAL_CALENDAR_NOT_FOUND.code -> messages.personalCalendarNotFoundError()
+    CalendarError.ALREADY_LINKED.code -> messages.alreadyLinkedError()
+    CalendarError.NOT_SOURCE_OWNER.code -> messages.notSourceOwnerError()
+    CalendarError.INVALID_COLOR.code -> messages.invalidColorError()
+    CalendarError.INVALID_PATTERN.code -> messages.invalidPatternError()
     FamilyError.FAMILY_NOT_FOUND.code -> messages.familyNotFoundError()
     else -> messages.unexpectedError()
   }
+}
+
+class CalendarForm {
+  @FormParam("personalCalendarId")
+  var personalCalendarId: String? = null
+
+  @FormParam("colorOverride")
+  var colorOverride: String? = null
+
+  @FormParam("color")
+  var color: String? = null
+
+  @FormParam("includePatterns")
+  var includePatterns: String? = null
+
+  @FormParam("excludePatterns")
+  var excludePatterns: String? = null
+
+  @FormParam("filterPattern")
+  var filterPattern: String? = null
+
+  @FormParam("filterMemberUsername")
+  var filterMemberUsername: String? = null
 }

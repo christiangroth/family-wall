@@ -5,6 +5,8 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.model.event.FamilyDeleted
+import de.chrgroth.familywall.domain.model.event.FamilyMemberRemoved
 import de.chrgroth.familywall.domain.model.family.Family
 import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.family.FamilyMember
@@ -15,6 +17,7 @@ import de.chrgroth.familywall.domain.port.`in`.family.FamilyManagementPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.event.Event
 import mu.KLogging
 import java.util.UUID
 
@@ -23,6 +26,8 @@ import java.util.UUID
 class FamilyManagementService(
   private val familyRepository: FamilyRepositoryPort,
   private val userRepository: UserRepositoryPort,
+  private val familyMemberRemoved: Event<FamilyMemberRemoved>,
+  private val familyDeleted: Event<FamilyDeleted>,
 ) : FamilyManagementPort {
 
   override fun listFamilies(username: String): List<Family> {
@@ -73,6 +78,7 @@ class FamilyManagementService(
     }
     familyRepository.delete(family.id)
     logger.info { "Family deleted: $familyId by $username" }
+    familyDeleted.fire(FamilyDeleted(family.id))
     return Unit.right()
   }
 
@@ -117,6 +123,7 @@ class FamilyManagementService(
     val updatedFamily = family.copy(members = family.members.filterNot { it.userId == member.id })
     familyRepository.save(updatedFamily)
     logger.info { "Member removed: $memberUsername from family $familyId by $username" }
+    familyMemberRemoved.fire(FamilyMemberRemoved(family.id, member.id))
     return updatedFamily.right()
   }
 
@@ -134,6 +141,7 @@ class FamilyManagementService(
     val updatedFamily = family.copy(members = family.members.filterNot { it.userId == user.id })
     familyRepository.save(updatedFamily)
     logger.info { "Member left family: $username from family $familyId" }
+    familyMemberRemoved.fire(FamilyMemberRemoved(family.id, user.id))
     return Unit.right()
   }
 

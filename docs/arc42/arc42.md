@@ -34,8 +34,14 @@ The application is a private family organiser. It lets families share a calendar
 
 ### Appointments (Calendar)
 
-- Any family member can add one or more iCal calendars to the family. Each calendar requires an iCal URL (with optional authentication credentials) and is assigned a colour.
-- Calendars are **read-only**. Each calendar is polled every 15 minutes; events older than 14 days are automatically deleted from the database.
+- Family calendars are **references to personal calendars** of active family members (see Personal Settings). A member links one of their own personal calendars to the
+  family; name, URL and credentials stay with the personal calendar, the family may override the colour.
+- Per reference, **visibility filters** (regex on the title, include or exclude) decide which events flow into the family at all: without include filters everything is
+  included, exclude filters always win.
+- Only the owner of the personal calendar can unlink it from a family; visibility filters and filter rules can be edited by every active member. When the owner leaves the
+  family or deletes the personal calendar, the reference is removed.
+- Calendars are **read-only**. Every referenced personal calendar is polled every 15 minutes, fetched once and distributed to all referencing families; events older than 14 days
+  are automatically deleted from the database.
 - Per calendar, **filter rules** can be defined. A filter rule is a regex applied to the event title. When a rule matches, the associated family member is assigned to that event. Multiple rules can match the same event, resulting in multiple member assignments.
 - The family dashboard renders a calendar view:
   - **Default (a):** All events are shown when the user has no assigned events.
@@ -140,12 +146,16 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 
 **Calendar module** (`CalendarManagementPort` / `CalendarManagementService`):
 
-- Outbound ports: `FamilyCalendarRepositoryPort` and `CalendarEventRepositoryPort` (MongoDB, `adapter-out-mongodb`), `ICalFetchPort` (`adapter-out-ical`), `CalendarRefreshPort`
-  (SSE push, `adapter-in-web`).
-- `FamilyCalendar` (the iCal feed subscription: URL, optional Basic Auth credentials, color, filter rules) is the only mutable entity; `CalendarEvent` is read-only and only ever
-  written by polling – there is no create/edit/delete for individual events.
-- Adding, editing, or deleting a calendar triggers an immediate best-effort poll of that calendar so its events are up to date without waiting for the next scheduled run; poll
+- Outbound ports: `FamilyCalendarRepositoryPort`, `PersonalCalendarRepositoryPort` and `CalendarEventRepositoryPort` (MongoDB, `adapter-out-mongodb`), `ICalFetchPort`
+  (`adapter-out-ical`), `CalendarRefreshPort` (SSE push, `adapter-in-web`).
+- `FamilyCalendar` is a reference from a family to a `PersonalCalendar` (colour override, visibility filters, filter rules); `CalendarEvent` is read-only and only ever written
+  by polling – there is no create/edit/delete for individual events. Events are stored per family reference.
+- Linking or editing a reference triggers an immediate best-effort poll of the personal calendar so events are up to date without waiting for the next scheduled run; poll
   failures are logged but never block the mutation itself.
+- Changes in other aggregates are delivered as synchronous CDI domain events (`model/event`): a changed personal calendar is re-polled, a deleted personal calendar, a removed
+  family member (their own calendars only) and a deleted family remove the affected references and their events.
+- The starter `FamilyCalendarReferenceMigrationStarter` migrated family calendars of the pre-reference shape once (#96): each became a personal calendar of the family owner
+  (reusing one with identical URL and credentials) plus a reference with the same id, so already polled events stayed valid.
 - `webcal://` feed URLs (used by Google Calendar and Apple/iCloud secret links) are normalized to `https://` before fetching; the HTTP client follows redirects, since both
   providers may redirect the ICS request.
 - Any change to a family's events (poll, calendar add/edit/delete) calls `CalendarRefreshPort.notifyEventsChanged`, which pushes a live update to that family's dashboard via SSE.

@@ -242,11 +242,11 @@ class FamilyResource {
         val view = family.toView(userRepository, username)
         val currentUserId = userRepository.findByUsername(Username(username))?.id ?: UserId("")
         val calendars = calendarManagement.listCalendars(familyId, username).fold({ emptyList() }, { it })
-        val calendarColors = calendars.associate { it.id.value to it.color }
+        val calendarColors = calendars.associate { it.calendar.id.value to it.color }
         val events = calendarManagement.getEvents(familyId, username, memberOnly = false).fold({ emptyList() }, { it })
           .filter { it.dayOffset() in 0..6 }
           .map { event -> event.toView(family, calendarColors[event.calendarId.value] ?: "#999999", currentUserId) }
-        val calendarViews = calendars.map { it.toView(userRepository) }
+        val calendarViews = calendars.map { it.toView(userRepository, currentUserId) }
         Response.ok(
           if (fragment) {
             FamilyTemplates.`dashboard$events_list`(view, events, calendarViews)

@@ -2,6 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarView
 import de.chrgroth.familywall.adapter.`in`.web.calendar.EventView
+import de.chrgroth.familywall.adapter.`in`.web.calendar.LinkableCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.family.FamilyView
 import de.chrgroth.familywall.adapter.`in`.web.family.InvitationView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
@@ -120,10 +121,10 @@ object FamilyTemplates {
   external fun `users$members_table`(family: FamilyView, currentUsername: String): TemplateInstance
 
   @JvmStatic
-  external fun calendars(family: FamilyView, calendars: List<CalendarView>): TemplateInstance
+  external fun calendars(family: FamilyView, calendars: List<CalendarView>, linkable: List<LinkableCalendarView>): TemplateInstance
 
   @JvmStatic
-  external fun `calendars$calendars_table`(family: FamilyView, calendars: List<CalendarView>): TemplateInstance
+  external fun `calendars$calendars_table`(family: FamilyView, calendars: List<CalendarView>, linkable: List<LinkableCalendarView>): TemplateInstance
 
   @JvmStatic
   external fun plans(family: FamilyView, plans: List<FreestylePlanListView>): TemplateInstance

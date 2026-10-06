@@ -30,6 +30,10 @@ class MongoIndexInitializer(
     familyCalendarDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(FamilyCalendarRepositoryAdapter.FAMILY_ID_FIELD),
     )
+    // family_calendar: speed up findByPersonalCalendarId (polling distributes one personal calendar to all families)
+    familyCalendarDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(FamilyCalendarRepositoryAdapter.PERSONAL_CALENDAR_ID_FIELD),
+    )
     // calendar_event: speed up findByFamilyId and event retention cleanup
     calendarEventDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(CalendarEventRepositoryAdapter.FAMILY_ID_FIELD),

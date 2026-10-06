@@ -11,10 +11,13 @@ import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.model.event.FamilyDeleted
+import de.chrgroth.familywall.domain.model.event.FamilyMemberRemoved
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
+import jakarta.enterprise.event.Event
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -24,7 +27,9 @@ class FamilyManagementServiceTests {
 
   private val familyRepository: FamilyRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
-  private val service = FamilyManagementService(familyRepository, userRepository)
+  private val familyMemberRemoved: Event<FamilyMemberRemoved> = mockk(relaxed = true)
+  private val familyDeleted: Event<FamilyDeleted> = mockk(relaxed = true)
+  private val service = FamilyManagementService(familyRepository, userRepository, familyMemberRemoved, familyDeleted)
 
   private fun user(username: String) = User(
     id = UserId(UUID.randomUUID().toString()),
@@ -150,6 +155,7 @@ class FamilyManagementServiceTests {
 
     assertThat(result.isRight()).isTrue()
     verify { familyRepository.delete(f.id) }
+    verify { familyDeleted.fire(FamilyDeleted(f.id)) }
   }
 
   @Test
@@ -232,6 +238,7 @@ class FamilyManagementServiceTests {
 
     assertThat(result.isRight()).isTrue()
     assertThat(result.getOrNull()!!.members).noneMatch { it.userId == member.id }
+    verify { familyMemberRemoved.fire(FamilyMemberRemoved(f.id, member.id)) }
   }
 
   @Test
@@ -267,6 +274,7 @@ class FamilyManagementServiceTests {
 
     assertThat(result.isRight()).isTrue()
     verify { familyRepository.save(match { updated -> updated.members.none { it.userId == member.id } }) }
+    verify { familyMemberRemoved.fire(FamilyMemberRemoved(f.id, member.id)) }
   }
 
   @Test

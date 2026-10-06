@@ -27,9 +27,6 @@ interface CalendarMessages {
   fun calendarNameColumnHeader(): String
 
   @Message
-  fun calendarUrlColumnHeader(): String
-
-  @Message
   fun calendarFilterColumnHeader(): String
 
   @Message
@@ -54,15 +51,6 @@ interface CalendarMessages {
   fun calendarModalCloseAriaLabel(): String
 
   @Message
-  fun calendarNameLabel(): String
-
-  @Message
-  fun calendarUrlLabel(): String
-
-  @Message
-  fun calendarColorLabel(): String
-
-  @Message
   fun calendarFilterRuleLabel(): String
 
   @Message
@@ -70,12 +58,6 @@ interface CalendarMessages {
 
   @Message
   fun calendarFilterMemberNoneOption(): String
-
-  @Message
-  fun testCalendarConnectionButtonTitle(): String
-
-  @Message
-  fun testCalendarConnectionButtonAriaLabel(): String
 
   @Message
   fun cancelButtonTitle(): String
@@ -116,12 +98,6 @@ interface CalendarMessages {
   @Message
   fun networkErrorMessage(): String
 
-  @Message
-  fun enterUrlFirstMessage(): String
-
-  @Message
-  fun testingConnectionMessage(): String
-
   // -- calendar resource messages -------------------------------------------
 
   @Message
@@ -141,9 +117,6 @@ interface CalendarMessages {
 
   @Message
   fun blankInputError(): String
-
-  @Message
-  fun invalidUrlError(): String
 
   @Message
   fun fetchFailedError(): String
@@ -173,4 +146,54 @@ interface CalendarMessages {
 
   @Message
   fun calendarTestResultSampleTitlesNote(samples: String): String
+
+  // -- calendar references ------------------------------------------------
+
+  @Message
+  fun calendarsDescription(): String
+
+  @Message
+  fun managePersonalCalendarsLinkLabel(): String
+
+  @Message
+  fun calendarOwnerColumnHeader(): String
+
+  @Message
+  fun calendarVisibilityColumnHeader(): String
+
+  @Message
+  fun calendarsEmptyMessage(): String
+
+  @Message
+  fun personalCalendarLabel(): String
+
+  @Message
+  fun noLinkableCalendarsHint(): String
+
+  @Message
+  fun calendarColorOverrideLabel(): String
+
+  @Message
+  fun calendarIncludePatternsLabel(): String
+
+  @Message
+  fun calendarExcludePatternsLabel(): String
+
+  @Message
+  fun calendarVisibilityHint(): String
+
+  @Message
+  fun personalCalendarNotFoundError(): String
+
+  @Message
+  fun alreadyLinkedError(): String
+
+  @Message
+  fun notSourceOwnerError(): String
+
+  @Message
+  fun invalidColorError(): String
+
+  @Message
+  fun invalidPatternError(): String
 }

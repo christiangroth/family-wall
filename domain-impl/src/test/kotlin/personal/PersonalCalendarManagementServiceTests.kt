@@ -20,11 +20,14 @@ import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.model.event.PersonalCalendarChanged
+import de.chrgroth.familywall.domain.model.event.PersonalCalendarDeleted
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import jakarta.enterprise.event.Event
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -36,7 +39,9 @@ class PersonalCalendarManagementServiceTests {
   private val calendarRepository: PersonalCalendarRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
   private val icalFetch: ICalFetchPort = mockk()
-  private val service = PersonalCalendarManagementService(calendarRepository, userRepository, icalFetch)
+  private val personalCalendarChanged: Event<PersonalCalendarChanged> = mockk(relaxed = true)
+  private val personalCalendarDeleted: Event<PersonalCalendarDeleted> = mockk(relaxed = true)
+  private val service = PersonalCalendarManagementService(calendarRepository, userRepository, icalFetch, personalCalendarChanged, personalCalendarDeleted)
 
   private fun user(username: String) = User(
     id = UserId(UUID.randomUUID().toString()),
@@ -135,6 +140,7 @@ class PersonalCalendarManagementServiceTests {
 
     assertThat(saved.captured.name).isEqualTo("Neu")
     assertThat(saved.captured.authCredentials).isEqualTo(CalendarAuthCredentials("chris", "secret"))
+    verify { personalCalendarChanged.fire(PersonalCalendarChanged(existing.id)) }
   }
 
   @Test
@@ -171,6 +177,7 @@ class PersonalCalendarManagementServiceTests {
 
     assertThat(result).isEqualTo(Unit.right())
     verify { calendarRepository.delete(existing.id) }
+    verify { personalCalendarDeleted.fire(PersonalCalendarDeleted(existing.id)) }
   }
 
   @Test

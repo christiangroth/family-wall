@@ -10,12 +10,13 @@
             </ol>
         </nav>
 
-        <div class="d-flex align-items-center mb-4 gap-3">
+        <div class="d-flex align-items-center mb-2 gap-3">
             <h1 class="fs-4 fw-semibold mb-0">{calendar:calendarsHeading()}</h1>
             <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-testid="add-calendar-button" title="{calendar:addCalendarButtonTitle()}" aria-label="{calendar:addCalendarButtonAriaLabel()}">
                 <i class="bi bi-plus-lg" aria-hidden="true"></i>
             </button>
         </div>
+        <p class="text-secondary small mb-4">{calendar:calendarsDescription()} <a href="/ui/me/calendars" class="text-decoration-none" data-testid="personal-calendars-link">{calendar:managePersonalCalendarsLinkLabel()}</a></p>
 
         <div id="calendars-message" class="d-none mb-4" role="alert"></div>
 
@@ -26,7 +27,8 @@
                         <tr>
                             <th>{calendar:calendarColorColumnHeader()}</th>
                             <th>{calendar:calendarNameColumnHeader()}</th>
-                            <th>{calendar:calendarUrlColumnHeader()}</th>
+                            <th>{calendar:calendarOwnerColumnHeader()}</th>
+                            <th>{calendar:calendarVisibilityColumnHeader()}</th>
                             <th>{calendar:calendarFilterColumnHeader()}</th>
                             <th class="text-end">{calendar:calendarActionsColumnHeader()}</th>
                         </tr>
@@ -34,21 +36,33 @@
                     <tbody id="calendars-table-body">
                         {#fragment id="calendars_table"}
                         {#for calendar in calendars}
-                        <tr data-testid="calendar-row" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-url="{calendar.url}" data-calendar-color="{calendar.color}">
+                        <tr data-testid="calendar-row" data-calendar-id="{calendar.id}">
                             <td><span class="rounded-circle d-inline-block" style="width:14px;height:14px;background-color:{calendar.color};" data-testid="calendar-color"></span></td>
                             <td data-testid="calendar-name">{calendar.name}</td>
-                            <td class="text-break" data-testid="calendar-url">{calendar.url}</td>
+                            <td data-testid="calendar-owner">{calendar.ownerUsername}</td>
+                            <td class="text-break" data-testid="calendar-visibility">{calendar.visibility}</td>
                             <td data-testid="calendar-filter">{calendar.filterRule}</td>
-                            <td class="text-end">
-                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-url="{calendar.url}" data-calendar-color="{calendar.color}" data-calendar-filter-pattern="{calendar.filterPattern}" data-calendar-filter-member="{calendar.filterMemberUsername}" data-testid="edit-calendar-button" title="{calendar:editCalendarButtonTitle()}" aria-label="{calendar:editCalendarButtonAriaLabel()}">
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#addCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-color="{calendar.color}" data-calendar-color-override="{calendar.colorOverride}" data-calendar-include="{calendar.includePatterns}" data-calendar-exclude="{calendar.excludePatterns}" data-calendar-filter-pattern="{calendar.filterPattern}" data-calendar-filter-member="{calendar.filterMemberUsername}" data-testid="edit-calendar-button" title="{calendar:editCalendarButtonTitle()}" aria-label="{calendar:editCalendarButtonAriaLabel()}">
                                     <i class="bi bi-pencil" aria-hidden="true"></i>
                                 </button>
+                                {#if calendar.canDelete}
                                 <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-testid="delete-calendar-button" title="{calendar:deleteCalendarButtonTitle()}" aria-label="{calendar:deleteCalendarButtonAriaLabel()}">
                                     <i class="bi bi-trash" aria-hidden="true"></i>
                                 </button>
+                                {/if}
                             </td>
                         </tr>
+                        {#else}
+                        <tr data-testid="calendars-empty">
+                            <td colspan="6" class="text-secondary">{calendar:calendarsEmptyMessage()}</td>
+                        </tr>
                         {/for}
+                        <template id="linkable-calendars-data">
+                            {#for source in linkable}
+                            <option value="{source.id}" data-color="{source.color}">{source.name}</option>
+                            {/for}
+                        </template>
                         {/fragment}
                     </tbody>
                 </table>
@@ -64,23 +78,36 @@
                     <h5 class="modal-title" id="addCalendarModalLabel">{calendar:calendarModalTitle()}</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{calendar:calendarModalCloseAriaLabel()}"></button>
                 </div>
-                <form id="addCalendarForm">
+                <form id="addCalendarForm" autocomplete="off">
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <label for="calendarName" class="form-label">{calendar:calendarNameLabel()}</label>
-                            <input type="text" class="form-control app-form-control" id="calendarName" name="name" required autocomplete="off" data-testid="calendar-name-input">
+                        <div class="mb-3" id="personalCalendarSelectGroup">
+                            <label for="personalCalendarSelect" class="form-label">{calendar:personalCalendarLabel()}</label>
+                            <select class="form-select app-form-control" id="personalCalendarSelect" name="personalCalendarId" data-testid="calendar-source-select"></select>
+                            <div id="noLinkableCalendarsHint" class="text-secondary small mt-1 d-none" data-testid="no-linkable-calendars-hint">{calendar:noLinkableCalendarsHint()} <a href="/ui/me/calendars" class="text-decoration-none">{calendar:managePersonalCalendarsLinkLabel()}</a></div>
+                        </div>
+                        <div class="mb-3 d-none" id="calendarSourceNameGroup">
+                            <label class="form-label">{calendar:personalCalendarLabel()}</label>
+                            <div id="calendarSourceName" class="fw-semibold" data-testid="calendar-source-name"></div>
                         </div>
                         <div class="mb-3">
-                            <label for="calendarUrl" class="form-label">{calendar:calendarUrlLabel()}</label>
-                            <input type="url" class="form-control app-form-control" id="calendarUrl" name="url" required autocomplete="off" data-testid="calendar-url-input">
-                        </div>
-                        <div class="mb-3">
-                            <label for="calendarColor" class="form-label">{calendar:calendarColorLabel()}</label>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="calendarColorOverride" name="colorOverride" data-testid="calendar-color-override-checkbox">
+                                <label class="form-check-label" for="calendarColorOverride">{calendar:calendarColorOverrideLabel()}</label>
+                            </div>
                             <input type="color" class="form-control app-form-control" id="calendarColor" name="color" value="#1db954" data-testid="calendar-color-input">
                         </div>
                         <div class="mb-3">
+                            <label for="calendarIncludePatterns" class="form-label">{calendar:calendarIncludePatternsLabel()}</label>
+                            <textarea class="form-control app-form-control" id="calendarIncludePatterns" name="includePatterns" rows="2" data-testid="calendar-include-input"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label for="calendarExcludePatterns" class="form-label">{calendar:calendarExcludePatternsLabel()}</label>
+                            <textarea class="form-control app-form-control" id="calendarExcludePatterns" name="excludePatterns" rows="2" data-testid="calendar-exclude-input"></textarea>
+                            <div class="text-secondary small mt-1">{calendar:calendarVisibilityHint()}</div>
+                        </div>
+                        <div class="mb-3">
                             <label for="calendarFilterRule" class="form-label">{calendar:calendarFilterRuleLabel()}</label>
-                            <input type="text" class="form-control app-form-control" id="calendarFilterRule" name="filterPattern" autocomplete="off" data-testid="calendar-filter-input">
+                            <input type="text" class="form-control app-form-control" id="calendarFilterRule" name="filterPattern" data-testid="calendar-filter-input">
                         </div>
                         <div class="mb-3">
                             <label for="calendarFilterMember" class="form-label">{calendar:calendarFilterMemberLabel()}</label>
@@ -91,17 +118,12 @@
                                 {/for}
                             </select>
                         </div>
-                        <div id="calendarTestResult" class="alert d-none mb-0" role="status" data-testid="calendar-test-result"></div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-app-secondary me-auto" id="testCalendarConnectionBtn" title="{calendar:testCalendarConnectionButtonTitle()}" aria-label="{calendar:testCalendarConnectionButtonAriaLabel()}" data-testid="test-calendar-connection-button">
-                            <i class="bi bi-emoji-smile" aria-hidden="true"></i>
-                            {calendar:testCalendarConnectionButtonTitle()}
-                        </button>
                         <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{calendar:cancelButtonTitle()}" aria-label="{calendar:cancelButtonAriaLabel()}">
                             <i class="bi bi-x-lg" aria-hidden="true"></i>
                         </button>
-                        <button type="submit" class="btn btn-app-primary" data-testid="calendar-submit-button" title="{calendar:saveButtonTitle()}" aria-label="{calendar:saveButtonAriaLabel()}">
+                        <button type="submit" class="btn btn-app-primary" id="calendarSubmitBtn" data-testid="calendar-submit-button" title="{calendar:saveButtonTitle()}" aria-label="{calendar:saveButtonAriaLabel()}">
                             <i class="bi bi-check-lg" aria-hidden="true"></i>
                         </button>
                     </div>
@@ -137,7 +159,7 @@
     <script>
         (function () {
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-            var familyId = '{family.id}';
+            var baseUrl = '/ui/' + encodeURIComponent('{family.id}') + '/calendars';
             var messagePanel = document.getElementById('calendars-message');
             var messageTimer = null;
             var closeAriaLabel = '{msg:closeAriaLabel()}';
@@ -146,8 +168,13 @@
                 if (messageTimer) { clearTimeout(messageTimer); }
                 messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
                 messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
-                messagePanel.innerHTML = message
-                    + '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="' + closeAriaLabel + '"></button>';
+                messagePanel.textContent = message;
+                var closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'btn-close';
+                closeButton.setAttribute('data-bs-dismiss', 'alert');
+                closeButton.setAttribute('aria-label', closeAriaLabel);
+                messagePanel.appendChild(closeButton);
                 messageTimer = setTimeout(function () {
                     messagePanel.className = 'd-none mb-4';
                     messagePanel.removeAttribute('data-testid');
@@ -156,114 +183,99 @@
 
             async function refreshCalendars() {
                 try {
-                    var response = await fetch('/ui/' + encodeURIComponent(familyId) + '/calendars/table', { cache: 'no-store' });
-                    var html = await response.text();
-                    document.getElementById('calendars-table-body').innerHTML = html;
+                    var response = await fetch(baseUrl + '/table', { cache: 'no-store' });
+                    document.getElementById('calendars-table-body').innerHTML = await response.text();
                 } catch (e) {
                     showMessage(false, '{calendar:refreshFailedMessage()}');
                 }
             }
 
-            async function fetchForm(method, url, formData) {
+            async function send(method, url, formData) {
+                var options = { method: method, headers: { 'X-CSRF-Token': csrfToken } };
+                if (formData) {
+                    options.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+                    options.body = new URLSearchParams(formData).toString();
+                }
                 try {
-                    var response = await fetch(url, {
-                        method: method,
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded',
-                            'X-CSRF-Token': csrfToken
-                        },
-                        body: new URLSearchParams(formData).toString()
-                    });
+                    var response = await fetch(url, options);
                     return await response.json();
                 } catch (e) {
                     return { ok: false, message: '{calendar:networkErrorMessage()}' };
                 }
             }
 
-            async function fetchAction(method, url) {
-                try {
-                    var response = await fetch(url, {
-                        method: method,
-                        headers: { 'X-CSRF-Token': csrfToken }
-                    });
-                    return await response.json();
-                } catch (e) {
-                    return { ok: false, message: '{calendar:networkErrorMessage()}' };
-                }
-            }
-
-            var addCalendarModal = document.getElementById('addCalendarModal');
-            var addCalendarModalLabel = document.getElementById('addCalendarModalLabel');
-            var addCalendarForm = document.getElementById('addCalendarForm');
-            var calendarTestResult = document.getElementById('calendarTestResult');
-            var testCalendarConnectionBtn = document.getElementById('testCalendarConnectionBtn');
+            var modal = document.getElementById('addCalendarModal');
+            var modalLabel = document.getElementById('addCalendarModalLabel');
+            var form = document.getElementById('addCalendarForm');
+            var sourceSelect = document.getElementById('personalCalendarSelect');
+            var colorOverride = document.getElementById('calendarColorOverride');
+            var colorInput = document.getElementById('calendarColor');
+            var submitButton = document.getElementById('calendarSubmitBtn');
             var calendarIdToEdit = null;
 
-            function hideTestResult() {
-                calendarTestResult.className = 'alert d-none mb-0';
-                calendarTestResult.textContent = '';
+            function updateColorInput() {
+                colorInput.disabled = !colorOverride.checked;
+                if (!colorOverride.checked && !calendarIdToEdit) {
+                    var selected = sourceSelect.options[sourceSelect.selectedIndex];
+                    colorInput.value = selected ? selected.getAttribute('data-color') : '#1db954';
+                }
             }
 
-            function showTestResult(ok, message) {
-                calendarTestResult.className = 'alert mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
-                calendarTestResult.textContent = message;
-            }
+            colorOverride.addEventListener('change', updateColorInput);
+            sourceSelect.addEventListener('change', updateColorInput);
 
-            addCalendarModal.addEventListener('show.bs.modal', function (event) {
+            modal.addEventListener('show.bs.modal', function (event) {
                 var trigger = event.relatedTarget;
                 calendarIdToEdit = trigger.getAttribute('data-calendar-id');
-                hideTestResult();
-                if (calendarIdToEdit) {
-                    addCalendarModalLabel.textContent = '{calendar:editCalendarModalTitle()}';
-                    document.getElementById('calendarName').value = trigger.getAttribute('data-calendar-name') || '';
-                    document.getElementById('calendarUrl').value = trigger.getAttribute('data-calendar-url') || '';
-                    document.getElementById('calendarColor').value = trigger.getAttribute('data-calendar-color') || '#1db954';
+                form.reset();
+                var isEdit = !!calendarIdToEdit;
+                document.getElementById('personalCalendarSelectGroup').classList.toggle('d-none', isEdit);
+                document.getElementById('calendarSourceNameGroup').classList.toggle('d-none', !isEdit);
+                if (isEdit) {
+                    modalLabel.textContent = '{calendar:editCalendarModalTitle()}';
+                    sourceSelect.innerHTML = '';
+                    document.getElementById('calendarSourceName').textContent = trigger.getAttribute('data-calendar-name') || '';
+                    colorOverride.checked = !!trigger.getAttribute('data-calendar-color-override');
+                    colorInput.value = trigger.getAttribute('data-calendar-color') || '#1db954';
+                    document.getElementById('calendarIncludePatterns').value = trigger.getAttribute('data-calendar-include') || '';
+                    document.getElementById('calendarExcludePatterns').value = trigger.getAttribute('data-calendar-exclude') || '';
                     document.getElementById('calendarFilterRule').value = trigger.getAttribute('data-calendar-filter-pattern') || '';
                     document.getElementById('calendarFilterMember').value = trigger.getAttribute('data-calendar-filter-member') || '';
+                    submitButton.disabled = false;
                 } else {
-                    addCalendarModalLabel.textContent = '{calendar:calendarModalTitle()}';
-                    addCalendarForm.reset();
+                    modalLabel.textContent = '{calendar:calendarModalTitle()}';
+                    sourceSelect.innerHTML = document.getElementById('linkable-calendars-data').innerHTML;
+                    var hasLinkable = sourceSelect.options.length > 0;
+                    document.getElementById('noLinkableCalendarsHint').classList.toggle('d-none', hasLinkable);
+                    submitButton.disabled = !hasLinkable;
                 }
+                updateColorInput();
             });
 
-            testCalendarConnectionBtn.addEventListener('click', async function () {
-                var url = document.getElementById('calendarUrl').value.trim();
-                if (!url) {
-                    showTestResult(false, '{calendar:enterUrlFirstMessage()}');
-                    return;
-                }
-                testCalendarConnectionBtn.disabled = true;
-                showTestResult(true, '{calendar:testingConnectionMessage()}');
-                var result = await fetchForm('POST', '/ui/' + encodeURIComponent(familyId) + '/calendars/test', { url: url });
-                testCalendarConnectionBtn.disabled = false;
-                showTestResult(result.ok, result.message);
-            });
-
-            addCalendarForm.addEventListener('submit', async function (e) {
+            form.addEventListener('submit', async function (e) {
                 e.preventDefault();
-                var method = calendarIdToEdit ? 'POST' : 'PUT';
-                var url = calendarIdToEdit
-                    ? '/ui/' + encodeURIComponent(familyId) + '/calendars/' + encodeURIComponent(calendarIdToEdit)
-                    : '/ui/' + encodeURIComponent(familyId) + '/calendars';
-                var result = await fetchForm(method, url, new FormData(this));
+                colorInput.disabled = false;
+                var formData = new FormData(form);
+                updateColorInput();
+                var result = calendarIdToEdit
+                    ? await send('POST', baseUrl + '/' + encodeURIComponent(calendarIdToEdit), formData)
+                    : await send('PUT', baseUrl, formData);
                 if (result.ok) {
-                    bootstrap.Modal.getInstance(addCalendarModal).hide();
-                    this.reset();
+                    bootstrap.Modal.getInstance(modal).hide();
                     await refreshCalendars();
                 }
                 showMessage(result.ok, result.message);
             });
 
-            var deleteCalendarModal = document.getElementById('deleteCalendarModal');
-            var deleteCalendarName = document.getElementById('deleteCalendarName');
+            var deleteModal = document.getElementById('deleteCalendarModal');
             var calendarIdToDelete = null;
-            deleteCalendarModal.addEventListener('show.bs.modal', function (event) {
+            deleteModal.addEventListener('show.bs.modal', function (event) {
                 calendarIdToDelete = event.relatedTarget.getAttribute('data-calendar-id');
-                deleteCalendarName.textContent = event.relatedTarget.getAttribute('data-calendar-name');
+                document.getElementById('deleteCalendarName').textContent = event.relatedTarget.getAttribute('data-calendar-name');
             });
             document.getElementById('confirmDeleteCalendarBtn').addEventListener('click', async function () {
-                var result = await fetchAction('DELETE', '/ui/' + encodeURIComponent(familyId) + '/calendars/' + encodeURIComponent(calendarIdToDelete));
-                bootstrap.Modal.getInstance(deleteCalendarModal).hide();
+                var result = await send('DELETE', baseUrl + '/' + encodeURIComponent(calendarIdToDelete));
+                bootstrap.Modal.getInstance(deleteModal).hide();
                 showMessage(result.ok, result.message);
                 if (result.ok) { await refreshCalendars(); }
             });

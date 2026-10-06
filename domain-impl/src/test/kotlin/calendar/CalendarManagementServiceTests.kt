@@ -3,16 +3,25 @@ package de.chrgroth.familywall.domain.calendar
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.CalendarError
-import de.chrgroth.familywall.domain.error.FamilyError
+import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.calendar.CalendarEvent
 import de.chrgroth.familywall.domain.model.calendar.CalendarEventId
 import de.chrgroth.familywall.domain.model.calendar.CalendarFilterRule
 import de.chrgroth.familywall.domain.model.calendar.CalendarId
+import de.chrgroth.familywall.domain.model.calendar.CalendarVisibilityFilter
+import de.chrgroth.familywall.domain.model.calendar.CalendarVisibilityMode
 import de.chrgroth.familywall.domain.model.calendar.FamilyCalendar
+import de.chrgroth.familywall.domain.model.event.FamilyDeleted
+import de.chrgroth.familywall.domain.model.event.FamilyMemberRemoved
+import de.chrgroth.familywall.domain.model.event.PersonalCalendarChanged
+import de.chrgroth.familywall.domain.model.event.PersonalCalendarDeleted
 import de.chrgroth.familywall.domain.model.family.Family
 import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.family.FamilyMember
 import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -24,10 +33,12 @@ import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryP
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
+import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -37,16 +48,21 @@ import java.util.UUID
 class CalendarManagementServiceTests {
 
   private val calendarRepository: FamilyCalendarRepositoryPort = mockk()
-  private val eventRepository: CalendarEventRepositoryPort = mockk()
+  private val personalCalendarRepository: PersonalCalendarRepositoryPort = mockk()
+  private val eventRepository: CalendarEventRepositoryPort = mockk(relaxed = true)
   private val familyRepository: FamilyRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
   private val icalFetch: ICalFetchPort = mockk()
-  private val calendarRefresh: CalendarRefreshPort = mockk()
-  private val service = CalendarManagementService(calendarRepository, eventRepository, familyRepository, userRepository, icalFetch, calendarRefresh)
-
-  init {
-    justRun { calendarRefresh.notifyEventsChanged(any()) }
-  }
+  private val calendarRefresh: CalendarRefreshPort = mockk(relaxed = true)
+  private val service = CalendarManagementService(
+    calendarRepository,
+    personalCalendarRepository,
+    eventRepository,
+    familyRepository,
+    userRepository,
+    icalFetch,
+    calendarRefresh,
+  )
 
   private fun user(username: String) = User(
     id = UserId(UUID.randomUUID().toString()),
@@ -57,360 +73,322 @@ class CalendarManagementServiceTests {
   )
 
   private val owner = user("owner")
+  private val member = user("member")
   private val stranger = user("stranger")
 
-  private fun family(members: List<FamilyMember> = listOf(FamilyMember(userId = owner.id, status = FamilyMemberStatus.ACTIVE))) =
-    Family(id = FamilyId(UUID.randomUUID().toString()), name = "Schmidt", ownerId = owner.id, members = members)
+  private val family = Family(
+    id = FamilyId(UUID.randomUUID().toString()),
+    name = "Schmidt",
+    ownerId = owner.id,
+    members = listOf(
+      FamilyMember(userId = owner.id, status = FamilyMemberStatus.ACTIVE),
+      FamilyMember(userId = member.id, status = FamilyMemberStatus.ACTIVE),
+    ),
+  )
 
-  private fun calendar(
-    familyId: FamilyId,
+  init {
+    listOf(owner, member, stranger).forEach { every { userRepository.findByUsername(it.username) } returns it }
+    every { familyRepository.findById(family.id) } returns family
+    justRun { calendarRepository.save(any()) }
+    justRun { calendarRepository.delete(any()) }
+  }
+
+  private fun personalCalendar(ownerId: UserId = owner.id, kind: PersonalCalendarKind = PersonalCalendarKind.EVENTS) = PersonalCalendar(
+    id = PersonalCalendarId(UUID.randomUUID().toString()),
+    ownerId = ownerId,
+    name = "Privat",
+    icalUrl = "https://cloud.example/privat.ics",
+    color = "#1db954",
+    authCredentials = CalendarAuthCredentials("chris", "secret"),
+    kind = kind,
+  ).also { every { personalCalendarRepository.findById(it.id) } returns it }
+
+  private fun familyCalendar(
+    source: PersonalCalendar,
+    familyId: FamilyId = family.id,
+    visibilityFilters: List<CalendarVisibilityFilter> = emptyList(),
     filterRules: List<CalendarFilterRule> = emptyList(),
-    icalUrl: String = "https://schule.example/lisa.ics",
   ) = FamilyCalendar(
     id = CalendarId(UUID.randomUUID().toString()),
     familyId = familyId,
-    name = "Schule",
-    icalUrl = icalUrl,
-    color = "#1db954",
+    personalCalendarId = source.id,
+    visibilityFilters = visibilityFilters,
     filterRules = filterRules,
-  )
+  ).also { every { calendarRepository.findById(it.id) } returns it }
 
-  private fun input(filterRules: List<CalendarFilterRule> = emptyList()) = CalendarInput(
-    name = "Schule",
-    icalUrl = "https://schule.example/lisa.ics",
-    color = "#1db954",
-    authUsername = null,
-    authPassword = null,
-    filterRules = filterRules,
-  )
+  private fun input(
+    personalCalendarId: String? = null,
+    color: String? = null,
+    visibilityFilters: List<CalendarVisibilityFilter> = emptyList(),
+    filterRules: List<CalendarFilterRule> = emptyList(),
+  ) = CalendarInput(personalCalendarId, color, visibilityFilters, filterRules)
 
-  private fun mockUsers(vararg users: User) {
-    users.forEach { every { userRepository.findByUsername(it.username) } returns it }
+  private fun fetched(vararg titles: String) = titles.map { FetchedICalEvent(it, Instant.parse("2026-01-15T08:00:00Z"), Instant.parse("2026-01-15T09:00:00Z")) }
+
+  // -- listing --------------------------------------------------------------------
+
+  @Test
+  fun `listCalendars joins references with their personal calendar and applies the color override`() {
+    val source = personalCalendar()
+    val calendar = familyCalendar(source).copy(color = "#ff0000")
+    every { calendarRepository.findByFamilyId(family.id) } returns listOf(calendar)
+
+    val overviews = service.listCalendars(family.id.value, "member").getOrNull()
+
+    assertThat(overviews).hasSize(1)
+    assertThat(overviews!!.first().name).isEqualTo("Privat")
+    assertThat(overviews.first().ownerId).isEqualTo(owner.id)
+    assertThat(overviews.first().color).isEqualTo("#ff0000")
   }
 
   @Test
-  fun `addCalendar fails when caller is not an active member`() {
-    val f = family()
-    mockUsers(stranger)
-    every { familyRepository.findById(f.id) } returns f
-
-    val result = service.addCalendar(f.id.value, "stranger", input())
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.NOT_MEMBER)
+  fun `listCalendars fails for non members`() {
+    assertThat(service.listCalendars(family.id.value, "stranger")).isEqualTo(CalendarError.NOT_MEMBER.left())
   }
 
   @Test
-  fun `addCalendar fails with blank name`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
+  fun `listLinkableCalendars returns own event calendars that are not linked yet`() {
+    val linked = personalCalendar()
+    val unlinked = personalCalendar()
+    val taskList = personalCalendar(kind = PersonalCalendarKind.TASKS)
+    every { calendarRepository.findByFamilyId(family.id) } returns listOf(familyCalendar(linked))
+    every { personalCalendarRepository.findByOwnerId(owner.id) } returns listOf(linked, unlinked, taskList)
 
-    val result = service.addCalendar(f.id.value, "owner", input().copy(name = "  "))
+    val linkable = service.listLinkableCalendars(family.id.value, "owner").getOrNull()
 
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.BLANK_INPUT)
+    assertThat(linkable).containsExactly(unlinked)
   }
 
-  @Test
-  fun `addCalendar fails with invalid url`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-
-    val result = service.addCalendar(f.id.value, "owner", input().copy(icalUrl = "not-a-url"))
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.INVALID_URL)
-  }
+  // -- add / update / delete --------------------------------------------------------
 
   @Test
-  fun `addCalendar succeeds for active member`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    var saved: FamilyCalendar? = null
-    every { calendarRepository.save(any()) } answers { saved = firstArg() }
-    every { calendarRepository.findById(any()) } answers { saved }
-    every { icalFetch.fetch(any(), null, null) } returns CalendarError.FETCH_FAILED.left()
+  fun `addCalendar links own personal calendar and polls it`() {
+    val source = personalCalendar()
+    every { calendarRepository.findByFamilyId(family.id) } returns emptyList()
+    val saved = slot<FamilyCalendar>()
+    justRun { calendarRepository.save(capture(saved)) }
+    every { calendarRepository.findByPersonalCalendarId(source.id) } answers { listOf(saved.captured) }
+    every { icalFetch.fetch(source.icalUrl, "chris", "secret") } returns fetched("Zahnarzt").right()
 
-    val result = service.addCalendar(f.id.value, "owner", input())
+    val result = service.addCalendar(family.id.value, "owner", input(personalCalendarId = source.id.value))
 
     assertThat(result.isRight()).isTrue()
-    val created = result.getOrNull()!!
-    assertThat(created.familyId).isEqualTo(f.id)
-    verify { calendarRepository.save(created) }
+    assertThat(saved.captured.personalCalendarId).isEqualTo(source.id)
+    assertThat(saved.captured.color).isNull()
+    verify { eventRepository.replaceEventsForCalendar(saved.captured.id, match { it.single().title == "Zahnarzt" }) }
   }
 
   @Test
-  fun `addCalendar normalizes a webcal scheme url to https before storing`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    var saved: FamilyCalendar? = null
-    every { calendarRepository.save(any()) } answers { saved = firstArg() }
-    every { calendarRepository.findById(any()) } answers { saved }
-    every { icalFetch.fetch(any(), null, null) } returns CalendarError.FETCH_FAILED.left()
+  fun `addCalendar rejects personal calendars of other users and task lists`() {
+    val foreign = personalCalendar(ownerId = member.id)
+    val taskList = personalCalendar(kind = PersonalCalendarKind.TASKS)
+    every { calendarRepository.findByFamilyId(family.id) } returns emptyList()
 
-    val result = service.addCalendar(f.id.value, "owner", input().copy(icalUrl = "webcal://schule.example/lisa.ics"))
-
-    assertThat(result.isRight()).isTrue()
-    assertThat(result.getOrNull()!!.icalUrl).isEqualTo("https://schule.example/lisa.ics")
-  }
-
-  @Test
-  fun `addCalendar triggers an immediate poll so events are up to date`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    var saved: FamilyCalendar? = null
-    every { calendarRepository.save(any()) } answers { saved = firstArg() }
-    every { calendarRepository.findById(any()) } answers { saved }
-    every { icalFetch.fetch(any(), null, null) } returns emptyList<FetchedICalEvent>().right()
-    justRun { eventRepository.replaceEventsForCalendar(any(), any()) }
-    justRun { eventRepository.deleteEventsEndingBefore(any()) }
-
-    val result = service.addCalendar(f.id.value, "owner", input())
-
-    val created = result.getOrNull()!!
-    verify { icalFetch.fetch(created.icalUrl, null, null) }
-    verify { eventRepository.replaceEventsForCalendar(created.id, any()) }
-  }
-
-  @Test
-  fun `addCalendar still succeeds when the immediate poll fails`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    var saved: FamilyCalendar? = null
-    every { calendarRepository.save(any()) } answers { saved = firstArg() }
-    every { calendarRepository.findById(any()) } answers { saved }
-    every { icalFetch.fetch(any(), null, null) } returns CalendarError.FETCH_FAILED.left()
-
-    val result = service.addCalendar(f.id.value, "owner", input())
-
-    assertThat(result.isRight()).isTrue()
-  }
-
-  @Test
-  fun `deleteCalendar fails when calendar belongs to another family`() {
-    val f = family()
-    val otherFamilyCalendar = calendar(FamilyId(UUID.randomUUID().toString()))
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    every { calendarRepository.findById(otherFamilyCalendar.id) } returns otherFamilyCalendar
-
-    val result = service.deleteCalendar(f.id.value, "owner", otherFamilyCalendar.id.value)
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.CALENDAR_NOT_FOUND)
-  }
-
-  @Test
-  fun `deleteCalendar succeeds and removes calendar events`() {
-    val f = family()
-    val c = calendar(f.id)
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    every { calendarRepository.findById(c.id) } returns c
-    justRun { calendarRepository.delete(c.id) }
-    justRun { eventRepository.deleteByCalendarId(c.id) }
-
-    val result = service.deleteCalendar(f.id.value, "owner", c.id.value)
-
-    assertThat(result.isRight()).isTrue()
-    verify { calendarRepository.delete(c.id) }
-    verify { eventRepository.deleteByCalendarId(c.id) }
-    verify { calendarRefresh.notifyEventsChanged(f.id) }
-  }
-
-  @Test
-  fun `updateCalendar triggers an immediate poll so events reflect the new filter rules`() {
-    val f = family()
-    val rule = CalendarFilterRule(pattern = "Schule.*", memberId = owner.id)
-    val c = calendar(f.id)
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    var current = c
-    every { calendarRepository.findById(c.id) } answers { current }
-    every { calendarRepository.save(any()) } answers { current = firstArg() }
-    val start = Instant.now()
-    val end = start.plusSeconds(3600)
-    every { icalFetch.fetch(c.icalUrl, null, null) } returns listOf(FetchedICalEvent("Schule Lisa", start, end)).right()
-    justRun { eventRepository.replaceEventsForCalendar(c.id, any()) }
-    justRun { eventRepository.deleteEventsEndingBefore(any()) }
-
-    val result = service.updateCalendar(f.id.value, "owner", c.id.value, input(filterRules = listOf(rule)))
-
-    assertThat(result.isRight()).isTrue()
-    verify {
-      eventRepository.replaceEventsForCalendar(
-        c.id,
-        match { events -> events.single().assignedMemberIds == listOf(owner.id) },
-      )
-    }
-  }
-
-  @Test
-  fun `updateCalendar still succeeds when the immediate poll fails`() {
-    val f = family()
-    val c = calendar(f.id)
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    every { calendarRepository.findById(c.id) } returns c
-    justRun { calendarRepository.save(any()) }
-    every { icalFetch.fetch(c.icalUrl, null, null) } returns CalendarError.FETCH_FAILED.left()
-
-    val result = service.updateCalendar(f.id.value, "owner", c.id.value, input())
-
-    assertThat(result.isRight()).isTrue()
-  }
-
-  @Test
-  fun `getEvents filters to events assigned to the caller when memberOnly is true`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    val assigned = CalendarEvent(CalendarEventId("1"), CalendarId("c"), f.id, "Termin A", Instant.now(), Instant.now(), listOf(owner.id))
-    val unassigned = CalendarEvent(CalendarEventId("2"), CalendarId("c"), f.id, "Termin B", Instant.now(), Instant.now(), emptyList())
-    every { eventRepository.findByFamilyId(f.id) } returns listOf(assigned, unassigned)
-
-    val result = service.getEvents(f.id.value, "owner", memberOnly = true)
-
-    assertThat(result.getOrNull()).containsExactly(assigned)
-  }
-
-  @Test
-  fun `pollCalendar applies filter rules to assign members and stores events`() {
-    val f = family()
-    val rule = CalendarFilterRule(pattern = "Schule.*", memberId = owner.id)
-    val c = calendar(f.id, filterRules = listOf(rule))
-    every { calendarRepository.findById(c.id) } returns c
-    val start = Instant.now()
-    val end = start.plusSeconds(3600)
-    every { icalFetch.fetch(c.icalUrl, null, null) } returns
-      listOf(FetchedICalEvent("Schule Lisa", start, end), FetchedICalEvent("Sonstiges", start, end)).right()
-    justRun { eventRepository.replaceEventsForCalendar(c.id, any()) }
-    justRun { eventRepository.deleteEventsEndingBefore(any()) }
-
-    val result = service.pollCalendar(c.id.value)
-
-    assertThat(result.isRight()).isTrue()
-    verify {
-      eventRepository.replaceEventsForCalendar(
-        c.id,
-        match { events ->
-          events.size == 2 &&
-            events.first { it.title == "Schule Lisa" }.assignedMemberIds == listOf(owner.id) &&
-            events.first { it.title == "Sonstiges" }.assignedMemberIds.isEmpty()
-        },
-      )
-    }
-    verify { calendarRefresh.notifyEventsChanged(f.id) }
-  }
-
-  @Test
-  fun `pollCalendar propagates fetch failure`() {
-    val f = family()
-    val c = calendar(f.id)
-    every { calendarRepository.findById(c.id) } returns c
-    every { icalFetch.fetch(c.icalUrl, null, null) } returns CalendarError.FETCH_FAILED.left()
-
-    val result = service.pollCalendar(c.id.value)
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.FETCH_FAILED)
-  }
-
-  @Test
-  fun `pollAllCalendars continues when one calendar fails`() {
-    val f = family()
-    val ok = calendar(f.id, icalUrl = "https://schule.example/ok.ics")
-    val failing = calendar(f.id, icalUrl = "https://schule.example/failing.ics")
-    every { calendarRepository.findAll() } returns listOf(ok, failing)
-    every { calendarRepository.findById(ok.id) } returns ok
-    every { calendarRepository.findById(failing.id) } returns failing
-    every { icalFetch.fetch(ok.icalUrl, null, null) } returns emptyList<FetchedICalEvent>().right()
-    every { icalFetch.fetch(failing.icalUrl, null, null) } returns CalendarError.FETCH_FAILED.left()
-    justRun { eventRepository.replaceEventsForCalendar(ok.id, any()) }
-    justRun { eventRepository.deleteEventsEndingBefore(any()) }
-
-    service.pollAllCalendars()
-
-    verify { eventRepository.replaceEventsForCalendar(ok.id, any()) }
-  }
-
-  @Test
-  fun `testConnection fails when caller is not an active member`() {
-    val f = family()
-    mockUsers(stranger)
-    every { familyRepository.findById(f.id) } returns f
-
-    val result = service.testConnection(f.id.value, "stranger", "https://schule.example/lisa.ics")
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.NOT_MEMBER)
-  }
-
-  @Test
-  fun `testConnection fails with invalid url`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-
-    val result = service.testConnection(f.id.value, "owner", "not-a-url")
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.INVALID_URL)
-  }
-
-  @Test
-  fun `testConnection propagates fetch failure without persisting anything`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    every { icalFetch.fetch("https://schule.example/lisa.ics", null, null) } returns CalendarError.FETCH_FAILED.left()
-
-    val result = service.testConnection(f.id.value, "owner", "https://schule.example/lisa.ics")
-
-    assertThat(result.leftOrNull()).isEqualTo(CalendarError.FETCH_FAILED)
-    verify(exactly = 0) { eventRepository.replaceEventsForCalendar(any(), any()) }
+    assertThat(service.addCalendar(family.id.value, "owner", input(personalCalendarId = foreign.id.value)))
+      .isEqualTo(CalendarError.PERSONAL_CALENDAR_NOT_FOUND.left())
+    assertThat(service.addCalendar(family.id.value, "owner", input(personalCalendarId = taskList.id.value)))
+      .isEqualTo(CalendarError.PERSONAL_CALENDAR_NOT_FOUND.left())
     verify(exactly = 0) { calendarRepository.save(any()) }
   }
 
   @Test
-  fun `testConnection normalizes webcal urls before fetching`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    every { icalFetch.fetch("https://schule.example/lisa.ics", null, null) } returns emptyList<FetchedICalEvent>().right()
+  fun `addCalendar rejects linking the same personal calendar twice`() {
+    val source = personalCalendar()
+    every { calendarRepository.findByFamilyId(family.id) } returns listOf(familyCalendar(source))
 
-    val result = service.testConnection(f.id.value, "owner", "webcal://schule.example/lisa.ics")
+    val result = service.addCalendar(family.id.value, "owner", input(personalCalendarId = source.id.value))
+
+    assertThat(result).isEqualTo(CalendarError.ALREADY_LINKED.left())
+  }
+
+  @Test
+  fun `addCalendar rejects invalid color and invalid patterns`() {
+    val source = personalCalendar()
+    every { calendarRepository.findByFamilyId(family.id) } returns emptyList()
+
+    assertThat(service.addCalendar(family.id.value, "owner", input(personalCalendarId = source.id.value, color = "red")))
+      .isEqualTo(CalendarError.INVALID_COLOR.left())
+    assertThat(
+      service.addCalendar(
+        family.id.value,
+        "owner",
+        input(personalCalendarId = source.id.value, visibilityFilters = listOf(CalendarVisibilityFilter("([", CalendarVisibilityMode.INCLUDE))),
+      ),
+    ).isEqualTo(CalendarError.INVALID_PATTERN.left())
+  }
+
+  @Test
+  fun `updateCalendar is allowed for any active member and keeps the personal calendar`() {
+    val source = personalCalendar()
+    val existing = familyCalendar(source)
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns emptyList()
+    val saved = slot<FamilyCalendar>()
+    justRun { calendarRepository.save(capture(saved)) }
+    val rules = listOf(CalendarFilterRule("Lisa", member.id))
+
+    val result = service.updateCalendar(family.id.value, "member", existing.id.value, input(personalCalendarId = "ignored", color = "#123456", filterRules = rules))
 
     assertThat(result.isRight()).isTrue()
-    verify { icalFetch.fetch("https://schule.example/lisa.ics", null, null) }
+    assertThat(saved.captured.personalCalendarId).isEqualTo(source.id)
+    assertThat(saved.captured.color).isEqualTo("#123456")
+    assertThat(saved.captured.filterRules).isEqualTo(rules)
   }
 
   @Test
-  fun `testConnection reports total, upcoming and recurring event counts`() {
-    val f = family()
-    mockUsers(owner)
-    every { familyRepository.findById(f.id) } returns f
-    val now = Instant.now()
-    val upcoming = FetchedICalEvent("Bald", now.plusSeconds(3600), now.plusSeconds(7200))
-    val farFuture = FetchedICalEvent("Weit weg", now.plus(30, java.time.temporal.ChronoUnit.DAYS), now.plus(30, java.time.temporal.ChronoUnit.DAYS).plusSeconds(3600))
-    val recurringInPast = FetchedICalEvent("Wiederholt sich", now.minus(60, java.time.temporal.ChronoUnit.DAYS), now.minus(60, java.time.temporal.ChronoUnit.DAYS).plusSeconds(3600), hasRecurrenceRule = true)
-    every { icalFetch.fetch("https://schule.example/lisa.ics", null, null) } returns listOf(upcoming, farFuture, recurringInPast).right()
+  fun `updateCalendar fails for calendars of another family`() {
+    val existing = familyCalendar(personalCalendar(), familyId = FamilyId("other"))
 
-    val result = service.testConnection(f.id.value, "owner", "https://schule.example/lisa.ics")
+    val result = service.updateCalendar(family.id.value, "owner", existing.id.value, input())
 
-    val testResult = result.getOrNull()!!
-    assertThat(testResult.totalEventCount).isEqualTo(3)
-    assertThat(testResult.upcomingEventCount).isEqualTo(1)
-    assertThat(testResult.recurringEventCount).isEqualTo(1)
-    assertThat(testResult.sampleTitles).containsExactly("Wiederholt sich", "Bald", "Weit weg")
+    assertThat(result).isEqualTo(CalendarError.CALENDAR_NOT_FOUND.left())
   }
 
   @Test
-  fun `listCalendars fails when family does not exist`() {
-    mockUsers(owner)
-    every { familyRepository.findById(any()) } returns null
+  fun `deleteCalendar is only allowed for the owner of the personal calendar`() {
+    val existing = familyCalendar(personalCalendar(ownerId = owner.id))
 
-    val result = service.listCalendars("unknown-id", "owner")
+    assertThat(service.deleteCalendar(family.id.value, "member", existing.id.value)).isEqualTo(CalendarError.NOT_SOURCE_OWNER.left())
+    verify(exactly = 0) { calendarRepository.delete(any()) }
 
-    assertThat(result.leftOrNull()).isEqualTo(FamilyError.FAMILY_NOT_FOUND)
+    assertThat(service.deleteCalendar(family.id.value, "owner", existing.id.value)).isEqualTo(Unit.right())
+    verify { calendarRepository.delete(existing.id) }
+    verify { eventRepository.deleteByCalendarId(existing.id) }
+    verify { calendarRefresh.notifyEventsChanged(family.id) }
+  }
+
+  @Test
+  fun `deleteCalendar is allowed for any member when the personal calendar no longer exists`() {
+    val existing = FamilyCalendar(CalendarId("dangling"), family.id, PersonalCalendarId("gone"))
+    every { calendarRepository.findById(existing.id) } returns existing
+    every { personalCalendarRepository.findById(PersonalCalendarId("gone")) } returns null
+
+    assertThat(service.deleteCalendar(family.id.value, "member", existing.id.value)).isEqualTo(Unit.right())
+  }
+
+  // -- events ---------------------------------------------------------------------
+
+  @Test
+  fun `getEvents filters to events assigned to the caller when memberOnly is true`() {
+    val mine = CalendarEvent(CalendarEventId("1"), CalendarId("c"), family.id, "Mine", Instant.now(), Instant.now(), listOf(member.id))
+    val other = mine.copy(id = CalendarEventId("2"), title = "Other", assignedMemberIds = emptyList())
+    every { eventRepository.findByFamilyId(family.id) } returns listOf(mine, other)
+
+    assertThat(service.getEvents(family.id.value, "member", memberOnly = true).getOrNull()).containsExactly(mine)
+    assertThat(service.getEvents(family.id.value, "member", memberOnly = false).getOrNull()).containsExactly(mine, other)
+  }
+
+  // -- polling --------------------------------------------------------------------
+
+  @Test
+  fun `pollPersonalCalendar fetches once and applies visibility filters and assignment rules per family`() {
+    val source = personalCalendar()
+    val includeSchool = familyCalendar(
+      source,
+      visibilityFilters = listOf(
+        CalendarVisibilityFilter("Schule", CalendarVisibilityMode.INCLUDE),
+        CalendarVisibilityFilter("Elternabend", CalendarVisibilityMode.EXCLUDE),
+      ),
+      filterRules = listOf(CalendarFilterRule("Lisa", member.id)),
+    )
+    val otherFamily = familyCalendar(source, familyId = FamilyId("other"))
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns listOf(includeSchool, otherFamily)
+    every { icalFetch.fetch(source.icalUrl, "chris", "secret") } returns fetched("Schule Lisa", "Schule Elternabend", "Zahnarzt").right()
+
+    val result = service.pollPersonalCalendar(source.id.value)
+
+    assertThat(result).isEqualTo(Unit.right())
+    verify(exactly = 1) { icalFetch.fetch(any(), any(), any()) }
+    verify {
+      eventRepository.replaceEventsForCalendar(
+        includeSchool.id,
+        match { events -> events.map { it.title } == listOf("Schule Lisa") && events.single().assignedMemberIds == listOf(member.id) },
+      )
+    }
+    verify { eventRepository.replaceEventsForCalendar(otherFamily.id, match { events -> events.size == 3 }) }
+    verify { calendarRefresh.notifyEventsChanged(family.id) }
+    verify { calendarRefresh.notifyEventsChanged(FamilyId("other")) }
+  }
+
+  @Test
+  fun `pollPersonalCalendar does not fetch unreferenced personal calendars`() {
+    val source = personalCalendar()
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns emptyList()
+
+    assertThat(service.pollPersonalCalendar(source.id.value)).isEqualTo(Unit.right())
+    verify(exactly = 0) { icalFetch.fetch(any(), any(), any()) }
+  }
+
+  @Test
+  fun `pollPersonalCalendar propagates fetch failure`() {
+    val source = personalCalendar()
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns listOf(familyCalendar(source))
+    every { icalFetch.fetch(any(), any(), any()) } returns CalendarError.FETCH_FAILED.left()
+
+    assertThat(service.pollPersonalCalendar(source.id.value)).isEqualTo(CalendarError.FETCH_FAILED.left())
+    verify(exactly = 0) { eventRepository.replaceEventsForCalendar(any(), any()) }
+  }
+
+  @Test
+  fun `pollAllCalendars polls every referenced personal calendar once and continues on failures`() {
+    val failing = personalCalendar()
+    val working = personalCalendar()
+    val failingRefs = listOf(familyCalendar(failing), familyCalendar(failing, familyId = FamilyId("other")))
+    val workingRef = familyCalendar(working)
+    every { calendarRepository.findAll() } returns failingRefs + workingRef
+    every { calendarRepository.findByPersonalCalendarId(failing.id) } returns failingRefs
+    every { calendarRepository.findByPersonalCalendarId(working.id) } returns listOf(workingRef)
+    every { icalFetch.fetch(any(), any(), any()) } returns CalendarError.FETCH_FAILED.left() andThen fetched("Zahnarzt").right()
+
+    service.pollAllCalendars()
+
+    verify(exactly = 2) { icalFetch.fetch(any(), any(), any()) }
+    verify { eventRepository.replaceEventsForCalendar(workingRef.id, any()) }
+  }
+
+  // -- domain events ----------------------------------------------------------------
+
+  @Test
+  fun `personal calendar change triggers a poll`() {
+    val source = personalCalendar()
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns listOf(familyCalendar(source))
+    every { icalFetch.fetch(any(), any(), any()) } returns fetched().right()
+
+    service.onPersonalCalendarChanged(PersonalCalendarChanged(source.id))
+
+    verify { icalFetch.fetch(source.icalUrl, "chris", "secret") }
+  }
+
+  @Test
+  fun `personal calendar deletion removes all its family references`() {
+    val source = personalCalendar()
+    val reference = familyCalendar(source)
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns listOf(reference)
+
+    service.onPersonalCalendarDeleted(PersonalCalendarDeleted(source.id))
+
+    verify { calendarRepository.delete(reference.id) }
+    verify { eventRepository.deleteByCalendarId(reference.id) }
+  }
+
+  @Test
+  fun `removed family member takes only own personal calendars out of the family`() {
+    val membersCalendar = familyCalendar(personalCalendar(ownerId = member.id))
+    val ownersCalendar = familyCalendar(personalCalendar(ownerId = owner.id))
+    every { calendarRepository.findByFamilyId(family.id) } returns listOf(membersCalendar, ownersCalendar)
+
+    service.onFamilyMemberRemoved(FamilyMemberRemoved(family.id, member.id))
+
+    verify { calendarRepository.delete(membersCalendar.id) }
+    verify(exactly = 0) { calendarRepository.delete(ownersCalendar.id) }
+  }
+
+  @Test
+  fun `family deletion removes all its calendar references`() {
+    val reference = familyCalendar(personalCalendar())
+    every { calendarRepository.findByFamilyId(family.id) } returns listOf(reference)
+
+    service.onFamilyDeleted(FamilyDeleted(family.id))
+
+    verify { calendarRepository.delete(reference.id) }
   }
 }

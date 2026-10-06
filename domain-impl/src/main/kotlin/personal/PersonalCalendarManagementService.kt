@@ -9,6 +9,8 @@ import de.chrgroth.familywall.domain.calendar.toConnectionTestResult
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.PersonalCalendarError
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
+import de.chrgroth.familywall.domain.model.event.PersonalCalendarChanged
+import de.chrgroth.familywall.domain.model.event.PersonalCalendarDeleted
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
@@ -24,6 +26,7 @@ import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.event.Event
 import mu.KLogging
 import java.util.UUID
 
@@ -33,6 +36,8 @@ class PersonalCalendarManagementService(
   private val calendarRepository: PersonalCalendarRepositoryPort,
   private val userRepository: UserRepositoryPort,
   private val icalFetch: ICalFetchPort,
+  private val personalCalendarChanged: Event<PersonalCalendarChanged>,
+  private val personalCalendarDeleted: Event<PersonalCalendarDeleted>,
 ) : PersonalCalendarManagementPort {
 
   override fun listCalendars(username: String): Either<DomainError, List<PersonalCalendar>> {
@@ -71,6 +76,7 @@ class PersonalCalendarManagementService(
     )
     calendarRepository.save(updated)
     logger.info { "Personal calendar updated: ${updated.id.value} by $username" }
+    personalCalendarChanged.fire(PersonalCalendarChanged(updated.id))
     return updated.right()
   }
 
@@ -80,6 +86,7 @@ class PersonalCalendarManagementService(
 
     calendarRepository.delete(existing.id)
     logger.info { "Personal calendar deleted: $calendarId by $username" }
+    personalCalendarDeleted.fire(PersonalCalendarDeleted(existing.id))
     return Unit.right()
   }
 
