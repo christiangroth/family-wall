@@ -7,6 +7,7 @@ docs/
 ├── README.md                ← diese Datei
 ├── adr/                     ← Architecture Decision Records
 ├── arc42/                   ← arc42-Architekturdokumentation
+├── concepts/                ← Fachliche Konzepte für größere Vorhaben
 ├── coding-guidelines/       ← Coding Guidelines nach Rollen
 ├── releasenotes/            ← Release Notes und Changelog
 ```
@@ -17,6 +18,7 @@ docs/
 |------------------------------------------|---------------------------------------------------------------------|
 | [adr/](adr/)                             | Einzelne Architekturentscheidungen mit Begründung                   |
 | [arc42/](arc42/)                         | Vollständige Systemarchitektur nach arc42                           |
+| [concepts/](concepts/)                   | Fachliche Konzepte, aus denen Umsetzungstickets abgeleitet werden   |
 | [coding-guidelines/](coding-guidelines/) | Coding-Richtlinien nach Rollen (Architect, Backend, Frontend, Test) |
 | [releasenotes/](releasenotes/)           | Version History und Changelog                                       |
 
