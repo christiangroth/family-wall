@@ -1,3 +1,13 @@
+# 0.18.0 (2026.10.06)
+
+## New Features
+* Projektziele: Pro Projekt (auf jeder Ebene) lassen sich einzeilige Ziele mit optionalem Fälligkeitsdatum pflegen, abhaken, bearbeiten und löschen.
+* Im Projektbaum werden Anzahl offener Ziele und das nächste Fälligkeitsdatum angezeigt; überfällige Ziele werden hervorgehoben.
+
+
+
+---
+
 # 0.17.0 (2026.10.06)
 
 ## New Features
