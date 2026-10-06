@@ -28,10 +28,16 @@
             <ul class="list-group list-group-flush app-project-tree" id="project-tree" data-testid="project-tree">
                 {#fragment id="project_tree"}
                 {#for project in projects}
-                <li class="list-group-item d-flex align-items-center gap-2 bg-transparent{#if project.isArchived} app-project-archived d-none{/if}" data-testid="project-row" data-project-id="{project.id}" data-archived="{project.isArchived}" style="padding-left: calc(1rem + {project.depth} * 1.5rem);">
+                <li class="list-group-item bg-transparent{#if project.isArchived} app-project-archived d-none{/if}" data-testid="project-row" data-project-id="{project.id}" data-archived="{project.isArchived}" style="padding-left: calc(1rem + {project.depth} * 1.5rem);">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
                     {#if project.depth > 0}<i class="bi bi-arrow-return-right text-secondary" aria-hidden="true"></i>{/if}
                     <span class="fw-semibold{#if project.isArchived} text-secondary text-decoration-line-through{/if}" data-testid="project-name">{project.name}</span>
                     {#if project.isArchived}<span class="badge app-badge-muted" data-testid="project-archived-badge">{personal:archivedBadge()}</span>{/if}
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 ms-1 project-goals-toggle" data-bs-toggle="collapse" data-bs-target="#goals-{project.id}" aria-expanded="false" aria-controls="goals-{project.id}" data-testid="project-goals-toggle" title="{personal:goalsButtonTitle()}">
+                        <i class="bi bi-bullseye" aria-hidden="true"></i>
+                        {#if project.openGoalCount > 0}<span data-testid="project-open-goal-count">{project.openGoalCount} {personal:openGoalsBadge()}</span>{/if}
+                        {#if project.nextDueDate}<span class="text-secondary small" data-testid="project-next-due">· {personal:nextDueLabel()} {project.nextDueDate}</span>{/if}
+                    </button>
                     <span class="ms-auto text-nowrap">
                         <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#projectNameModal" data-mode="create" data-parent-id="{project.id}" data-parent-path="{project.path}" data-testid="add-sub-project-button" title="{personal:addSubProjectButtonTitle()}" aria-label="{personal:addSubProjectButtonTitle()}"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
                         <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#projectNameModal" data-mode="rename" data-project-id="{project.id}" data-project-name="{project.name}" data-testid="rename-project-button" title="{personal:renameProjectButtonTitle()}" aria-label="{personal:renameProjectButtonTitle()}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
@@ -43,6 +49,29 @@
                         {/if}
                         <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deleteProjectModal" data-project-id="{project.id}" data-project-name="{project.name}" data-subtree-size="{project.subtreeSize}" data-testid="delete-project-button" title="{personal:deleteProjectButtonTitle()}" aria-label="{personal:deleteProjectButtonTitle()}"><i class="bi bi-trash" aria-hidden="true"></i></button>
                     </span>
+                  </div>
+                  <div class="collapse mt-2" id="goals-{project.id}" data-testid="project-goals">
+                    <ul class="list-unstyled mb-2">
+                      {#for goal in project.goals}
+                      <li class="d-flex align-items-center gap-2 py-1" data-testid="project-goal" data-goal-id="{goal.id}">
+                        <input class="form-check-input mt-0 goal-status-toggle" type="checkbox" data-project-id="{project.id}" data-goal-id="{goal.id}"{#if goal.isDone} checked{/if} title="{personal:toggleGoalDoneTitle()}" aria-label="{personal:toggleGoalDoneTitle()}" data-testid="goal-status-toggle">
+                        <span class="{#if goal.isDone}text-secondary text-decoration-line-through{/if}" data-testid="goal-text">{goal.text}</span>
+                        {#if goal.dueDate}<span class="small {#if goal.isOverdue}text-danger{#else}text-secondary{/if}" data-testid="goal-due-date">{goal.dueDate}{#if goal.isOverdue} ({personal:overdueLabel()}){/if}</span>{/if}
+                        <span class="ms-auto text-nowrap">
+                          <button type="button" class="btn btn-app-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#editGoalModal" data-project-id="{project.id}" data-goal-id="{goal.id}" data-goal-text="{goal.text}" data-goal-due="{goal.dueDateIso}" data-testid="edit-goal-button" title="{personal:editGoalButtonTitle()}" aria-label="{personal:editGoalButtonTitle()}"><i class="bi bi-pencil" aria-hidden="true"></i></button>
+                          <button type="button" class="btn btn-app-danger btn-sm goal-delete-button" data-project-id="{project.id}" data-goal-id="{goal.id}" data-testid="delete-goal-button" title="{personal:deleteGoalButtonTitle()}" aria-label="{personal:deleteGoalButtonTitle()}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                        </span>
+                      </li>
+                      {#else}
+                      <li class="text-secondary small py-1" data-testid="project-goals-empty">{personal:goalsEmptyMessage()}</li>
+                      {/for}
+                    </ul>
+                    <form class="d-flex gap-2 add-goal-form" data-project-id="{project.id}" autocomplete="off">
+                      <input type="text" class="form-control form-control-sm app-form-control" name="text" maxlength="250" required placeholder="{personal:goalTextPlaceholder()}" aria-label="{personal:goalTextLabel()}" data-testid="goal-text-input">
+                      <input type="date" class="form-control form-control-sm app-form-control" style="max-width: 11rem;" name="dueDate" aria-label="{personal:goalDueDateLabel()}" title="{personal:goalDueDateLabel()}" data-testid="goal-due-date-input">
+                      <button type="submit" class="btn btn-app-primary btn-sm" title="{personal:addGoalButtonTitle()}" aria-label="{personal:addGoalButtonTitle()}" data-testid="add-goal-button"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+                    </form>
+                  </div>
                 </li>
                 {#else}
                 <li class="list-group-item bg-transparent text-secondary" data-testid="projects-empty">{personal:projectsEmptyMessage()}</li>
@@ -73,6 +102,34 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{personal:cancelButtonTitle()}" aria-label="{personal:cancelButtonTitle()}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
                         <button type="submit" class="btn btn-app-primary" data-testid="project-name-submit-button" title="{personal:saveButtonTitle()}" aria-label="{personal:saveButtonTitle()}"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Goal Modal -->
+    <div class="modal fade" id="editGoalModal" tabindex="-1" aria-labelledby="editGoalModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editGoalModalLabel">{personal:editGoalModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{personal:closeAriaLabel()}"></button>
+                </div>
+                <form id="editGoalForm" autocomplete="off">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="editGoalText" class="form-label">{personal:goalTextLabel()}</label>
+                            <input type="text" class="form-control app-form-control" id="editGoalText" name="text" maxlength="250" required data-testid="edit-goal-text-input">
+                        </div>
+                        <div>
+                            <label for="editGoalDueDate" class="form-label">{personal:goalDueDateLabel()}</label>
+                            <input type="date" class="form-control app-form-control" id="editGoalDueDate" name="dueDate" data-testid="edit-goal-due-date-input">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{personal:cancelButtonTitle()}" aria-label="{personal:cancelButtonTitle()}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="edit-goal-submit-button" title="{personal:saveButtonTitle()}" aria-label="{personal:saveButtonTitle()}"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
                     </div>
                 </form>
             </div>
@@ -157,9 +214,14 @@
             }
 
             async function refreshTree() {
+                var expanded = Array.prototype.map.call(document.querySelectorAll('#project-tree .collapse.show'), function (el) { return el.id; });
                 try {
                     var response = await fetch(baseUrl + '/tree', { cache: 'no-store' });
                     document.getElementById('project-tree').innerHTML = await response.text();
+                    expanded.forEach(function (id) {
+                        var section = document.getElementById(id);
+                        if (section) { section.classList.add('show'); }
+                    });
                     applyArchivedVisibility();
                 } catch (e) {
                     showMessage(false, '{personal:refreshFailedMessage()}');
@@ -242,12 +304,51 @@
                 await handleResult(await send('POST', url, { parentId: moveSelect.value }), moveModal);
             });
 
-            // archive / restore
+            function goalUrl(element) {
+                return baseUrl + '/' + encodeURIComponent(element.getAttribute('data-project-id')) + '/goals/' + encodeURIComponent(element.getAttribute('data-goal-id'));
+            }
+
+            // archive / restore, delete goal
             document.getElementById('project-tree').addEventListener('click', async function (e) {
-                var button = e.target.closest('.project-status-button');
-                if (!button) { return; }
-                var url = baseUrl + '/' + encodeURIComponent(button.getAttribute('data-project-id')) + '/status';
-                await handleResult(await send('POST', url, { status: button.getAttribute('data-status') }), null);
+                var statusButton = e.target.closest('.project-status-button');
+                if (statusButton) {
+                    var url = baseUrl + '/' + encodeURIComponent(statusButton.getAttribute('data-project-id')) + '/status';
+                    await handleResult(await send('POST', url, { status: statusButton.getAttribute('data-status') }), null);
+                    return;
+                }
+                var deleteGoalButton = e.target.closest('.goal-delete-button');
+                if (deleteGoalButton) {
+                    await handleResult(await send('DELETE', goalUrl(deleteGoalButton)), null);
+                }
+            });
+
+            // complete / reopen goal
+            document.getElementById('project-tree').addEventListener('change', async function (e) {
+                var toggle = e.target.closest('.goal-status-toggle');
+                if (!toggle) { return; }
+                await handleResult(await send('POST', goalUrl(toggle) + '/status', { status: toggle.checked ? 'DONE' : 'OPEN' }), null);
+            });
+
+            // add goal
+            document.getElementById('project-tree').addEventListener('submit', async function (e) {
+                var form = e.target.closest('.add-goal-form');
+                if (!form) { return; }
+                e.preventDefault();
+                var url = baseUrl + '/' + encodeURIComponent(form.getAttribute('data-project-id')) + '/goals';
+                await handleResult(await send('PUT', url, new FormData(form)), null);
+            });
+
+            // edit goal
+            var editGoalModal = document.getElementById('editGoalModal');
+            var goalToEdit = null;
+            editGoalModal.addEventListener('show.bs.modal', function (event) {
+                goalToEdit = event.relatedTarget;
+                document.getElementById('editGoalText').value = goalToEdit.getAttribute('data-goal-text') || '';
+                document.getElementById('editGoalDueDate').value = goalToEdit.getAttribute('data-goal-due') || '';
+            });
+            document.getElementById('editGoalForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                await handleResult(await send('POST', goalUrl(goalToEdit), new FormData(this)), editGoalModal);
             });
 
             // delete

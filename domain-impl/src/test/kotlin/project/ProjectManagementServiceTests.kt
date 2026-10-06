@@ -4,6 +4,9 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.ProjectError
 import de.chrgroth.familywall.domain.model.project.Project
+import de.chrgroth.familywall.domain.model.project.ProjectGoal
+import de.chrgroth.familywall.domain.model.project.ProjectGoalId
+import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectId
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.project.descendantIdsOf
@@ -21,6 +24,7 @@ import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
+import java.time.LocalDate
 
 class ProjectManagementServiceTests {
 
@@ -143,5 +147,60 @@ class ProjectManagementServiceTests {
   @Test
   fun `should list projects of the current user sorted by name`() {
     assertThat(service.listProjects("owner").getOrNull()?.map { it.name }).containsExactly("Coding", "Family-Wall", "IT", "Musik", "Server")
+  }
+
+  // -- goals ------------------------------------------------------------------------
+
+  private val goal = ProjectGoal(ProjectGoalId("goal"), "Release 1.0", LocalDate.parse("2026-12-31"))
+
+  private fun withGoal(): Project {
+    val project = server.copy(goals = listOf(goal))
+    every { projectRepository.findById(server.id) } returns project
+    return project
+  }
+
+  @Test
+  fun `should add trimmed goal with optional due date to a project on any level`() {
+    assertThat(service.addGoal("owner", familyWall.id.value, "  Release 1.0  ", LocalDate.parse("2026-12-31")).isRight()).isTrue()
+
+    val added = saved.captured.goals.single()
+    assertThat(added.text).isEqualTo("Release 1.0")
+    assertThat(added.dueDate).isEqualTo(LocalDate.parse("2026-12-31"))
+    assertThat(added.status).isEqualTo(ProjectGoalStatus.OPEN)
+
+    assertThat(service.addGoal("owner", it.id.value, "Ohne Datum", null).isRight()).isTrue()
+    assertThat(saved.captured.goals.single().dueDate).isNull()
+  }
+
+  @Test
+  fun `should reject blank, multi line and too long goals`() {
+    assertThat(service.addGoal("owner", server.id.value, " ", null)).isEqualTo(ProjectError.BLANK_GOAL.left())
+    assertThat(service.addGoal("owner", server.id.value, "a\nb", null)).isEqualTo(ProjectError.INVALID_GOAL.left())
+    assertThat(service.addGoal("owner", server.id.value, "x".repeat(ProjectManagementService.MAX_GOAL_LENGTH + 1), null)).isEqualTo(ProjectError.INVALID_GOAL.left())
+    assertThat(service.addGoal("owner", server.id.value, "x".repeat(ProjectManagementService.MAX_GOAL_LENGTH), null).isRight()).isTrue()
+  }
+
+  @Test
+  fun `should update, complete and delete goals`() {
+    withGoal()
+
+    service.updateGoal("owner", server.id.value, goal.id.value, "Release 2.0", null)
+    assertThat(saved.captured.goals.single()).isEqualTo(goal.copy(text = "Release 2.0", dueDate = null))
+
+    service.setGoalStatus("owner", server.id.value, goal.id.value, ProjectGoalStatus.DONE)
+    assertThat(saved.captured.goals.single().status).isEqualTo(ProjectGoalStatus.DONE)
+
+    service.deleteGoal("owner", server.id.value, goal.id.value)
+    assertThat(saved.captured.goals).isEmpty()
+  }
+
+  @Test
+  fun `should report unknown goals and goals of other users projects`() {
+    withGoal()
+
+    assertThat(service.setGoalStatus("owner", server.id.value, "unknown", ProjectGoalStatus.DONE)).isEqualTo(ProjectError.GOAL_NOT_FOUND.left())
+    assertThat(service.deleteGoal("owner", server.id.value, "unknown")).isEqualTo(ProjectError.GOAL_NOT_FOUND.left())
+    assertThat(service.addGoal("stranger", server.id.value, "Hack", null)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
+    assertThat(service.deleteGoal("stranger", server.id.value, goal.id.value)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
   }
 }

@@ -1,6 +1,9 @@
 package de.chrgroth.familywall.adapter.out.mongodb
 
 import de.chrgroth.familywall.domain.model.project.Project
+import de.chrgroth.familywall.domain.model.project.ProjectGoal
+import de.chrgroth.familywall.domain.model.project.ProjectGoalId
+import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectId
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.user.UserId
@@ -9,6 +12,7 @@ import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 import java.util.UUID
 
 @QuarkusTest
@@ -24,7 +28,13 @@ class ProjectRepositoryTests {
   fun `save and findById keep parent and status`() {
     val ownerId = UserId(UUID.randomUUID().toString())
     val parent = project(ownerId)
-    val child = project(ownerId, parent.id).copy(status = ProjectStatus.ARCHIVED)
+    val child = project(ownerId, parent.id).copy(
+      status = ProjectStatus.ARCHIVED,
+      goals = listOf(
+        ProjectGoal(ProjectGoalId("g1"), "Release 1.0", LocalDate.parse("2026-12-31")),
+        ProjectGoal(ProjectGoalId("g2"), "Doku", null, ProjectGoalStatus.DONE),
+      ),
+    )
 
     projectRepository.save(parent)
     projectRepository.save(child)

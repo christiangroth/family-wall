@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
 import de.chrgroth.familywall.domain.model.project.Project
+import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectId
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.user.User
@@ -18,6 +19,7 @@ import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 
 @QuarkusTest
@@ -167,5 +169,49 @@ class ProjectPageTests {
     given().`when`().delete("/ui/me/projects/${it.id.value}").then().body(containsString(""""ok":true"""))
 
     assertThat(projectRepository.findByOwnerId(owner.id)).containsExactly(music)
+  }
+
+  @Test
+  fun `goals can be added, completed, edited and deleted and are shown in the tree`() {
+    val owner = owner()
+    val project = project(owner.id, "Family-Wall")
+    val base = "/ui/me/projects/${project.id.value}/goals"
+
+    given().contentType("application/x-www-form-urlencoded").formParam("text", "Release 1.0").formParam("dueDate", "2020-01-31")
+      .`when`().put(base).then().body(containsString(""""ok":true"""))
+    val goal = projectRepository.findById(project.id)!!.goals.single()
+    assertThat(goal.dueDate).isEqualTo(LocalDate.parse("2020-01-31"))
+
+    given().`when`().get("/ui/me/projects/tree").then()
+      .body(containsString("Release 1.0"))
+      .body(containsString("31.01.2020"))
+      .body(containsString("""data-testid="project-open-goal-count">1"""))
+
+    given().contentType("application/x-www-form-urlencoded").formParam("status", "DONE")
+      .`when`().post("$base/${goal.id.value}/status").then().body(containsString(""""ok":true"""))
+    assertThat(projectRepository.findById(project.id)!!.goals.single().status).isEqualTo(ProjectGoalStatus.DONE)
+
+    given().contentType("application/x-www-form-urlencoded").formParam("text", "Release 2.0").formParam("dueDate", "")
+      .`when`().post("$base/${goal.id.value}").then().body(containsString(""""ok":true"""))
+    val updated = projectRepository.findById(project.id)!!.goals.single()
+    assertThat(updated.text).isEqualTo("Release 2.0")
+    assertThat(updated.dueDate).isNull()
+
+    given().`when`().delete("$base/${goal.id.value}").then().body(containsString(""""ok":true"""))
+    assertThat(projectRepository.findById(project.id)!!.goals).isEmpty()
+  }
+
+  @Test
+  fun `adding a goal fails for too long text and invalid dates`() {
+    val owner = owner()
+    val project = project(owner.id, "Family-Wall")
+    val base = "/ui/me/projects/${project.id.value}/goals"
+
+    given().contentType("application/x-www-form-urlencoded").formParam("text", "x".repeat(251))
+      .`when`().put(base).then().body(containsString(""""ok":false"""))
+    given().contentType("application/x-www-form-urlencoded").formParam("text", "Gültig").formParam("dueDate", "31.12.2026")
+      .`when`().put(base).then().body(containsString(""""ok":false"""))
+
+    assertThat(projectRepository.findById(project.id)!!.goals).isEmpty()
   }
 }

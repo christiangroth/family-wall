@@ -318,4 +318,66 @@ interface PersonalMessages {
 
   @Message
   fun projectInvalidParentError(): String
+
+  // -- project goals ---------------------------------------------------
+
+  @Message
+  fun goalsButtonTitle(): String
+
+  @Message
+  fun openGoalsBadge(): String
+
+  @Message
+  fun nextDueLabel(): String
+
+  @Message
+  fun goalsEmptyMessage(): String
+
+  @Message
+  fun goalTextPlaceholder(): String
+
+  @Message
+  fun goalDueDateLabel(): String
+
+  @Message
+  fun addGoalButtonTitle(): String
+
+  @Message
+  fun editGoalButtonTitle(): String
+
+  @Message
+  fun deleteGoalButtonTitle(): String
+
+  @Message
+  fun toggleGoalDoneTitle(): String
+
+  @Message
+  fun editGoalModalTitle(): String
+
+  @Message
+  fun goalTextLabel(): String
+
+  @Message
+  fun overdueLabel(): String
+
+  @Message
+  fun goalAddedMessage(): String
+
+  @Message
+  fun goalUpdatedMessage(): String
+
+  @Message
+  fun goalDeletedMessage(): String
+
+  @Message
+  fun goalNotFoundError(): String
+
+  @Message
+  fun goalBlankError(): String
+
+  @Message
+  fun goalInvalidError(): String
+
+  @Message
+  fun goalInvalidDateError(): String
 }

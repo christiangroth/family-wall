@@ -8,6 +8,7 @@ import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.ProjectError
+import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.port.`in`.project.ProjectManagementPort
 import io.quarkus.security.Authenticated
@@ -25,6 +26,8 @@ import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 @Path("/ui/me/projects")
 @ApplicationScoped
@@ -108,7 +111,66 @@ class ProjectResource {
     projectManagement.deleteProject(currentUsername(), projectId).toApiResponse(messages.projectDeletedMessage())
   }
 
+  @PUT
+  @Path("/{projectId}/goals")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun addGoal(@PathParam("projectId") projectId: String, @FormParam("text") text: String?, @FormParam("dueDate") dueDate: String?): Response =
+    httpResponseMetrics.timed("rest.personal.project-goal-add") {
+      val parsedDueDate = parseDate(dueDate) ?: return@timed invalidDateResponse()
+      projectManagement.addGoal(currentUsername(), projectId, text.orEmpty(), parsedDueDate.value).toApiResponse(messages.goalAddedMessage())
+    }
+
+  @POST
+  @Path("/{projectId}/goals/{goalId}")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun updateGoal(
+    @PathParam("projectId") projectId: String,
+    @PathParam("goalId") goalId: String,
+    @FormParam("text") text: String?,
+    @FormParam("dueDate") dueDate: String?,
+  ): Response = httpResponseMetrics.timed("rest.personal.project-goal-update") {
+    val parsedDueDate = parseDate(dueDate) ?: return@timed invalidDateResponse()
+    projectManagement.updateGoal(currentUsername(), projectId, goalId, text.orEmpty(), parsedDueDate.value).toApiResponse(messages.goalUpdatedMessage())
+  }
+
+  @POST
+  @Path("/{projectId}/goals/{goalId}/status")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun setGoalStatus(@PathParam("projectId") projectId: String, @PathParam("goalId") goalId: String, @FormParam("status") status: String?): Response =
+    httpResponseMetrics.timed("rest.personal.project-goal-status") {
+      val goalStatus = ProjectGoalStatus.entries.find { it.name == status }
+        ?: return@timed Response.ok(ApiResult(false, messages.unexpectedError())).build()
+      projectManagement.setGoalStatus(currentUsername(), projectId, goalId, goalStatus).toApiResponse(messages.goalUpdatedMessage())
+    }
+
+  @DELETE
+  @Path("/{projectId}/goals/{goalId}")
+  @Produces(MediaType.APPLICATION_JSON)
+  fun deleteGoal(@PathParam("projectId") projectId: String, @PathParam("goalId") goalId: String): Response =
+    httpResponseMetrics.timed("rest.personal.project-goal-delete") {
+      projectManagement.deleteGoal(currentUsername(), projectId, goalId).toApiResponse(messages.goalDeletedMessage())
+    }
+
   // -- helpers -------------------------------------------------------------
+
+  private class OptionalDate(val value: LocalDate?)
+
+  // null means "unparseable"; a blank input is a valid "no due date".
+  private fun parseDate(value: String?): OptionalDate? {
+    if (value.isNullOrBlank()) {
+      return OptionalDate(null)
+    }
+    return try {
+      OptionalDate(LocalDate.parse(value.trim()))
+    } catch (e: DateTimeParseException) {
+      null
+    }
+  }
+
+  private fun invalidDateResponse(): Response = Response.ok(ApiResult(false, messages.goalInvalidDateError())).build()
 
   private fun currentUsername(): String = securityIdentity.principal.name
 
@@ -126,6 +188,9 @@ class ProjectResource {
     ProjectError.INVALID_NAME.code -> messages.projectInvalidNameError()
     ProjectError.DUPLICATE_NAME.code -> messages.projectDuplicateNameError()
     ProjectError.INVALID_PARENT.code -> messages.projectInvalidParentError()
+    ProjectError.GOAL_NOT_FOUND.code -> messages.goalNotFoundError()
+    ProjectError.BLANK_GOAL.code -> messages.goalBlankError()
+    ProjectError.INVALID_GOAL.code -> messages.goalInvalidError()
     else -> messages.unexpectedError()
   }
 }

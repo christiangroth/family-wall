@@ -96,5 +96,8 @@ enum class ProjectError(override val code: String) : DomainError {
   INVALID_NAME("PROJECT-004"),
   DUPLICATE_NAME("PROJECT-005"),
   INVALID_PARENT("PROJECT-006"),
+  GOAL_NOT_FOUND("PROJECT-007"),
+  BLANK_GOAL("PROJECT-008"),
+  INVALID_GOAL("PROJECT-009"),
   ;
 }

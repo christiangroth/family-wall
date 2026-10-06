@@ -7,6 +7,9 @@ import arrow.core.right
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.ProjectError
 import de.chrgroth.familywall.domain.model.project.Project
+import de.chrgroth.familywall.domain.model.project.ProjectGoal
+import de.chrgroth.familywall.domain.model.project.ProjectGoalId
+import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectId
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.project.descendantIdsOf
@@ -17,10 +20,11 @@ import de.chrgroth.familywall.domain.port.out.project.ProjectRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
+import java.time.LocalDate
 import java.util.UUID
 
 @ApplicationScoped
-@Suppress("Unused")
+@Suppress("Unused", "TooManyFunctions")
 class ProjectManagementService(
   private val projectRepository: ProjectRepositoryPort,
   private val userRepository: UserRepositoryPort,
@@ -84,6 +88,50 @@ class ProjectManagementService(
     return Unit.right()
   }
 
+  override fun addGoal(username: String, projectId: String, text: String, dueDate: LocalDate?): Either<DomainError, Project> {
+    val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()
+    val project = findOwnedProject(user, projectId) ?: return ProjectError.PROJECT_NOT_FOUND.left()
+    val validText = validateGoalText(text).getOrElse { return it.left() }
+
+    val goal = ProjectGoal(id = ProjectGoalId(UUID.randomUUID().toString()), text = validText, dueDate = dueDate)
+    return save(project.copy(goals = project.goals + goal)).right()
+  }
+
+  override fun updateGoal(username: String, projectId: String, goalId: String, text: String, dueDate: LocalDate?): Either<DomainError, Project> {
+    val validText = validateGoalText(text).getOrElse { return it.left() }
+    return updateGoal(username, projectId, goalId) { it.copy(text = validText, dueDate = dueDate) }
+  }
+
+  override fun setGoalStatus(username: String, projectId: String, goalId: String, status: ProjectGoalStatus): Either<DomainError, Project> =
+    updateGoal(username, projectId, goalId) { it.copy(status = status) }
+
+  override fun deleteGoal(username: String, projectId: String, goalId: String): Either<DomainError, Project> {
+    val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()
+    val project = findOwnedProject(user, projectId) ?: return ProjectError.PROJECT_NOT_FOUND.left()
+    if (project.goals.none { it.id.value == goalId }) {
+      return ProjectError.GOAL_NOT_FOUND.left()
+    }
+    return save(project.copy(goals = project.goals.filterNot { it.id.value == goalId })).right()
+  }
+
+  private fun updateGoal(username: String, projectId: String, goalId: String, change: (ProjectGoal) -> ProjectGoal): Either<DomainError, Project> {
+    val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()
+    val project = findOwnedProject(user, projectId) ?: return ProjectError.PROJECT_NOT_FOUND.left()
+    if (project.goals.none { it.id.value == goalId }) {
+      return ProjectError.GOAL_NOT_FOUND.left()
+    }
+    return save(project.copy(goals = project.goals.map { if (it.id.value == goalId) change(it) else it })).right()
+  }
+
+  private fun validateGoalText(text: String): Either<DomainError, String> {
+    val trimmed = text.trim()
+    return when {
+      trimmed.isEmpty() -> ProjectError.BLANK_GOAL.left()
+      trimmed.length > MAX_GOAL_LENGTH || trimmed.any { it == '\n' || it == '\r' } -> ProjectError.INVALID_GOAL.left()
+      else -> trimmed.right()
+    }
+  }
+
   private fun save(project: Project): Project {
     projectRepository.save(project)
     logger.info { "Project updated: ${project.id.value}" }
@@ -111,5 +159,6 @@ class ProjectManagementService(
 
   companion object : KLogging() {
     const val MAX_NAME_LENGTH = 100
+    const val MAX_GOAL_LENGTH = 250
   }
 }

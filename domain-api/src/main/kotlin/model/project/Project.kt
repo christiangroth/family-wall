@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.domain.model.project
 
 import de.chrgroth.familywall.domain.model.user.UserId
+import java.time.LocalDate
 
 @JvmInline
 value class ProjectId(val value: String)
@@ -9,6 +10,22 @@ enum class ProjectStatus {
   ACTIVE,
   ARCHIVED,
 }
+
+@JvmInline
+value class ProjectGoalId(val value: String)
+
+enum class ProjectGoalStatus {
+  OPEN,
+  DONE,
+}
+
+/** A single-line goal of a project (no "wall of text"), optionally with a due date. */
+data class ProjectGoal(
+  val id: ProjectGoalId,
+  val text: String,
+  val dueDate: LocalDate? = null,
+  val status: ProjectGoalStatus = ProjectGoalStatus.OPEN,
+)
 
 /**
  * A node in a user's personal project hierarchy, e.g. `IT > Coding > Family-Wall`. Root projects have no [parentId].
@@ -20,6 +37,7 @@ data class Project(
   val parentId: ProjectId?,
   val name: String,
   val status: ProjectStatus = ProjectStatus.ACTIVE,
+  val goals: List<ProjectGoal> = emptyList(),
 )
 
 /** Ids of all projects below [projectId] (children, grandchildren, ...), excluding [projectId] itself. */

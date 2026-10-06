@@ -58,6 +58,8 @@ The application is a private family organiser. It lets families share a calendar
 - The **personal area** (`/ui/me`) bundles everything that belongs to a user independent of families. It contains the user's **projects**: a private hierarchy of
   arbitrary depth (e.g. `IT > Coding > Family-Wall`). Projects can be created, renamed, moved (never into their own subtree), archived/restored and deleted together with
   their subtree; names are single-line, at most 100 characters and unique among siblings.
+- Every project (on any level) has **goals**: single-line text of at most 250 characters, an optional due date and a status (open/done). The project tree shows
+  the number of open goals and the next due date; overdue open goals are highlighted.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals
@@ -167,6 +169,7 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 
 - Outbound port: `ProjectRepositoryPort` (MongoDB collection `project`, one document per project with `parentId`). Every project is its own aggregate; tree operations
   (subtree deletion, cycle check on move) load all projects of the owner and work on the in-memory tree (`descendantIdsOf`).
+- Goals are part of the project aggregate and stored embedded in the project document.
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 

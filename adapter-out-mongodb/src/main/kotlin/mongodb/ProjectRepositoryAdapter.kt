@@ -3,11 +3,15 @@ package de.chrgroth.familywall.adapter.out.mongodb
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.ReplaceOptions
 import de.chrgroth.familywall.domain.model.project.Project
+import de.chrgroth.familywall.domain.model.project.ProjectGoal
+import de.chrgroth.familywall.domain.model.project.ProjectGoalId
+import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectId
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.project.ProjectRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
+import java.time.LocalDate
 
 @ApplicationScoped
 class ProjectRepositoryAdapter(
@@ -47,6 +51,14 @@ class ProjectRepositoryAdapter(
     parentId = parentId?.let { ProjectId(it) },
     name = name,
     status = ProjectStatus.valueOf(status),
+    goals = goals.orEmpty().map { goal ->
+      ProjectGoal(
+        id = ProjectGoalId(goal.id),
+        text = goal.text,
+        dueDate = goal.dueDate?.let { LocalDate.parse(it) },
+        status = ProjectGoalStatus.valueOf(goal.status),
+      )
+    },
   )
 
   private fun Project.toDocument() = ProjectDocument().also { doc ->
@@ -55,6 +67,14 @@ class ProjectRepositoryAdapter(
     doc.parentId = parentId?.value
     doc.name = name
     doc.status = status.name
+    doc.goals = goals.map { goal ->
+      ProjectGoalDocument().also {
+        it.id = goal.id.value
+        it.text = goal.text
+        it.dueDate = goal.dueDate?.toString()
+        it.status = goal.status.name
+      }
+    }
   }
 
   companion object {
