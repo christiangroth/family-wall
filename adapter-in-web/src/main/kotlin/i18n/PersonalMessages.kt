@@ -380,4 +380,84 @@ interface PersonalMessages {
 
   @Message
   fun goalInvalidDateError(): String
+
+  // -- planning rhythm ---------------------------------------------------
+
+  @Message
+  fun planningCardTitle(): String
+
+  @Message
+  fun planningCardDescription(): String
+
+  @Message
+  fun planningCardNotConfigured(): String
+
+  @Message
+  fun planningBreadcrumbLabel(): String
+
+  @Message
+  fun planningHeading(): String
+
+  @Message
+  fun planningDescription(): String
+
+  @Message
+  fun planningUnitLabel(): String
+
+  @Message
+  fun planningUnitWeeks(): String
+
+  @Message
+  fun planningUnitDays(): String
+
+  @Message
+  fun planningLengthLabel(): String
+
+  @Message
+  fun planningStartDayLabel(): String
+
+  @Message
+  fun planningStartDateLabel(): String
+
+  @Message
+  fun planningStartDateHint(): String
+
+  @Message
+  fun planningRulesHeading(): String
+
+  @Message
+  fun planningMaxProjectsLabel(): String
+
+  @Message
+  fun planningMaxGoalsLabel(): String
+
+  @Message
+  fun planningNoLimitHint(): String
+
+  @Message
+  fun planningStagesHeading(): String
+
+  @Message
+  fun planningCurrentStageLabel(): String
+
+  @Message
+  fun planningNextStageLabel(): String
+
+  @Message
+  fun planningDaysSuffix(): String
+
+  @Message
+  fun planningNotConfiguredMessage(): String
+
+  @Message
+  fun planningSavedMessage(): String
+
+  @Message
+  fun planningInvalidInputError(): String
+
+  @Message
+  fun planningInvalidLengthError(): String
+
+  @Message
+  fun planningInvalidRuleError(): String
 }

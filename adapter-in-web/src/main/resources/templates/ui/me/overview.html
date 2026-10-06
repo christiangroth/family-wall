@@ -20,6 +20,17 @@
                 </a>
             </div>
             <div class="col-12 col-md-6">
+                <a href="/ui/me/planning" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-planning-card">
+                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>{personal:planningCardTitle()}</h2>
+                    <p class="text-secondary small mb-1">{personal:planningCardDescription()}</p>
+                    {#if planning.currentStage}
+                    <p class="small mb-0" data-testid="personal-area-current-stage">{personal:planningCurrentStageLabel()}: {planning.currentStage.label}</p>
+                    {#else}
+                    <p class="small mb-0 text-secondary">{personal:planningCardNotConfigured()}</p>
+                    {/if}
+                </a>
+            </div>
+            <div class="col-12 col-md-6">
                 <a href="/ui/me/calendars" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-calendars-card">
                     <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{personal:personalCalendarsHeading()}</h2>
                     <p class="text-secondary small mb-0">{personal:sourcesCardDescription()}</p>

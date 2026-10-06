@@ -6,6 +6,7 @@ import de.chrgroth.familywall.adapter.`in`.web.calendar.LinkableCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.family.FamilyView
 import de.chrgroth.familywall.adapter.`in`.web.family.InvitationView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDetailView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanListView
@@ -81,7 +82,13 @@ object ProfileTemplates {
 object PersonalTemplates {
 
   @JvmStatic
-  external fun overview(): TemplateInstance
+  external fun overview(planning: PlanningView): TemplateInstance
+
+  @JvmStatic
+  external fun planning(planning: PlanningView): TemplateInstance
+
+  @JvmStatic
+  external fun `planning$stages`(planning: PlanningView): TemplateInstance
 
   @JvmStatic
   external fun projects(projects: List<ProjectNodeView>): TemplateInstance

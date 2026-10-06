@@ -101,3 +101,10 @@ enum class ProjectError(override val code: String) : DomainError {
   INVALID_GOAL("PROJECT-009"),
   ;
 }
+
+enum class PlanningError(override val code: String) : DomainError {
+  USER_NOT_FOUND("PLANNING-001"),
+  INVALID_LENGTH("PLANNING-002"),
+  INVALID_RULE("PLANNING-003"),
+  ;
+}

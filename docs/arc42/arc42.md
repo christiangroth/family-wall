@@ -60,6 +60,8 @@ The application is a private family organiser. It lets families share a calendar
   their subtree; names are single-line, at most 100 characters and unique among siblings.
 - Every project (on any level) has **goals**: single-line text of at most 250 characters, an optional due date and a status (open/done). The project tree shows
   the number of open goals and the next due date; overdue open goals are highlighted.
+- A **planning rhythm** per user defines recurring planning periods (*stages*), e.g. two weeks starting Monday or 10 days from a start date, plus optional
+  rules for the stage planning (max. projects per stage, max. goals per project). The current and next stage are shown in the personal area.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals
@@ -170,6 +172,14 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 - Outbound port: `ProjectRepositoryPort` (MongoDB collection `project`, one document per project with `parentId`). Every project is its own aggregate; tree operations
   (subtree deletion, cycle check on move) load all projects of the owner and work on the in-memory tree (`descendantIdsOf`).
 - Goals are part of the project aggregate and stored embedded in the project document.
+
+**Planning module** (`PlanningManagementPort` / `PlanningManagementService`):
+
+- Outbound port: `PlanningRhythmRepositoryPort` (MongoDB collection `planning_rhythm`, one document per user with the user id as `_id`).
+- A `PlanningRhythm` has a unit (days/weeks), a length and a fixed anchor date; stages repeat seamlessly from the anchor in both directions. `stageContaining(date)` and
+  `stageAfter(stage)` are pure, date-based domain logic (no time zones or DST involved). For week rhythms the anchor is the most recent start day on or before the day the
+  rhythm is saved, so today always lies in the current stage; it is kept as long as start day and length stay unchanged (e.g. when only the rules change).
+- Rules (max. projects per stage, max. goals per project) are stored with the rhythm and enforced by the stage planning.
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 

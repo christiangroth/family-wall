@@ -1,0 +1,146 @@
+{#include layout.html}
+    {#title}{appName} – {personal:planningHeading()}{/title}
+    {#content}
+    <div class="app-page-container py-4 px-3 px-md-4">
+        <nav aria-label="breadcrumb" class="page-breadcrumb">
+            <ol class="breadcrumb">
+                {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
+                <li class="breadcrumb-item"><a href="/ui/me" class="breadcrumb-link" data-testid="breadcrumb-personal-area">{personal:personalAreaBreadcrumbLabel()}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{personal:planningBreadcrumbLabel()}</li>
+            </ol>
+        </nav>
+
+        <h1 class="fs-4 fw-semibold mb-2">{personal:planningHeading()}</h1>
+        <p class="text-secondary small mb-4">{personal:planningDescription()}</p>
+
+        <div id="planning-message" class="d-none mb-4" role="alert"></div>
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-7">
+                <form id="planningForm" class="card app-card p-4" autocomplete="off">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label for="planningLength" class="form-label">{personal:planningLengthLabel()}</label>
+                            <input type="number" min="1" max="365" class="form-control app-form-control" id="planningLength" name="length" value="{planning.length}" required data-testid="planning-length-input">
+                        </div>
+                        <div class="col-6">
+                            <label for="planningUnit" class="form-label">{personal:planningUnitLabel()}</label>
+                            <select class="form-select app-form-control" id="planningUnit" name="unit" data-testid="planning-unit-select">
+                                <option value="WEEKS"{#if planning.unit == 'WEEKS'} selected{/if}>{personal:planningUnitWeeks()}</option>
+                                <option value="DAYS"{#if planning.unit == 'DAYS'} selected{/if}>{personal:planningUnitDays()}</option>
+                            </select>
+                        </div>
+                        <div class="col-12" id="planningStartDayGroup">
+                            <label for="planningStartDay" class="form-label">{personal:planningStartDayLabel()}</label>
+                            <select class="form-select app-form-control" id="planningStartDay" name="startDay" data-testid="planning-start-day-select">
+                                {#for weekday in planning.weekdays}
+                                <option value="{weekday.value}"{#if weekday.isSelected} selected{/if}>{weekday.label}</option>
+                                {/for}
+                            </select>
+                        </div>
+                        <div class="col-12" id="planningStartDateGroup">
+                            <label for="planningStartDate" class="form-label">{personal:planningStartDateLabel()}</label>
+                            <input type="date" class="form-control app-form-control" id="planningStartDate" name="startDate" value="{planning.startDate}" data-testid="planning-start-date-input">
+                            <div class="text-secondary small mt-1">{personal:planningStartDateHint()}</div>
+                        </div>
+                        <div class="col-12">
+                            <h2 class="fs-6 fw-semibold mt-2 mb-0">{personal:planningRulesHeading()}</h2>
+                            <div class="text-secondary small">{personal:planningNoLimitHint()}</div>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="planningMaxProjects" class="form-label">{personal:planningMaxProjectsLabel()}</label>
+                            <input type="number" min="1" max="50" class="form-control app-form-control" id="planningMaxProjects" name="maxProjects" value="{planning.maxProjects}" data-testid="planning-max-projects-input">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="planningMaxGoals" class="form-label">{personal:planningMaxGoalsLabel()}</label>
+                            <input type="number" min="1" max="50" class="form-control app-form-control" id="planningMaxGoals" name="maxGoalsPerProject" value="{planning.maxGoalsPerProject}" data-testid="planning-max-goals-input">
+                        </div>
+                        <div class="col-12 text-end">
+                            <button type="submit" class="btn btn-app-primary" data-testid="planning-save-button" title="{personal:saveButtonTitle()}" aria-label="{personal:saveButtonTitle()}"><i class="bi bi-check-lg" aria-hidden="true"></i></button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="col-12 col-lg-5">
+                <div class="card app-card p-4" id="planning-stages" data-testid="planning-stages">
+                    {#fragment id="stages"}
+                    <h2 class="fs-6 fw-semibold mb-3">{personal:planningStagesHeading()}</h2>
+                    {#if planning.currentStage}
+                    <dl class="mb-0">
+                        <dt class="app-section-label">{personal:planningCurrentStageLabel()}</dt>
+                        <dd class="mb-3" data-testid="planning-current-stage">{planning.currentStage.label} <span class="text-secondary small">({planning.currentStage.lengthInDays} {personal:planningDaysSuffix()})</span></dd>
+                        <dt class="app-section-label">{personal:planningNextStageLabel()}</dt>
+                        <dd class="mb-0" data-testid="planning-next-stage">{planning.nextStage.label}</dd>
+                    </dl>
+                    {#else}
+                    <p class="text-secondary mb-0" data-testid="planning-not-configured">{personal:planningNotConfiguredMessage()}</p>
+                    {/if}
+                    {/fragment}
+                </div>
+            </div>
+        </div>
+    </div>
+    {/content}
+    {#scripts}
+    <script>
+        (function () {
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var messagePanel = document.getElementById('planning-message');
+            var messageTimer = null;
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
+            var unitSelect = document.getElementById('planningUnit');
+
+            function showMessage(ok, message) {
+                if (messageTimer) { clearTimeout(messageTimer); }
+                messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
+                messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
+                messagePanel.textContent = message;
+                var closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'btn-close';
+                closeButton.setAttribute('data-bs-dismiss', 'alert');
+                closeButton.setAttribute('aria-label', closeAriaLabel);
+                messagePanel.appendChild(closeButton);
+                messageTimer = setTimeout(function () {
+                    messagePanel.className = 'd-none mb-4';
+                    messagePanel.removeAttribute('data-testid');
+                }, 5000);
+            }
+
+            function updateUnitFields() {
+                var isWeeks = unitSelect.value === 'WEEKS';
+                document.getElementById('planningStartDayGroup').classList.toggle('d-none', !isWeeks);
+                document.getElementById('planningStartDateGroup').classList.toggle('d-none', isWeeks);
+            }
+
+            unitSelect.addEventListener('change', updateUnitFields);
+            updateUnitFields();
+
+            document.getElementById('planningForm').addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var result;
+                try {
+                    var response = await fetch('/ui/me/planning', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrfToken },
+                        body: new URLSearchParams(new FormData(this)).toString()
+                    });
+                    result = await response.json();
+                } catch (err) {
+                    result = { ok: false, message: '{personal:networkErrorMessage()}' };
+                }
+                if (result.ok) {
+                    try {
+                        var stages = await fetch('/ui/me/planning/stages', { cache: 'no-store' });
+                        document.getElementById('planning-stages').innerHTML = await stages.text();
+                    } catch (err) {
+                        showMessage(false, '{personal:refreshFailedMessage()}');
+                        return;
+                    }
+                }
+                showMessage(result.ok, result.message);
+            });
+        }());
+    </script>
+    {/scripts}
+{/include}
