@@ -20,9 +20,6 @@ interface PersonalMessages {
   // -- personal calendars page ---------------------------------------------------
 
   @Message
-  fun profileBreadcrumbLabel(): String
-
-  @Message
   fun personalCalendarsBreadcrumbLabel(): String
 
   @Message
@@ -193,4 +190,132 @@ interface PersonalMessages {
 
   @Message
   fun taskListTestResultRecurringTasksNote(recurringTaskCount: Int): String
+
+  // -- personal area & projects ---------------------------------------------------
+
+  @Message
+  fun personalAreaLinkTitle(): String
+
+  @Message
+  fun personalAreaBreadcrumbLabel(): String
+
+  @Message
+  fun personalAreaHeading(): String
+
+  @Message
+  fun personalAreaDescription(): String
+
+  @Message
+  fun projectsCardTitle(): String
+
+  @Message
+  fun projectsCardDescription(): String
+
+  @Message
+  fun sourcesCardDescription(): String
+
+  @Message
+  fun projectsBreadcrumbLabel(): String
+
+  @Message
+  fun projectsHeading(): String
+
+  @Message
+  fun projectsDescription(): String
+
+  @Message
+  fun projectsEmptyMessage(): String
+
+  @Message
+  fun showArchivedLabel(): String
+
+  @Message
+  fun archivedBadge(): String
+
+  @Message
+  fun addRootProjectButtonTitle(): String
+
+  @Message
+  fun addSubProjectButtonTitle(): String
+
+  @Message
+  fun renameProjectButtonTitle(): String
+
+  @Message
+  fun moveProjectButtonTitle(): String
+
+  @Message
+  fun archiveProjectButtonTitle(): String
+
+  @Message
+  fun restoreProjectButtonTitle(): String
+
+  @Message
+  fun deleteProjectButtonTitle(): String
+
+  @Message
+  fun projectNameLabel(): String
+
+  @Message
+  fun newProjectModalTitle(): String
+
+  @Message
+  fun newSubProjectModalTitle(): String
+
+  @Message
+  fun renameProjectModalTitle(): String
+
+  @Message
+  fun moveProjectModalTitle(): String
+
+  @Message
+  fun moveProjectParentLabel(): String
+
+  @Message
+  fun rootLevelOption(): String
+
+  @Message
+  fun deleteProjectModalTitle(): String
+
+  @Message
+  fun deleteProjectConfirmationPrefix(): String
+
+  @Message
+  fun deleteProjectConfirmationSuffix(): String
+
+  @Message
+  fun deleteProjectSubtreeWarning(): String
+
+  @Message
+  fun projectCreatedMessage(): String
+
+  @Message
+  fun projectUpdatedMessage(): String
+
+  @Message
+  fun projectMovedMessage(): String
+
+  @Message
+  fun projectArchivedMessage(): String
+
+  @Message
+  fun projectRestoredMessage(): String
+
+  @Message
+  fun projectDeletedMessage(): String
+
+  @Message
+  fun projectNotFoundError(): String
+
+  @Message
+  fun projectBlankNameError(): String
+
+  @Message
+  fun projectInvalidNameError(): String
+
+  @Message
+  fun projectDuplicateNameError(): String
+
+  @Message
+  fun projectInvalidParentError(): String
 }

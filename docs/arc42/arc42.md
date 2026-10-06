@@ -55,6 +55,9 @@ The application is a private family organiser. It lets families share a calendar
 - In the same way, users can link their **task lists** (iCal VTODO, e.g. Nextcloud Tasks). Only open tasks count: tasks with status COMPLETED/CANCELLED or a completion
   timestamp are ignored; recurring tasks are expanded like recurring events, tasks without any date are kept as undated tasks.
 - Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
+- The **personal area** (`/ui/me`) bundles everything that belongs to a user independent of families. It contains the user's **projects**: a private hierarchy of
+  arbitrary depth (e.g. `IT > Coding > Family-Wall`). Projects can be created, renamed, moved (never into their own subtree), archived/restored and deleted together with
+  their subtree; names are single-line, at most 100 characters and unique among siblings.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals
@@ -159,6 +162,11 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 - `webcal://` feed URLs (used by Google Calendar and Apple/iCloud secret links) are normalized to `https://` before fetching; the HTTP client follows redirects, since both
   providers may redirect the ICS request.
 - Any change to a family's events (poll, calendar add/edit/delete) calls `CalendarRefreshPort.notifyEventsChanged`, which pushes a live update to that family's dashboard via SSE.
+
+**Project module** (`ProjectManagementPort` / `ProjectManagementService`):
+
+- Outbound port: `ProjectRepositoryPort` (MongoDB collection `project`, one document per project with `parentId`). Every project is its own aggregate; tree operations
+  (subtree deletion, cycle check on move) load all projects of the owner and work on the in-memory tree (`descendantIdsOf`).
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 

@@ -15,6 +15,7 @@ class MongoIndexInitializer(
   private val calendarEventDocumentRepository: CalendarEventDocumentRepository,
   private val freestylePlanDocumentRepository: FreestylePlanDocumentRepository,
   private val personalCalendarDocumentRepository: PersonalCalendarDocumentRepository,
+  private val projectDocumentRepository: ProjectDocumentRepository,
 ) {
 
   fun onStartup(@Observes event: StartupEvent) {
@@ -48,6 +49,10 @@ class MongoIndexInitializer(
     // personal_calendar: speed up findByOwnerId
     personalCalendarDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(PersonalCalendarRepositoryAdapter.OWNER_ID_FIELD),
+    )
+    // project: speed up findByOwnerId
+    projectDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(ProjectRepositoryAdapter.OWNER_ID_FIELD),
     )
     logger.info { "MongoDB indexes ready." }
   }

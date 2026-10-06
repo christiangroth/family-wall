@@ -88,3 +88,13 @@ enum class PersonalCalendarError(override val code: String) : DomainError {
   INVALID_COLOR("PERSONAL-CALENDAR-005"),
   ;
 }
+
+enum class ProjectError(override val code: String) : DomainError {
+  PROJECT_NOT_FOUND("PROJECT-001"),
+  USER_NOT_FOUND("PROJECT-002"),
+  BLANK_NAME("PROJECT-003"),
+  INVALID_NAME("PROJECT-004"),
+  DUPLICATE_NAME("PROJECT-005"),
+  INVALID_PARENT("PROJECT-006"),
+  ;
+}
