@@ -62,6 +62,8 @@ The application is a private family organiser. It lets families share a calendar
   the number of open goals and the next due date; overdue open goals are highlighted.
 - A **planning rhythm** per user defines recurring planning periods (*stages*), e.g. two weeks starting Monday or 10 days from a start date, plus optional
   rules for the stage planning (max. projects per stage, max. goals per project). The current and next stage are shown in the personal area.
+- In the **stage planning** the user picks projects (any level) and optional stage goals for the current and the next stage, within the rules of the rhythm.
+  Open project goals are offered as suggestions; past stages remain visible as history.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals
@@ -180,6 +182,11 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
   `stageAfter(stage)` are pure, date-based domain logic (no time zones or DST involved). For week rhythms the anchor is the most recent start day on or before the day the
   rhythm is saved, so today always lies in the current stage; it is kept as long as start day and length stay unchanged (e.g. when only the rules change).
 - Rules (max. projects per stage, max. goals per project) are stored with the rhythm and enforced by the stage planning.
+- `StagePlanningService` (`StagePlanningPort`) manages **stage plans** (MongoDB collection `stage_plan`, one document per user and stage start): selected projects
+  of any level plus optional single-line stage goals per project. Only the current and the next stage can be changed. Plans store their own period, so a rhythm
+  change never moves an already planned stage: the current stage is the planned one containing today (otherwise derived from the rhythm), the next stage follows it.
+- Deleting a project that is part of a stage starting on or before today archives its subtree instead (stage history stays consistent); future stage plans just lose
+  the deleted projects.
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 

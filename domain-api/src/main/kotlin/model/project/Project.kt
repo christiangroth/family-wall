@@ -11,6 +11,12 @@ enum class ProjectStatus {
   ARCHIVED,
 }
 
+/** Outcome of deleting a project: projects already planned in a current or past stage are archived instead, to keep the stage history intact. */
+enum class ProjectDeletion {
+  DELETED,
+  ARCHIVED,
+}
+
 @JvmInline
 value class ProjectGoalId(val value: String)
 

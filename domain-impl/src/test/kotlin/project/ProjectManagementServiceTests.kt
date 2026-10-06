@@ -14,6 +14,11 @@ import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.model.planning.Stage
+import de.chrgroth.familywall.domain.model.planning.StagePlan
+import de.chrgroth.familywall.domain.model.planning.StagePlanEntry
+import de.chrgroth.familywall.domain.model.project.ProjectDeletion
+import de.chrgroth.familywall.domain.port.out.planning.StagePlanRepositoryPort
 import de.chrgroth.familywall.domain.port.out.project.ProjectRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.mockk.every
@@ -30,7 +35,9 @@ class ProjectManagementServiceTests {
 
   private val projectRepository: ProjectRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
-  private val service = ProjectManagementService(projectRepository, userRepository)
+  private val stagePlanRepository: StagePlanRepositoryPort = mockk()
+  private val service = ProjectManagementService(projectRepository, userRepository, stagePlanRepository)
+  private val today = LocalDate.parse("2026-10-07")
 
   private val owner = User(UserId("owner"), Username("owner"), "hash", setOf(UserRole.USER), Instant.now())
   private val stranger = User(UserId("stranger"), Username("stranger"), "hash", setOf(UserRole.USER), Instant.now())
@@ -52,6 +59,8 @@ class ProjectManagementServiceTests {
     every { projectRepository.findByOwnerId(stranger.id) } returns emptyList()
     projects.forEach { project -> every { projectRepository.findById(project.id) } returns project }
     justRun { projectRepository.save(capture(saved)) }
+    every { stagePlanRepository.findByOwnerId(any()) } returns emptyList()
+    justRun { stagePlanRepository.save(any()) }
   }
 
   @Test
@@ -132,16 +141,43 @@ class ProjectManagementServiceTests {
     val deleted = slot<Collection<ProjectId>>()
     justRun { projectRepository.deleteAll(capture(deleted)) }
 
-    assertThat(service.deleteProject("owner", it.id.value)).isEqualTo(Unit.right())
+    assertThat(service.deleteProject("owner", it.id.value, today)).isEqualTo(ProjectDeletion.DELETED.right())
 
     assertThat(deleted.captured).containsExactlyInAnyOrder(it.id, coding.id, familyWall.id, server.id)
+  }
+
+  @Test
+  fun `should archive instead of delete when a project of the subtree is part of the current or a past stage`() {
+    val currentStage = Stage(LocalDate.parse("2026-10-05"), LocalDate.parse("2026-10-19"))
+    every { stagePlanRepository.findByOwnerId(owner.id) } returns listOf(StagePlan(owner.id, currentStage, listOf(StagePlanEntry(familyWall.id))))
+    val archived = mutableListOf<Project>()
+    justRun { projectRepository.save(capture(archived)) }
+
+    assertThat(service.deleteProject("owner", it.id.value, today)).isEqualTo(ProjectDeletion.ARCHIVED.right())
+
+    assertThat(archived.map { it.id }).containsExactlyInAnyOrder(it.id, coding.id, familyWall.id, server.id)
+    assertThat(archived).allMatch { it.status == ProjectStatus.ARCHIVED }
+    verify(exactly = 0) { projectRepository.deleteAll(any()) }
+  }
+
+  @Test
+  fun `should delete and remove the project from future stage plans`() {
+    val futureStage = Stage(LocalDate.parse("2026-10-19"), LocalDate.parse("2026-11-02"))
+    every { stagePlanRepository.findByOwnerId(owner.id) } returns listOf(StagePlan(owner.id, futureStage, listOf(StagePlanEntry(server.id), StagePlanEntry(music.id))))
+    justRun { projectRepository.deleteAll(any()) }
+    val plan = slot<StagePlan>()
+    justRun { stagePlanRepository.save(capture(plan)) }
+
+    assertThat(service.deleteProject("owner", server.id.value, today)).isEqualTo(ProjectDeletion.DELETED.right())
+
+    assertThat(plan.captured.entries.map { it.projectId }).containsExactly(music.id)
   }
 
   @Test
   fun `should report projects of other users as not found`() {
     assertThat(service.renameProject("stranger", it.id.value, "Mine")).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
     assertThat(service.setProjectStatus("stranger", it.id.value, ProjectStatus.ARCHIVED)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
-    assertThat(service.deleteProject("stranger", it.id.value)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
+    assertThat(service.deleteProject("stranger", it.id.value, today)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
   }
 
   @Test

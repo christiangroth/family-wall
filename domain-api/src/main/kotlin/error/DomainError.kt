@@ -108,3 +108,18 @@ enum class PlanningError(override val code: String) : DomainError {
   INVALID_RULE("PLANNING-003"),
   ;
 }
+
+enum class StagePlanningError(override val code: String) : DomainError {
+  USER_NOT_FOUND("STAGE-001"),
+  NO_RHYTHM("STAGE-002"),
+  STAGE_NOT_EDITABLE("STAGE-003"),
+  PROJECT_NOT_FOUND("STAGE-004"),
+  PROJECT_ALREADY_PLANNED("STAGE-005"),
+  PROJECT_NOT_PLANNED("STAGE-006"),
+  TOO_MANY_PROJECTS("STAGE-007"),
+  TOO_MANY_GOALS("STAGE-008"),
+  BLANK_GOAL("STAGE-009"),
+  INVALID_GOAL("STAGE-010"),
+  GOAL_NOT_FOUND("STAGE-011"),
+  ;
+}

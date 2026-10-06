@@ -460,4 +460,75 @@ interface PersonalMessages {
 
   @Message
   fun planningInvalidRuleError(): String
+
+  // -- stage planning ---------------------------------------------------
+
+  @Message
+  fun stagesCardTitle(): String
+
+  @Message
+  fun stagesCardDescription(): String
+
+  @Message
+  fun stagesBreadcrumbLabel(): String
+
+  @Message
+  fun stagesHeading(): String
+
+  @Message
+  fun stagesDescription(): String
+
+  @Message
+  fun stagesNotConfiguredMessage(): String
+
+  @Message
+  fun stageProjectCountTitle(): String
+
+  @Message
+  fun stageEmptyMessage(): String
+
+  @Message
+  fun stageChooseProjectOption(): String
+
+  @Message
+  fun stageAddProjectButtonTitle(): String
+
+  @Message
+  fun stageRemoveProjectButtonTitle(): String
+
+  @Message
+  fun stageGoalPlaceholder(): String
+
+  @Message
+  fun stageProjectLimitReached(): String
+
+  @Message
+  fun stageHistoryHeading(): String
+
+  @Message
+  fun stageProjectAddedMessage(): String
+
+  @Message
+  fun stageProjectRemovedMessage(): String
+
+  @Message
+  fun stageNoRhythmError(): String
+
+  @Message
+  fun stageNotEditableError(): String
+
+  @Message
+  fun stageProjectAlreadyPlannedError(): String
+
+  @Message
+  fun stageProjectNotPlannedError(): String
+
+  @Message
+  fun stageTooManyProjectsError(): String
+
+  @Message
+  fun stageTooManyGoalsError(): String
+
+  @Message
+  fun projectArchivedInsteadOfDeletedMessage(): String
 }

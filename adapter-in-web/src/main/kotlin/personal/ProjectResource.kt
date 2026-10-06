@@ -8,6 +8,7 @@ import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.ProjectError
+import de.chrgroth.familywall.domain.model.project.ProjectDeletion
 import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.port.`in`.project.ProjectManagementPort
@@ -108,7 +109,13 @@ class ProjectResource {
   @Path("/{projectId}")
   @Produces(MediaType.APPLICATION_JSON)
   fun deleteProject(@PathParam("projectId") projectId: String): Response = httpResponseMetrics.timed("rest.personal.project-delete") {
-    projectManagement.deleteProject(currentUsername(), projectId).toApiResponse(messages.projectDeletedMessage())
+    projectManagement.deleteProject(currentUsername(), projectId, LocalDate.now()).fold(
+      ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
+      ifRight = { deletion ->
+        val message = if (deletion == ProjectDeletion.ARCHIVED) messages.projectArchivedInsteadOfDeletedMessage() else messages.projectDeletedMessage()
+        Response.ok(ApiResult(true, message)).build()
+      },
+    )
   }
 
   @PUT

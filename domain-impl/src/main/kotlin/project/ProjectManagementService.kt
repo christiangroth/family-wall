@@ -7,6 +7,7 @@ import arrow.core.right
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.ProjectError
 import de.chrgroth.familywall.domain.model.project.Project
+import de.chrgroth.familywall.domain.model.project.ProjectDeletion
 import de.chrgroth.familywall.domain.model.project.ProjectGoal
 import de.chrgroth.familywall.domain.model.project.ProjectGoalId
 import de.chrgroth.familywall.domain.model.project.ProjectGoalStatus
@@ -16,6 +17,7 @@ import de.chrgroth.familywall.domain.model.project.descendantIdsOf
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.project.ProjectManagementPort
+import de.chrgroth.familywall.domain.port.out.planning.StagePlanRepositoryPort
 import de.chrgroth.familywall.domain.port.out.project.ProjectRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -28,6 +30,7 @@ import java.util.UUID
 class ProjectManagementService(
   private val projectRepository: ProjectRepositoryPort,
   private val userRepository: UserRepositoryPort,
+  private val stagePlanRepository: StagePlanRepositoryPort,
 ) : ProjectManagementPort {
 
   override fun listProjects(username: String): Either<DomainError, List<Project>> {
@@ -77,15 +80,25 @@ class ProjectManagementService(
     return save(project.copy(status = status)).right()
   }
 
-  override fun deleteProject(username: String, projectId: String): Either<DomainError, Unit> {
+  override fun deleteProject(username: String, projectId: String, today: LocalDate): Either<DomainError, ProjectDeletion> {
     val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()
     val projects = projectRepository.findByOwnerId(user.id)
     val project = projects.find { it.id.value == projectId } ?: return ProjectError.PROJECT_NOT_FOUND.left()
-
     val subtree = projects.descendantIdsOf(project.id) + project.id
+
+    val plans = stagePlanRepository.findByOwnerId(user.id)
+    val isInStageHistory = plans.any { plan -> !plan.stage.start.isAfter(today) && plan.entries.any { it.projectId in subtree } }
+    if (isInStageHistory) {
+      projects.filter { it.id in subtree }.forEach { projectRepository.save(it.copy(status = ProjectStatus.ARCHIVED)) }
+      logger.info { "Project archived instead of deleted (part of a stage): $projectId incl. ${subtree.size - 1} sub projects by $username" }
+      return ProjectDeletion.ARCHIVED.right()
+    }
+
+    plans.filter { plan -> plan.entries.any { it.projectId in subtree } }
+      .forEach { plan -> stagePlanRepository.save(plan.copy(entries = plan.entries.filterNot { it.projectId in subtree })) }
     projectRepository.deleteAll(subtree)
     logger.info { "Project deleted: $projectId incl. ${subtree.size - 1} sub projects by $username" }
-    return Unit.right()
+    return ProjectDeletion.DELETED.right()
   }
 
   override fun addGoal(username: String, projectId: String, text: String, dueDate: LocalDate?): Either<DomainError, Project> {

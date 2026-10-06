@@ -1,0 +1,52 @@
+<div class="card app-card p-3 h-100" data-testid="stage-card-{card.key}" data-stage-start="{card.stageStart}">
+    <div class="d-flex align-items-baseline gap-2 mb-1">
+        <h2 class="fs-6 fw-semibold mb-0">{heading}</h2>
+        <span class="ms-auto small text-secondary" data-testid="stage-project-count" title="{personal:stageProjectCountTitle()}">{card.projectCountLabel}</span>
+    </div>
+    <div class="text-secondary small mb-3" data-testid="stage-period">{card.stageLabel}</div>
+
+    {#for entry in card.entries}
+    <div class="border rounded p-2 mb-2" data-testid="stage-entry" data-project-id="{entry.projectId}">
+        <div class="d-flex align-items-center gap-2">
+            <span class="fw-semibold" data-testid="stage-entry-path">{entry.path}</span>
+            <button type="button" class="btn btn-app-danger btn-sm ms-auto stage-remove-project" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" data-testid="stage-remove-project-button" title="{personal:stageRemoveProjectButtonTitle()}" aria-label="{personal:stageRemoveProjectButtonTitle()}"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+        </div>
+        <ul class="list-unstyled mb-0 mt-1">
+            {#for goal in entry.goals}
+            <li class="d-flex align-items-center gap-2 small" data-testid="stage-goal">
+                <i class="bi bi-bullseye text-secondary" aria-hidden="true"></i>
+                <span>{goal.text}</span>
+                <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-auto stage-remove-goal" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" data-goal-id="{goal.id}" data-testid="stage-remove-goal-button" title="{personal:deleteGoalButtonTitle()}" aria-label="{personal:deleteGoalButtonTitle()}"><i class="bi bi-x" aria-hidden="true"></i></button>
+            </li>
+            {/for}
+        </ul>
+        {#if entry.canAddGoal}
+        <form class="d-flex gap-2 mt-2 stage-add-goal" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" autocomplete="off">
+            <input type="text" class="form-control form-control-sm app-form-control" name="text" maxlength="250" required list="suggestions-{card.key}-{entry.projectId}" placeholder="{personal:stageGoalPlaceholder()}" aria-label="{personal:goalTextLabel()}" data-testid="stage-goal-input">
+            <datalist id="suggestions-{card.key}-{entry.projectId}">
+                {#for suggestion in entry.goalSuggestions}
+                <option value="{suggestion}"></option>
+                {/for}
+            </datalist>
+            <button type="submit" class="btn btn-app-primary btn-sm" title="{personal:addGoalButtonTitle()}" aria-label="{personal:addGoalButtonTitle()}" data-testid="stage-add-goal-button"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+        </form>
+        {/if}
+    </div>
+    {#else}
+    <p class="text-secondary small" data-testid="stage-empty">{personal:stageEmptyMessage()}</p>
+    {/for}
+
+    {#if card.canAddProject}
+    <form class="d-flex gap-2 mt-2 stage-add-project" data-stage-start="{card.stageStart}">
+        <select class="form-select form-select-sm app-form-control" name="projectId" required aria-label="{personal:stageAddProjectButtonTitle()}" data-testid="stage-project-select">
+            <option value="">{personal:stageChooseProjectOption()}</option>
+            {#for project in card.availableProjects}
+            <option value="{project.id}">{project.path}</option>
+            {/for}
+        </select>
+        <button type="submit" class="btn btn-app-primary btn-sm" title="{personal:stageAddProjectButtonTitle()}" aria-label="{personal:stageAddProjectButtonTitle()}" data-testid="stage-add-project-button"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
+    </form>
+    {#else}
+    <p class="text-secondary small mb-0 mt-2" data-testid="stage-project-limit-reached">{personal:stageProjectLimitReached()}</p>
+    {/if}
+</div>
