@@ -5,6 +5,7 @@ import com.mongodb.client.model.ReplaceOptions
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -48,6 +49,7 @@ class PersonalCalendarRepositoryAdapter(
     icalUrl = icalUrl,
     color = color,
     authCredentials = authCredentials?.let { CalendarAuthCredentials(it.username, it.password) },
+    kind = kind?.let { PersonalCalendarKind.valueOf(it) } ?: PersonalCalendarKind.EVENTS,
   )
 
   private fun PersonalCalendar.toDocument() = PersonalCalendarDocument().also { doc ->
@@ -56,6 +58,7 @@ class PersonalCalendarRepositoryAdapter(
     doc.name = name
     doc.icalUrl = icalUrl
     doc.color = color
+    doc.kind = kind.name
     doc.authCredentials = authCredentials?.let { credentials ->
       CalendarAuthCredentialsDocument().also {
         it.username = credentials.username

@@ -6,6 +6,7 @@ import arrow.core.right
 import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
+import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
@@ -25,7 +26,13 @@ class ICalFetchAdapter : ICalFetchPort {
   // created when Quarkus/ArC actually instantiates this bean at runtime (#77).
   private val httpClient: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
 
-  override fun fetch(url: String, authUsername: String?, authPassword: String?): Either<DomainError, List<FetchedICalEvent>> {
+  override fun fetch(url: String, authUsername: String?, authPassword: String?): Either<DomainError, List<FetchedICalEvent>> =
+    fetchBody(url, authUsername, authPassword).map { ICalParser.parse(it) }
+
+  override fun fetchTasks(url: String, authUsername: String?, authPassword: String?): Either<DomainError, List<FetchedICalTask>> =
+    fetchBody(url, authUsername, authPassword).map { ICalParser.parseTasks(it) }
+
+  private fun fetchBody(url: String, authUsername: String?, authPassword: String?): Either<DomainError, String> {
     return try {
       val requestBuilder = HttpRequest.newBuilder().uri(URI.create(url)).GET()
       if (!authUsername.isNullOrBlank()) {
@@ -37,7 +44,7 @@ class ICalFetchAdapter : ICalFetchPort {
         logger.warn { "iCal fetch failed for $url with status ${response.statusCode()}" }
         return CalendarError.FETCH_FAILED.left()
       }
-      ICalParser.parse(response.body()).right()
+      response.body().right()
     } catch (e: Exception) {
       logger.warn(e) { "iCal fetch failed for $url" }
       CalendarError.FETCH_FAILED.left()

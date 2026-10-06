@@ -10,54 +10,16 @@
             </ol>
         </nav>
 
-        <div class="d-flex align-items-center mb-2 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">{personal:personalCalendarsHeading()}</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#personalCalendarModal" data-testid="add-personal-calendar-button" title="{personal:addPersonalCalendarButtonTitle()}" aria-label="{personal:addPersonalCalendarButtonTitle()}">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            </button>
-        </div>
+        <h1 class="fs-4 fw-semibold mb-2">{personal:personalCalendarsHeading()}</h1>
         <p class="text-secondary small mb-4">{personal:personalCalendarsDescription()}</p>
 
         <div id="personal-calendars-message" class="d-none mb-4" role="alert"></div>
 
-        <div class="card app-card">
-            <div class="table-responsive">
-                <table class="table table-sm table-striped mb-0 app-table" data-testid="personal-calendars-table">
-                    <thead>
-                        <tr>
-                            <th>{personal:colorColumnHeader()}</th>
-                            <th>{personal:nameColumnHeader()}</th>
-                            <th>{personal:urlColumnHeader()}</th>
-                            <th>{personal:authColumnHeader()}</th>
-                            <th class="text-end">{personal:actionsColumnHeader()}</th>
-                        </tr>
-                    </thead>
-                    <tbody id="personal-calendars-table-body">
-                        {#fragment id="calendars_table"}
-                        {#for calendar in calendars}
-                        <tr data-testid="personal-calendar-row" data-calendar-id="{calendar.id}">
-                            <td><span class="rounded-circle d-inline-block" style="width:14px;height:14px;background-color:{calendar.color};" data-testid="personal-calendar-color"></span></td>
-                            <td data-testid="personal-calendar-name">{calendar.name}</td>
-                            <td class="text-break" data-testid="personal-calendar-url">{calendar.url}</td>
-                            <td data-testid="personal-calendar-auth">{#if calendar.authUsername}{calendar.authUsername}{#else}<span class="text-secondary">{personal:noAuthLabel()}</span>{/if}</td>
-                            <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#personalCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-url="{calendar.url}" data-calendar-color="{calendar.color}" data-calendar-auth-username="{calendar.authUsername}" data-testid="edit-personal-calendar-button" title="{personal:editPersonalCalendarButtonTitle()}" aria-label="{personal:editPersonalCalendarButtonTitle()}">
-                                    <i class="bi bi-pencil" aria-hidden="true"></i>
-                                </button>
-                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deletePersonalCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-testid="delete-personal-calendar-button" title="{personal:deletePersonalCalendarButtonTitle()}" aria-label="{personal:deletePersonalCalendarButtonTitle()}">
-                                    <i class="bi bi-trash" aria-hidden="true"></i>
-                                </button>
-                            </td>
-                        </tr>
-                        {#else}
-                        <tr data-testid="personal-calendars-empty">
-                            <td colspan="5" class="text-secondary">{personal:personalCalendarsEmptyMessage()}</td>
-                        </tr>
-                        {/for}
-                        {/fragment}
-                    </tbody>
-                </table>
-            </div>
+        <div id="personal-sources">
+            {#fragment id="sources"}
+            {#personal-source-table sources=calendars kind="EVENTS" testId="personal-calendars" heading=personal:calendarsSectionHeading() addTitle=personal:addPersonalCalendarButtonTitle() editTitle=personal:editPersonalCalendarButtonTitle() deleteTitle=personal:deletePersonalCalendarButtonTitle() emptyMessage=personal:personalCalendarsEmptyMessage() /}
+            {#personal-source-table sources=taskLists kind="TASKS" testId="personal-task-lists" heading=personal:taskListsSectionHeading() addTitle=personal:addTaskListButtonTitle() editTitle=personal:editTaskListButtonTitle() deleteTitle=personal:deleteTaskListButtonTitle() emptyMessage=personal:taskListsEmptyMessage() /}
+            {/fragment}
         </div>
     </div>
 
@@ -70,6 +32,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{personal:closeAriaLabel()}"></button>
                 </div>
                 <form id="personalCalendarForm" autocomplete="off">
+                    <input type="hidden" id="personalCalendarKind" name="kind" value="EVENTS">
                     <div class="modal-body">
                         <div class="mb-3">
                             <label for="personalCalendarName" class="form-label">{personal:nameLabel()}</label>
@@ -78,7 +41,7 @@
                         <div class="mb-3">
                             <label for="personalCalendarUrl" class="form-label">{personal:urlLabel()}</label>
                             <input type="text" class="form-control app-form-control" id="personalCalendarUrl" name="url" required data-testid="personal-calendar-url-input">
-                            <div class="text-secondary small mt-1">{personal:urlHint()}</div>
+                            <div id="personalCalendarUrlHint" class="text-secondary small mt-1">{personal:urlHint()}</div>
                         </div>
                         <div class="mb-3">
                             <label for="personalCalendarColor" class="form-label">{personal:colorLabel()}</label>
@@ -164,7 +127,7 @@
             async function refreshCalendars() {
                 try {
                     var response = await fetch(baseUrl + '/table', { cache: 'no-store' });
-                    document.getElementById('personal-calendars-table-body').innerHTML = await response.text();
+                    document.getElementById('personal-sources').innerHTML = await response.text();
                 } catch (e) {
                     showMessage(false, '{personal:refreshFailedMessage()}');
                 }
@@ -190,7 +153,13 @@
             var testResult = document.getElementById('personalCalendarTestResult');
             var testButton = document.getElementById('testPersonalCalendarConnectionBtn');
             var passwordKeepHint = document.getElementById('personalCalendarPasswordKeepHint');
+            var kindInput = document.getElementById('personalCalendarKind');
+            var urlHint = document.getElementById('personalCalendarUrlHint');
             var calendarIdToEdit = null;
+            var texts = {
+                EVENTS: { add: '{personal:personalCalendarModalTitle()}', edit: '{personal:editPersonalCalendarModalTitle()}', hint: '{personal:urlHint()}' },
+                TASKS: { add: '{personal:taskListModalTitle()}', edit: '{personal:editTaskListModalTitle()}', hint: '{personal:taskListUrlHint()}' }
+            };
 
             function hideTestResult() {
                 testResult.className = 'alert d-none mb-0';
@@ -205,17 +174,20 @@
             modal.addEventListener('show.bs.modal', function (event) {
                 var trigger = event.relatedTarget;
                 calendarIdToEdit = trigger.getAttribute('data-calendar-id');
+                var kind = trigger.getAttribute('data-calendar-kind') === 'TASKS' ? 'TASKS' : 'EVENTS';
                 hideTestResult();
                 form.reset();
+                kindInput.value = kind;
+                urlHint.textContent = texts[kind].hint;
                 if (calendarIdToEdit) {
-                    modalLabel.textContent = '{personal:editPersonalCalendarModalTitle()}';
+                    modalLabel.textContent = texts[kind].edit;
                     document.getElementById('personalCalendarName').value = trigger.getAttribute('data-calendar-name') || '';
                     document.getElementById('personalCalendarUrl').value = trigger.getAttribute('data-calendar-url') || '';
                     document.getElementById('personalCalendarColor').value = trigger.getAttribute('data-calendar-color') || '#1db954';
                     document.getElementById('personalCalendarAuthUsername').value = trigger.getAttribute('data-calendar-auth-username') || '';
                     passwordKeepHint.classList.toggle('d-none', !trigger.getAttribute('data-calendar-auth-username'));
                 } else {
-                    modalLabel.textContent = '{personal:personalCalendarModalTitle()}';
+                    modalLabel.textContent = texts[kind].add;
                     passwordKeepHint.classList.add('d-none');
                 }
             });
@@ -232,7 +204,8 @@
                     url: url,
                     authUsername: document.getElementById('personalCalendarAuthUsername').value,
                     authPassword: document.getElementById('personalCalendarAuthPassword').value,
-                    calendarId: calendarIdToEdit || ''
+                    calendarId: calendarIdToEdit || '',
+                    kind: kindInput.value
                 });
                 testButton.disabled = false;
                 showTestResult(result.ok, result.message);
@@ -245,7 +218,6 @@
                 var result = await send(method, url, new FormData(form));
                 if (result.ok) {
                     bootstrap.Modal.getInstance(modal).hide();
-                    form.reset();
                     await refreshCalendars();
                 }
                 showMessage(result.ok, result.message);

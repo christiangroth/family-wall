@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -59,7 +60,11 @@ class PersonalCalendarPageTests {
   )
 
   // Serves the iCal feed only when the expected Basic auth header is sent, so tests can verify credentials are used.
-  private fun startIcalServer(expectedUser: String, expectedPassword: String): String {
+  private fun startIcalServer(
+    expectedUser: String,
+    expectedPassword: String,
+    content: String = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Zahnarzt\nDTSTART:20260115T080000Z\nDTEND:20260115T090000Z\nEND:VEVENT\nEND:VCALENDAR",
+  ): String {
     val expectedHeader = "Basic " + Base64.getEncoder().encodeToString("$expectedUser:$expectedPassword".toByteArray(StandardCharsets.UTF_8))
     val httpServer = HttpServer.create(InetSocketAddress("localhost", 0), 0)
     httpServer.createContext("/calendar.ics") { exchange ->
@@ -68,8 +73,7 @@ class PersonalCalendarPageTests {
         exchange.close()
         return@createContext
       }
-      val body = "BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Zahnarzt\nDTSTART:20260115T080000Z\nDTEND:20260115T090000Z\nEND:VEVENT\nEND:VCALENDAR"
-        .toByteArray(StandardCharsets.UTF_8)
+      val body = content.toByteArray(StandardCharsets.UTF_8)
       exchange.sendResponseHeaders(200, body.size.toLong())
       exchange.responseBody.use { it.write(body) }
     }
@@ -84,7 +88,7 @@ class PersonalCalendarPageTests {
   }
 
   @Test
-  fun `personal calendars page shows empty state and add button`() {
+  fun `personal calendars page shows empty states and add buttons for calendars and task lists`() {
     owner()
 
     given()
@@ -93,8 +97,10 @@ class PersonalCalendarPageTests {
       .then()
       .statusCode(200)
       .contentType(containsString("text/html"))
-      .body(containsString("""data-testid="add-personal-calendar-button""""))
+      .body(containsString("""data-testid="personal-calendars-add-button""""))
       .body(containsString("""data-testid="personal-calendars-empty""""))
+      .body(containsString("""data-testid="personal-task-lists-add-button""""))
+      .body(containsString("""data-testid="personal-task-lists-empty""""))
   }
 
   @Test
@@ -290,5 +296,57 @@ class PersonalCalendarPageTests {
       .then()
       .statusCode(200)
       .body(containsString(""""ok":false"""))
+  }
+
+  @Test
+  fun `add task list stores kind and lists it in the task list section`() {
+    val owner = owner()
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("name", "Haushalt")
+      .formParam("url", "https://cloud.example/haushalt?export")
+      .formParam("color", "#123456")
+      .formParam("kind", "TASKS")
+      .`when`()
+      .put("/ui/me/calendars")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+
+    assertThat(calendarRepository.findByOwnerId(owner.id).single().kind).isEqualTo(PersonalCalendarKind.TASKS)
+
+    given()
+      .`when`()
+      .get("/ui/me/calendars/table")
+      .then()
+      .statusCode(200)
+      .body(containsString("Haushalt"))
+      .body(containsString("""data-testid="personal-calendars-empty""""))
+      .body(not(containsString("""data-testid="personal-task-lists-empty"""")))
+  }
+
+  @Test
+  fun `connection test of a task list counts open tasks`() {
+    owner()
+    val url = startIcalServer(
+      "chris",
+      "secret",
+      "BEGIN:VCALENDAR\nBEGIN:VTODO\nSUMMARY:Steuern\nDUE:20260131T170000Z\nEND:VTODO\nBEGIN:VTODO\nSUMMARY:Erledigt\nSTATUS:COMPLETED\nEND:VTODO\nEND:VCALENDAR",
+    )
+
+    given()
+      .contentType("application/x-www-form-urlencoded")
+      .formParam("url", url)
+      .formParam("authUsername", "chris")
+      .formParam("authPassword", "secret")
+      .formParam("kind", "TASKS")
+      .`when`()
+      .post("/ui/me/calendars/test")
+      .then()
+      .statusCode(200)
+      .body(containsString(""""ok":true"""))
+      .body(containsString("1 offene Aufgabe(n)"))
+      .body(containsString("Steuern"))
   }
 }

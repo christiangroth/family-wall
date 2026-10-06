@@ -35,6 +35,33 @@ interface PersonalMessages {
   fun personalCalendarsEmptyMessage(): String
 
   @Message
+  fun calendarsSectionHeading(): String
+
+  @Message
+  fun taskListsSectionHeading(): String
+
+  @Message
+  fun taskListsEmptyMessage(): String
+
+  @Message
+  fun addTaskListButtonTitle(): String
+
+  @Message
+  fun editTaskListButtonTitle(): String
+
+  @Message
+  fun deleteTaskListButtonTitle(): String
+
+  @Message
+  fun taskListModalTitle(): String
+
+  @Message
+  fun editTaskListModalTitle(): String
+
+  @Message
+  fun taskListUrlHint(): String
+
+  @Message
   fun addPersonalCalendarButtonTitle(): String
 
   @Message
@@ -155,4 +182,15 @@ interface PersonalMessages {
 
   @Message
   fun unexpectedError(): String
+
+  // -- task list connection test result ---------------------------------------------------
+
+  @Message
+  fun taskListTestResultNoTasksMessage(): String
+
+  @Message
+  fun taskListTestResultSuccessMessage(openTaskCount: Int, undatedTaskCount: Int): String
+
+  @Message
+  fun taskListTestResultRecurringTasksNote(recurringTaskCount: Int): String
 }

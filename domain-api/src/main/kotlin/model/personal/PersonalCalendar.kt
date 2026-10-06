@@ -1,13 +1,20 @@
 package de.chrgroth.familywall.domain.model.personal
 
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
+import de.chrgroth.familywall.domain.model.calendar.CalendarConnectionTestResult
 import de.chrgroth.familywall.domain.model.user.UserId
 
 @JvmInline
 value class PersonalCalendarId(val value: String)
 
+/** What a personal iCal source delivers: appointments (VEVENT) or a task list (VTODO, e.g. Nextcloud Tasks). */
+enum class PersonalCalendarKind {
+  EVENTS,
+  TASKS,
+}
+
 /**
- * A calendar a user links once as a personal setting, independent of any family. Credentials belong to the owner
+ * A calendar or task list a user links once as a personal setting, independent of any family. Credentials belong to the owner
  * and are never exposed to other users.
  */
 data class PersonalCalendar(
@@ -17,4 +24,17 @@ data class PersonalCalendar(
   val icalUrl: String,
   val color: String,
   val authCredentials: CalendarAuthCredentials? = null,
+  val kind: PersonalCalendarKind = PersonalCalendarKind.EVENTS,
 )
+
+data class TaskListConnectionTestResult(
+  val openTaskCount: Int,
+  val undatedTaskCount: Int,
+  val recurringTaskCount: Int,
+  val sampleTitles: List<String>,
+)
+
+sealed interface PersonalConnectionTestResult {
+  data class Events(val result: CalendarConnectionTestResult) : PersonalConnectionTestResult
+  data class Tasks(val result: TaskListConnectionTestResult) : PersonalConnectionTestResult
+}

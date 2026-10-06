@@ -79,10 +79,10 @@ object ProfileTemplates {
 object PersonalTemplates {
 
   @JvmStatic
-  external fun calendars(calendars: List<PersonalCalendarView>): TemplateInstance
+  external fun calendars(calendars: List<PersonalCalendarView>, taskLists: List<PersonalCalendarView>): TemplateInstance
 
   @JvmStatic
-  external fun `calendars$calendars_table`(calendars: List<PersonalCalendarView>): TemplateInstance
+  external fun `calendars$sources`(calendars: List<PersonalCalendarView>, taskLists: List<PersonalCalendarView>): TemplateInstance
 }
 
 @CheckedTemplate(basePath = "ui/admin")

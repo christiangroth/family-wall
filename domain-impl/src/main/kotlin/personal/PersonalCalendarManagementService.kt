@@ -9,14 +9,17 @@ import de.chrgroth.familywall.domain.calendar.toConnectionTestResult
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.PersonalCalendarError
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
-import de.chrgroth.familywall.domain.model.calendar.CalendarConnectionTestResult
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
+import de.chrgroth.familywall.domain.model.personal.PersonalConnectionTestResult
+import de.chrgroth.familywall.domain.model.personal.TaskListConnectionTestResult
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarConnectionInput
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarInput
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarManagementPort
+import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
@@ -48,6 +51,7 @@ class PersonalCalendarManagementService(
       icalUrl = normalizedUrl,
       color = input.color,
       authCredentials = authCredentials(input.authUsername, input.authPassword, existing = null),
+      kind = input.kind,
     )
     calendarRepository.save(calendar)
     logger.info { "Personal calendar created: ${calendar.id.value} by $username" }
@@ -79,12 +83,9 @@ class PersonalCalendarManagementService(
     return Unit.right()
   }
 
-  override fun testConnection(username: String, input: PersonalCalendarConnectionInput): Either<DomainError, CalendarConnectionTestResult> {
+  override fun testConnection(username: String, input: PersonalCalendarConnectionInput): Either<DomainError, PersonalConnectionTestResult> {
     val user = findUser(username) ?: return PersonalCalendarError.USER_NOT_FOUND.left()
-    val existingCredentials = input.calendarId?.let { calendarId ->
-      val existing = findOwnedCalendar(user, calendarId) ?: return PersonalCalendarError.CALENDAR_NOT_FOUND.left()
-      existing.authCredentials
-    }
+    val existing = input.calendarId?.let { calendarId -> findOwnedCalendar(user, calendarId) ?: return PersonalCalendarError.CALENDAR_NOT_FOUND.left() }
     val normalizedUrl = ICalUrls.normalize(input.icalUrl)
     if (normalizedUrl.isBlank()) {
       return PersonalCalendarError.BLANK_INPUT.left()
@@ -93,13 +94,23 @@ class PersonalCalendarManagementService(
       return PersonalCalendarError.INVALID_URL.left()
     }
 
-    val credentials = authCredentials(input.authUsername, input.authPassword, existingCredentials)
-    val fetched = icalFetch.fetch(normalizedUrl, credentials?.username, credentials?.password).getOrElse { error ->
-      logger.warn { "Testing personal calendar connection failed for $normalizedUrl: ${error.code}" }
-      return error.left()
+    val credentials = authCredentials(input.authUsername, input.authPassword, existing?.authCredentials)
+    val kind = existing?.kind ?: input.kind
+    val result = when (kind) {
+      PersonalCalendarKind.EVENTS -> icalFetch.fetch(normalizedUrl, credentials?.username, credentials?.password)
+        .map { PersonalConnectionTestResult.Events(it.toConnectionTestResult()) }
+      PersonalCalendarKind.TASKS -> icalFetch.fetchTasks(normalizedUrl, credentials?.username, credentials?.password)
+        .map { PersonalConnectionTestResult.Tasks(it.toTaskListConnectionTestResult()) }
     }
-    return fetched.toConnectionTestResult().right()
+    return result.onLeft { error -> logger.warn { "Testing personal ${kind.name} connection failed for $normalizedUrl: ${error.code}" } }
   }
+
+  private fun List<FetchedICalTask>.toTaskListConnectionTestResult() = TaskListConnectionTestResult(
+    openTaskCount = size,
+    undatedTaskCount = count { it.due == null && it.start == null },
+    recurringTaskCount = count { it.hasRecurrenceRule },
+    sampleTitles = map { it.title }.distinct().take(SAMPLE_TITLE_LIMIT),
+  )
 
   // Returns the normalized URL; the color is checked strictly because it ends up in an inline style attribute.
   private fun validate(input: PersonalCalendarInput): Either<DomainError, String> {
@@ -137,5 +148,6 @@ class PersonalCalendarManagementService(
 
   companion object : KLogging() {
     private val HEX_COLOR = Regex("^#[0-9a-fA-F]{6}$")
+    private const val SAMPLE_TITLE_LIMIT = 5
   }
 }

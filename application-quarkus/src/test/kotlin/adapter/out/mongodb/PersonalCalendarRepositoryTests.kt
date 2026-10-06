@@ -3,6 +3,7 @@ package de.chrgroth.familywall.adapter.out.mongodb
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import io.quarkus.test.junit.QuarkusTest
@@ -38,6 +39,15 @@ class PersonalCalendarRepositoryTests {
     calendarRepository.save(calendar)
 
     assertThat(calendarRepository.findById(calendar.id)).isEqualTo(calendar)
+  }
+
+  @Test
+  fun `save and findById keep the kind of a task list`() {
+    val taskList = calendar(UserId(UUID.randomUUID().toString())).copy(kind = PersonalCalendarKind.TASKS)
+
+    calendarRepository.save(taskList)
+
+    assertThat(calendarRepository.findById(taskList.id)?.kind).isEqualTo(PersonalCalendarKind.TASKS)
   }
 
   @Test

@@ -46,6 +46,8 @@ The application is a private family organiser. It lets families share a calendar
 
 - Every user can link their own iCal calendars (e.g. Nextcloud `?export` URLs) once as a **personal setting**, independent of any family: name, URL, colour and optional
   Basic Auth credentials. A connection test is available, using the stored password when an existing calendar is tested with a blank password field.
+- In the same way, users can link their **task lists** (iCal VTODO, e.g. Nextcloud Tasks). Only open tasks count: tasks with status COMPLETED/CANCELLED or a completion
+  timestamp are ignored; recurring tasks are expanded like recurring events, tasks without any date are kept as undated tasks.
 - Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
@@ -150,7 +152,9 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 
-- Outbound ports: `PersonalCalendarRepositoryPort` (MongoDB collection `personal_calendar`) and `ICalFetchPort` (connection test only, no polling yet).
+- Outbound ports: `PersonalCalendarRepositoryPort` (MongoDB collection `personal_calendar`) and `ICalFetchPort` (`fetch` for VEVENTs, `fetchTasks` for VTODOs; connection
+  test only, no polling yet).
+- `PersonalCalendar.kind` distinguishes calendars (`EVENTS`) from task lists (`TASKS`); the kind is fixed when the source is added.
 - `PersonalCalendar` belongs to exactly one user (`ownerId`); calendars of other users are reported as not found, so their existence is not disclosed.
 - A blank password with an unchanged auth username keeps the stored password on update and connection test.
 

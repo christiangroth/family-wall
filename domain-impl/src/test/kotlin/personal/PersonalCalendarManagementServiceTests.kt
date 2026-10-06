@@ -7,6 +7,8 @@ import de.chrgroth.familywall.domain.error.PersonalCalendarError
 import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
+import de.chrgroth.familywall.domain.model.personal.PersonalConnectionTestResult
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -14,6 +16,7 @@ import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarConnectionInput
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarInput
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
+import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
@@ -180,10 +183,10 @@ class PersonalCalendarManagementServiceTests {
 
     val result = service.testConnection("owner", PersonalCalendarConnectionInput("webcal://cloud.example/privat.ics", "chris", "secret"))
 
-    val summary = result.getOrNull()
-    assertThat(summary?.totalEventCount).isEqualTo(2)
-    assertThat(summary?.upcomingEventCount).isEqualTo(1)
-    assertThat(summary?.recurringEventCount).isEqualTo(1)
+    val summary = (result.getOrNull() as PersonalConnectionTestResult.Events).result
+    assertThat(summary.totalEventCount).isEqualTo(2)
+    assertThat(summary.upcomingEventCount).isEqualTo(1)
+    assertThat(summary.recurringEventCount).isEqualTo(1)
   }
 
   @Test
@@ -194,7 +197,60 @@ class PersonalCalendarManagementServiceTests {
 
     val result = service.testConnection("owner", PersonalCalendarConnectionInput(existing.icalUrl, "chris", "", existing.id.value))
 
-    assertThat(result.getOrNull()?.totalEventCount).isEqualTo(0)
+    assertThat((result.getOrNull() as PersonalConnectionTestResult.Events).result.totalEventCount).isEqualTo(0)
+  }
+
+  @Test
+  fun `should store kind when adding a task list`() {
+    val saved = slot<PersonalCalendar>()
+    justRun { calendarRepository.save(capture(saved)) }
+
+    service.addCalendar("owner", input().copy(kind = PersonalCalendarKind.TASKS))
+
+    assertThat(saved.captured.kind).isEqualTo(PersonalCalendarKind.TASKS)
+  }
+
+  @Test
+  fun `should keep kind when updating`() {
+    val existing = calendar().copy(kind = PersonalCalendarKind.TASKS)
+    every { calendarRepository.findById(existing.id) } returns existing
+    val saved = slot<PersonalCalendar>()
+    justRun { calendarRepository.save(capture(saved)) }
+
+    service.updateCalendar("owner", existing.id.value, input().copy(kind = PersonalCalendarKind.EVENTS))
+
+    assertThat(saved.captured.kind).isEqualTo(PersonalCalendarKind.TASKS)
+  }
+
+  @Test
+  fun `should test task list connection and summarize open tasks`() {
+    val due = Instant.now().plus(2, ChronoUnit.DAYS)
+    every { icalFetch.fetchTasks("https://cloud.example/tasks", "chris", "secret") } returns listOf(
+      FetchedICalTask("Steuern", start = null, due = due),
+      FetchedICalTask("Müll", start = null, due = due, hasRecurrenceRule = true),
+      FetchedICalTask("Müll", start = null, due = due.plus(7, ChronoUnit.DAYS), hasRecurrenceRule = true),
+      FetchedICalTask("Keller", start = null, due = null),
+    ).right()
+
+    val result = service.testConnection("owner", PersonalCalendarConnectionInput("https://cloud.example/tasks", "chris", "secret", kind = PersonalCalendarKind.TASKS))
+
+    val summary = (result.getOrNull() as PersonalConnectionTestResult.Tasks).result
+    assertThat(summary.openTaskCount).isEqualTo(4)
+    assertThat(summary.undatedTaskCount).isEqualTo(1)
+    assertThat(summary.recurringTaskCount).isEqualTo(2)
+    assertThat(summary.sampleTitles).containsExactly("Steuern", "Müll", "Keller")
+  }
+
+  @Test
+  fun `should test connection with kind of the existing calendar`() {
+    val existing = calendar().copy(kind = PersonalCalendarKind.TASKS)
+    every { calendarRepository.findById(existing.id) } returns existing
+    every { icalFetch.fetchTasks(existing.icalUrl, "chris", "secret") } returns emptyList<FetchedICalTask>().right()
+
+    val result = service.testConnection("owner", PersonalCalendarConnectionInput(existing.icalUrl, "chris", "", existing.id.value))
+
+    assertThat(result.getOrNull()).isInstanceOf(PersonalConnectionTestResult.Tasks::class.java)
+    verify(exactly = 0) { icalFetch.fetch(any(), any(), any()) }
   }
 
   @Test

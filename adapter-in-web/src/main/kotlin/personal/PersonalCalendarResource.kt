@@ -5,11 +5,11 @@ import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarTestResult
-import de.chrgroth.familywall.adapter.`in`.web.calendar.toApiResult
 import de.chrgroth.familywall.adapter.`in`.web.i18n.CalendarMessages
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.PersonalCalendarError
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarConnectionInput
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarInput
 import de.chrgroth.familywall.domain.port.`in`.personal.PersonalCalendarManagementPort
@@ -55,14 +55,16 @@ class PersonalCalendarResource {
   @GET
   @Produces(MediaType.TEXT_HTML)
   fun calendars(): Response = httpResponseMetrics.timed("page.personal.calendars") {
-    Response.ok(PersonalTemplates.calendars(listCalendarViews())).build()
+    val (calendars, taskLists) = listViewsByKind()
+    Response.ok(PersonalTemplates.calendars(calendars, taskLists)).build()
   }
 
   @GET
   @Path("/table")
   @Produces(MediaType.TEXT_HTML)
   fun calendarsTable(): Response = httpResponseMetrics.timed("fragment.personal.calendars-table") {
-    Response.ok(PersonalTemplates.`calendars$calendars_table`(listCalendarViews())).build()
+    val (calendars, taskLists) = listViewsByKind()
+    Response.ok(PersonalTemplates.`calendars$sources`(calendars, taskLists)).build()
   }
 
   // -- JSON mutation endpoints --------------------------------------------
@@ -76,8 +78,9 @@ class PersonalCalendarResource {
     @FormParam("color") color: String?,
     @FormParam("authUsername") authUsername: String?,
     @FormParam("authPassword") authPassword: String?,
+    @FormParam("kind") kind: String?,
   ): Response = httpResponseMetrics.timed("rest.personal.calendar-add") {
-    val input = PersonalCalendarInput(name.orEmpty(), url.orEmpty(), color.orEmpty(), authUsername, authPassword)
+    val input = PersonalCalendarInput(name.orEmpty(), url.orEmpty(), color.orEmpty(), authUsername, authPassword, kindOf(kind))
     personalCalendarManagement.addCalendar(currentUsername(), input).fold(
       ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },
       ifRight = { Response.ok(ApiResult(true, messages.personalCalendarAddedMessage())).build() },
@@ -122,11 +125,12 @@ class PersonalCalendarResource {
     @FormParam("authUsername") authUsername: String?,
     @FormParam("authPassword") authPassword: String?,
     @FormParam("calendarId") calendarId: String?,
+    @FormParam("kind") kind: String?,
   ): Response = httpResponseMetrics.timed("rest.personal.calendar-connection-test") {
-    val input = PersonalCalendarConnectionInput(url.orEmpty(), authUsername, authPassword, calendarId?.takeIf { it.isNotBlank() })
+    val input = PersonalCalendarConnectionInput(url.orEmpty(), authUsername, authPassword, calendarId?.takeIf { it.isNotBlank() }, kindOf(kind))
     personalCalendarManagement.testConnection(currentUsername(), input).fold(
       ifLeft = { error -> Response.ok(CalendarTestResult(false, errorMessage(error.code))).build() },
-      ifRight = { result -> Response.ok(result.toApiResult(calendarMessages)).build() },
+      ifRight = { result -> Response.ok(result.toApiResult(messages, calendarMessages)).build() },
     )
   }
 
@@ -134,8 +138,14 @@ class PersonalCalendarResource {
 
   private fun currentUsername(): String = securityIdentity.principal.name
 
-  private fun listCalendarViews(): List<PersonalCalendarView> =
-    personalCalendarManagement.listCalendars(currentUsername()).getOrElse { emptyList() }.map { it.toView() }
+  // Unknown values fall back to a calendar: the form only ever sends the two enum names.
+  private fun kindOf(kind: String?): PersonalCalendarKind = PersonalCalendarKind.entries.find { it.name == kind } ?: PersonalCalendarKind.EVENTS
+
+  private fun listViewsByKind(): Pair<List<PersonalCalendarView>, List<PersonalCalendarView>> {
+    val sources = personalCalendarManagement.listCalendars(currentUsername()).getOrElse { emptyList() }
+    val (taskLists, calendars) = sources.partition { it.kind == PersonalCalendarKind.TASKS }
+    return calendars.map { it.toView() } to taskLists.map { it.toView() }
+  }
 
   private fun errorMessage(code: String): String = when (code) {
     PersonalCalendarError.CALENDAR_NOT_FOUND.code -> messages.personalCalendarNotFoundError()

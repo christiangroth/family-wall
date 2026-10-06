@@ -15,6 +15,9 @@ class PersonalCalendarDocument {
   lateinit var icalUrl: String
   lateinit var color: String
   var authCredentials: CalendarAuthCredentialsDocument? = null
+
+  // Nullable: documents written before task lists existed have no kind and are calendars (EVENTS).
+  var kind: String? = null
 }
 
 @ApplicationScoped

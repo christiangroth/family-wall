@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.adapter.out.ical
 
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
+import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -11,7 +12,8 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /**
- * Minimal iCal (RFC 5545) parser covering exactly what this app needs: VEVENT SUMMARY/DTSTART/DTEND/RRULE/EXDATE.
+ * Minimal iCal (RFC 5545) parser covering exactly what this app needs: VEVENT SUMMARY/DTSTART/DTEND/RRULE/EXDATE and
+ * VTODO SUMMARY/DTSTART/DUE/STATUS/COMPLETED/RRULE/EXDATE (Nextcloud task lists).
  * Floating and TZID date-times are interpreted as UTC – good enough for a first version, see ADR backlog.
  *
  * Recurring events (RRULE) are expanded into concrete occurrences rather than kept as a single far-away DTSTART.
@@ -25,6 +27,7 @@ object ICalParser {
 
   private const val RECURRENCE_WINDOW_DAYS = 14L
   private const val MAX_OCCURRENCES = 10_000
+  private val CLOSED_TASK_STATUSES = setOf("COMPLETED", "CANCELLED")
 
   private val dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
   private val dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
@@ -72,6 +75,81 @@ object ICalParser {
     }
 
     return events
+  }
+
+  /**
+   * Parses open VTODOs: tasks with STATUS COMPLETED/CANCELLED or a COMPLETED timestamp are skipped. Recurring tasks are
+   * expanded like events, anchored on DUE (or DTSTART when there is no DUE); tasks without any date are returned once,
+   * undated.
+   */
+  fun parseTasks(icalContent: String, now: Instant = Instant.now()): List<FetchedICalTask> {
+    val tasks = mutableListOf<FetchedICalTask>()
+    var title: String? = null
+    var start: Instant? = null
+    var due: Instant? = null
+    var rruleLine: String? = null
+    var excluded = mutableSetOf<Instant>()
+    var isClosed = false
+    var inTodo = false
+
+    unfoldLines(icalContent).forEach { line ->
+      when {
+        line == "BEGIN:VTODO" -> {
+          inTodo = true
+          title = null
+          start = null
+          due = null
+          rruleLine = null
+          excluded = mutableSetOf()
+          isClosed = false
+        }
+
+        line == "END:VTODO" -> {
+          inTodo = false
+          val resolvedTitle = title
+          if (resolvedTitle != null && !isClosed) {
+            tasks += taskOccurrences(resolvedTitle, start, due, rruleLine, excluded, now)
+          }
+        }
+
+        inTodo && line.startsWith("SUMMARY") -> title = valueOf(line)
+        inTodo && line.startsWith("DTSTART") -> start = parseDateTime(line)
+        inTodo && line.startsWith("DUE") -> due = parseDateTime(line)
+        inTodo && line.startsWith("STATUS") -> isClosed = isClosed || valueOf(line) in CLOSED_TASK_STATUSES
+        inTodo && line.startsWith("COMPLETED") -> isClosed = true
+        inTodo && line.startsWith("RRULE") -> rruleLine = line
+        inTodo && line.startsWith("EXDATE") -> excluded += line.substringAfter(':').split(",").mapNotNull(::parseDateTimeValue)
+      }
+    }
+
+    return tasks
+  }
+
+  private fun taskOccurrences(
+    title: String,
+    start: Instant?,
+    due: Instant?,
+    rruleLine: String?,
+    excluded: Set<Instant>,
+    now: Instant,
+  ): List<FetchedICalTask> {
+    val anchor = due ?: start
+    if (rruleLine == null || anchor == null) {
+      return listOf(FetchedICalTask(title, start, due, hasRecurrenceRule = rruleLine != null))
+    }
+
+    val rule = parseRecurrenceRule(rruleLine)
+    val windowEnd = now.plus(RECURRENCE_WINDOW_DAYS, ChronoUnit.DAYS)
+    val anchors = rule?.let { expandOccurrences(it, anchor, excluded, now, windowEnd) }.orEmpty().ifEmpty { listOf(anchor) }
+    val startOffset = start?.let { Duration.between(anchor, it) }
+    return anchors.map { occurrence ->
+      FetchedICalTask(
+        title = title,
+        start = startOffset?.let { occurrence.plus(it) },
+        due = due?.let { occurrence },
+        hasRecurrenceRule = true,
+      )
+    }
   }
 
   private fun eventOccurrences(
