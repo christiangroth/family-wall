@@ -1,3 +1,13 @@
+# 0.17.0 (2026.10.06)
+
+## New Features
+* Persönlicher Bereich: Neuer Einstieg über das Symbol in der Navigationsleiste mit Projekten sowie Kalendern & Aufgaben.
+* Projekte: Eigene Projekte lassen sich hierarchisch anlegen (z.B. IT › Coding › Family-Wall), umbenennen, verschieben, archivieren und samt Unterprojekten löschen.
+
+
+
+---
+
 # 0.16.0 (2026.10.06)
 
 ## New Features
