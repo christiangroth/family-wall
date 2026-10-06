@@ -1,1 +1,0 @@
-* Persönliche Aufgabenlisten: Unter „Profil → Meine Kalender & Aufgaben“ lassen sich jetzt auch Nextcloud-Aufgabenlisten hinterlegen; der Verbindungstest zeigt offene Aufgaben (erledigte werden ignoriert).

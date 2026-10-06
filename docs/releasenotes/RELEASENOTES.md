@@ -1,3 +1,12 @@
+# 0.15.0 (2026.10.06)
+
+## New Features
+* Persönliche Aufgabenlisten: Unter „Profil → Meine Kalender & Aufgaben“ lassen sich jetzt auch Nextcloud-Aufgabenlisten hinterlegen; der Verbindungstest zeigt offene Aufgaben (erledigte werden ignoriert).
+
+
+
+---
+
 # 0.14.0 (2026.10.06)
 
 ## New Features
