@@ -74,3 +74,12 @@ enum class FreestylePlanError(override val code: String) : DomainError {
   INVALID_EVALUATION_REGEX("PLAN-012"),
   ;
 }
+
+enum class PersonalCalendarError(override val code: String) : DomainError {
+  CALENDAR_NOT_FOUND("PERSONAL-CALENDAR-001"),
+  USER_NOT_FOUND("PERSONAL-CALENDAR-002"),
+  BLANK_INPUT("PERSONAL-CALENDAR-003"),
+  INVALID_URL("PERSONAL-CALENDAR-004"),
+  INVALID_COLOR("PERSONAL-CALENDAR-005"),
+  ;
+}

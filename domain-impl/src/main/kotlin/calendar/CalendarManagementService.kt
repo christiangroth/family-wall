@@ -50,7 +50,7 @@ class CalendarManagementService(
 
   override fun addCalendar(familyId: String, username: String, input: CalendarInput): Either<DomainError, FamilyCalendar> {
     val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
-    val normalizedUrl = normalizeIcalUrl(input.icalUrl.trim())
+    val normalizedUrl = ICalUrls.normalize(input.icalUrl)
     validateInput(input, normalizedUrl)?.let { return it.left() }
 
     val calendar = FamilyCalendar(
@@ -70,7 +70,7 @@ class CalendarManagementService(
 
   override fun updateCalendar(familyId: String, username: String, calendarId: String, input: CalendarInput): Either<DomainError, FamilyCalendar> {
     val family = requireActiveMember(familyId, username).getOrElse { return it.left() }
-    val normalizedUrl = normalizeIcalUrl(input.icalUrl.trim())
+    val normalizedUrl = ICalUrls.normalize(input.icalUrl)
     validateInput(input, normalizedUrl)?.let { return it.left() }
     val existing = calendarRepository.findById(CalendarId(calendarId)) ?: return CalendarError.CALENDAR_NOT_FOUND.left()
     if (existing.familyId != family.id) {
@@ -146,11 +146,11 @@ class CalendarManagementService(
 
   override fun testConnection(familyId: String, username: String, icalUrl: String): Either<DomainError, CalendarConnectionTestResult> {
     requireActiveMember(familyId, username).getOrElse { return it.left() }
-    val normalizedUrl = normalizeIcalUrl(icalUrl.trim())
+    val normalizedUrl = ICalUrls.normalize(icalUrl)
     if (normalizedUrl.isBlank()) {
       return CalendarError.BLANK_INPUT.left()
     }
-    if (!normalizedUrl.startsWith("http://") && !normalizedUrl.startsWith("https://")) {
+    if (!ICalUrls.isHttp(normalizedUrl)) {
       return CalendarError.INVALID_URL.left()
     }
 
@@ -159,14 +159,7 @@ class CalendarManagementService(
       return error.left()
     }
 
-    val now = Instant.now()
-    val upcomingWindowEnd = now.plus(UPCOMING_WINDOW_DAYS, ChronoUnit.DAYS)
-    return CalendarConnectionTestResult(
-      totalEventCount = fetched.size,
-      upcomingEventCount = fetched.count { it.end.isAfter(now) && it.start.isBefore(upcomingWindowEnd) },
-      recurringEventCount = fetched.count { it.hasRecurrenceRule },
-      sampleTitles = fetched.sortedBy { it.start }.take(SAMPLE_TITLE_LIMIT).map { it.title },
-    ).right()
+    return fetched.toConnectionTestResult().right()
   }
 
   private fun pollCalendarBestEffort(calendarId: CalendarId) {
@@ -190,15 +183,11 @@ class CalendarManagementService(
     if (input.name.isBlank() || normalizedUrl.isBlank()) {
       return CalendarError.BLANK_INPUT
     }
-    if (!normalizedUrl.startsWith("http://") && !normalizedUrl.startsWith("https://")) {
+    if (!ICalUrls.isHttp(normalizedUrl)) {
       return CalendarError.INVALID_URL
     }
     return null
   }
-
-  // webcal:// is a client convention (Google/Apple secret feed links); the feed itself is always served over HTTPS
-  private fun normalizeIcalUrl(url: String): String =
-    if (url.startsWith(WEBCAL_SCHEME, ignoreCase = true)) "https://" + url.substring(WEBCAL_SCHEME.length) else url
 
   private fun CalendarInput.toAuthCredentials(): CalendarAuthCredentials? {
     val authUser = authUsername?.trim().orEmpty()
@@ -220,8 +209,5 @@ class CalendarManagementService(
 
   companion object : KLogging() {
     private const val EVENT_RETENTION_DAYS = 14L
-    private const val UPCOMING_WINDOW_DAYS = 7L
-    private const val SAMPLE_TITLE_LIMIT = 5
-    private const val WEBCAL_SCHEME = "webcal://"
   }
 }

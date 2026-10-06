@@ -4,6 +4,7 @@ import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarView
 import de.chrgroth.familywall.adapter.`in`.web.calendar.EventView
 import de.chrgroth.familywall.adapter.`in`.web.family.FamilyView
 import de.chrgroth.familywall.adapter.`in`.web.family.InvitationView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDetailView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanListView
 import de.chrgroth.familywall.domain.model.config.ConfigurationStats
@@ -72,6 +73,16 @@ object ProfileTemplates {
     errorMessage: String?,
     csrfToken: String,
   ): TemplateInstance
+}
+
+@CheckedTemplate(basePath = "ui/me")
+object PersonalTemplates {
+
+  @JvmStatic
+  external fun calendars(calendars: List<PersonalCalendarView>): TemplateInstance
+
+  @JvmStatic
+  external fun `calendars$calendars_table`(calendars: List<PersonalCalendarView>): TemplateInstance
 }
 
 @CheckedTemplate(basePath = "ui/admin")

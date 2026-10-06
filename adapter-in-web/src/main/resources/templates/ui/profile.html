@@ -72,6 +72,17 @@
                 </div>
             </div>
 
+            <!-- Personal Settings -->
+            <div class="col-12 col-md-6">
+                <div class="card app-card p-4 h-100">
+                    <h2 class="fs-6 fw-semibold mb-3" data-testid="personal-settings-heading">{personal:personalSettingsHeading()}</h2>
+                    <p class="text-secondary mb-3">{personal:personalSettingsDescription()}</p>
+                    <ul class="list-unstyled mb-0">
+                        <li><a href="/ui/me/calendars" class="text-decoration-none" data-testid="personal-calendars-link"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{personal:personalCalendarsLinkLabel()}</a></li>
+                    </ul>
+                </div>
+            </div>
+
         </div>
     </div>
     {/content}

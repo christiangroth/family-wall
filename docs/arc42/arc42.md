@@ -42,6 +42,13 @@ The application is a private family organiser. It lets families share a calendar
   - **Filtered (b):** Only the user's own assigned events are shown. This mode can be toggled when assignments exist.
 - The calendar always displays **today + next 2 days** by default. The user can switch to **today only** or **today + next 6 days**.
 
+### Personal Settings
+
+- Every user can link their own iCal calendars (e.g. Nextcloud `?export` URLs) once as a **personal setting**, independent of any family: name, URL, colour and optional
+  Basic Auth credentials. A connection test is available, using the stored password when an existing calendar is tested with a blank password field.
+- Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
+- See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
+
 ## Quality Goals
 
 ...
@@ -140,6 +147,12 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 - `webcal://` feed URLs (used by Google Calendar and Apple/iCloud secret links) are normalized to `https://` before fetching; the HTTP client follows redirects, since both
   providers may redirect the ICS request.
 - Any change to a family's events (poll, calendar add/edit/delete) calls `CalendarRefreshPort.notifyEventsChanged`, which pushes a live update to that family's dashboard via SSE.
+
+**Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
+
+- Outbound ports: `PersonalCalendarRepositoryPort` (MongoDB collection `personal_calendar`) and `ICalFetchPort` (connection test only, no polling yet).
+- `PersonalCalendar` belongs to exactly one user (`ownerId`); calendars of other users are reported as not found, so their existence is not disclosed.
+- A blank password with an unchanged auth username keeps the stored password on update and connection test.
 
 # Runtime View
 

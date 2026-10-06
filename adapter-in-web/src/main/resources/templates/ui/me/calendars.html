@@ -1,0 +1,269 @@
+{#include layout.html}
+    {#title}{appName} – {personal:personalCalendarsHeading()}{/title}
+    {#content}
+    <div class="app-page-container py-4 px-3 px-md-4">
+        <nav aria-label="breadcrumb" class="page-breadcrumb">
+            <ol class="breadcrumb">
+                {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
+                <li class="breadcrumb-item"><a href="/ui/profile" class="breadcrumb-link" data-testid="breadcrumb-profile">{personal:profileBreadcrumbLabel()}</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{personal:personalCalendarsBreadcrumbLabel()}</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex align-items-center mb-2 gap-3">
+            <h1 class="fs-4 fw-semibold mb-0">{personal:personalCalendarsHeading()}</h1>
+            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#personalCalendarModal" data-testid="add-personal-calendar-button" title="{personal:addPersonalCalendarButtonTitle()}" aria-label="{personal:addPersonalCalendarButtonTitle()}">
+                <i class="bi bi-plus-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+        <p class="text-secondary small mb-4">{personal:personalCalendarsDescription()}</p>
+
+        <div id="personal-calendars-message" class="d-none mb-4" role="alert"></div>
+
+        <div class="card app-card">
+            <div class="table-responsive">
+                <table class="table table-sm table-striped mb-0 app-table" data-testid="personal-calendars-table">
+                    <thead>
+                        <tr>
+                            <th>{personal:colorColumnHeader()}</th>
+                            <th>{personal:nameColumnHeader()}</th>
+                            <th>{personal:urlColumnHeader()}</th>
+                            <th>{personal:authColumnHeader()}</th>
+                            <th class="text-end">{personal:actionsColumnHeader()}</th>
+                        </tr>
+                    </thead>
+                    <tbody id="personal-calendars-table-body">
+                        {#fragment id="calendars_table"}
+                        {#for calendar in calendars}
+                        <tr data-testid="personal-calendar-row" data-calendar-id="{calendar.id}">
+                            <td><span class="rounded-circle d-inline-block" style="width:14px;height:14px;background-color:{calendar.color};" data-testid="personal-calendar-color"></span></td>
+                            <td data-testid="personal-calendar-name">{calendar.name}</td>
+                            <td class="text-break" data-testid="personal-calendar-url">{calendar.url}</td>
+                            <td data-testid="personal-calendar-auth">{#if calendar.authUsername}{calendar.authUsername}{#else}<span class="text-secondary">{personal:noAuthLabel()}</span>{/if}</td>
+                            <td class="text-end text-nowrap">
+                                <button type="button" class="btn btn-app-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#personalCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-calendar-url="{calendar.url}" data-calendar-color="{calendar.color}" data-calendar-auth-username="{calendar.authUsername}" data-testid="edit-personal-calendar-button" title="{personal:editPersonalCalendarButtonTitle()}" aria-label="{personal:editPersonalCalendarButtonTitle()}">
+                                    <i class="bi bi-pencil" aria-hidden="true"></i>
+                                </button>
+                                <button type="button" class="btn btn-app-danger btn-sm" data-bs-toggle="modal" data-bs-target="#deletePersonalCalendarModal" data-calendar-id="{calendar.id}" data-calendar-name="{calendar.name}" data-testid="delete-personal-calendar-button" title="{personal:deletePersonalCalendarButtonTitle()}" aria-label="{personal:deletePersonalCalendarButtonTitle()}">
+                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {#else}
+                        <tr data-testid="personal-calendars-empty">
+                            <td colspan="5" class="text-secondary">{personal:personalCalendarsEmptyMessage()}</td>
+                        </tr>
+                        {/for}
+                        {/fragment}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Personal Calendar Modal -->
+    <div class="modal fade" id="personalCalendarModal" tabindex="-1" aria-labelledby="personalCalendarModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="personalCalendarModalLabel">{personal:personalCalendarModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{personal:closeAriaLabel()}"></button>
+                </div>
+                <form id="personalCalendarForm" autocomplete="off">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="personalCalendarName" class="form-label">{personal:nameLabel()}</label>
+                            <input type="text" class="form-control app-form-control" id="personalCalendarName" name="name" required data-testid="personal-calendar-name-input">
+                        </div>
+                        <div class="mb-3">
+                            <label for="personalCalendarUrl" class="form-label">{personal:urlLabel()}</label>
+                            <input type="text" class="form-control app-form-control" id="personalCalendarUrl" name="url" required data-testid="personal-calendar-url-input">
+                            <div class="text-secondary small mt-1">{personal:urlHint()}</div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="personalCalendarColor" class="form-label">{personal:colorLabel()}</label>
+                            <input type="color" class="form-control app-form-control" id="personalCalendarColor" name="color" value="#1db954" data-testid="personal-calendar-color-input">
+                        </div>
+                        <div class="mb-3">
+                            <label for="personalCalendarAuthUsername" class="form-label">{personal:authUsernameLabel()}</label>
+                            <input type="text" class="form-control app-form-control" id="personalCalendarAuthUsername" name="authUsername" autocomplete="off" data-testid="personal-calendar-auth-username-input">
+                        </div>
+                        <div class="mb-3">
+                            <label for="personalCalendarAuthPassword" class="form-label">{personal:authPasswordLabel()}</label>
+                            <input type="password" class="form-control app-form-control" id="personalCalendarAuthPassword" name="authPassword" autocomplete="new-password" data-testid="personal-calendar-auth-password-input">
+                            <div id="personalCalendarPasswordKeepHint" class="text-secondary small mt-1 d-none">{personal:authPasswordKeepHint()}</div>
+                        </div>
+                        <div id="personalCalendarTestResult" class="alert d-none mb-0" role="status" data-testid="personal-calendar-test-result"></div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-app-secondary me-auto" id="testPersonalCalendarConnectionBtn" title="{personal:testConnectionButtonTitle()}" aria-label="{personal:testConnectionButtonTitle()}" data-testid="test-personal-calendar-connection-button">
+                            <i class="bi bi-emoji-smile" aria-hidden="true"></i>
+                            {personal:testConnectionButtonTitle()}
+                        </button>
+                        <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{personal:cancelButtonTitle()}" aria-label="{personal:cancelButtonTitle()}">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                        <button type="submit" class="btn btn-app-primary" data-testid="personal-calendar-submit-button" title="{personal:saveButtonTitle()}" aria-label="{personal:saveButtonTitle()}">
+                            <i class="bi bi-check-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Personal Calendar Confirmation Modal -->
+    <div class="modal fade" id="deletePersonalCalendarModal" tabindex="-1" aria-labelledby="deletePersonalCalendarModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content app-modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="deletePersonalCalendarModalLabel">{personal:deletePersonalCalendarModalTitle()}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{personal:closeAriaLabel()}"></button>
+                </div>
+                <div class="modal-body">
+                    <p>{personal:deletePersonalCalendarConfirmationPrefix()} <strong id="deletePersonalCalendarName" data-testid="delete-personal-calendar-name"></strong> {personal:deletePersonalCalendarConfirmationSuffix()}</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-app-secondary" data-bs-dismiss="modal" title="{personal:cancelButtonTitle()}" aria-label="{personal:cancelButtonTitle()}">
+                        <i class="bi bi-x-lg" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="btn btn-app-danger" id="confirmDeletePersonalCalendarBtn" data-testid="confirm-delete-personal-calendar-button" title="{personal:deleteButtonTitle()}" aria-label="{personal:deleteButtonTitle()}">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {/content}
+    {#scripts}
+    <script>
+        (function () {
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var baseUrl = '/ui/me/calendars';
+            var messagePanel = document.getElementById('personal-calendars-message');
+            var messageTimer = null;
+            var closeAriaLabel = '{msg:closeAriaLabel()}';
+
+            function showMessage(ok, message) {
+                if (messageTimer) { clearTimeout(messageTimer); }
+                messagePanel.className = 'alert alert-dismissible mb-4 ' + (ok ? 'alert-success' : 'alert-danger');
+                messagePanel.setAttribute('data-testid', ok ? 'success-message' : 'error-message');
+                messagePanel.textContent = message;
+                var closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'btn-close';
+                closeButton.setAttribute('data-bs-dismiss', 'alert');
+                closeButton.setAttribute('aria-label', closeAriaLabel);
+                messagePanel.appendChild(closeButton);
+                messageTimer = setTimeout(function () {
+                    messagePanel.className = 'd-none mb-4';
+                    messagePanel.removeAttribute('data-testid');
+                }, 5000);
+            }
+
+            async function refreshCalendars() {
+                try {
+                    var response = await fetch(baseUrl + '/table', { cache: 'no-store' });
+                    document.getElementById('personal-calendars-table-body').innerHTML = await response.text();
+                } catch (e) {
+                    showMessage(false, '{personal:refreshFailedMessage()}');
+                }
+            }
+
+            async function send(method, url, formData) {
+                var options = { method: method, headers: { 'X-CSRF-Token': csrfToken } };
+                if (formData) {
+                    options.headers['Content-Type'] = 'application/x-www-form-urlencoded';
+                    options.body = new URLSearchParams(formData).toString();
+                }
+                try {
+                    var response = await fetch(url, options);
+                    return await response.json();
+                } catch (e) {
+                    return { ok: false, message: '{personal:networkErrorMessage()}' };
+                }
+            }
+
+            var modal = document.getElementById('personalCalendarModal');
+            var modalLabel = document.getElementById('personalCalendarModalLabel');
+            var form = document.getElementById('personalCalendarForm');
+            var testResult = document.getElementById('personalCalendarTestResult');
+            var testButton = document.getElementById('testPersonalCalendarConnectionBtn');
+            var passwordKeepHint = document.getElementById('personalCalendarPasswordKeepHint');
+            var calendarIdToEdit = null;
+
+            function hideTestResult() {
+                testResult.className = 'alert d-none mb-0';
+                testResult.textContent = '';
+            }
+
+            function showTestResult(ok, message) {
+                testResult.className = 'alert mb-0 ' + (ok ? 'alert-success' : 'alert-danger');
+                testResult.textContent = message;
+            }
+
+            modal.addEventListener('show.bs.modal', function (event) {
+                var trigger = event.relatedTarget;
+                calendarIdToEdit = trigger.getAttribute('data-calendar-id');
+                hideTestResult();
+                form.reset();
+                if (calendarIdToEdit) {
+                    modalLabel.textContent = '{personal:editPersonalCalendarModalTitle()}';
+                    document.getElementById('personalCalendarName').value = trigger.getAttribute('data-calendar-name') || '';
+                    document.getElementById('personalCalendarUrl').value = trigger.getAttribute('data-calendar-url') || '';
+                    document.getElementById('personalCalendarColor').value = trigger.getAttribute('data-calendar-color') || '#1db954';
+                    document.getElementById('personalCalendarAuthUsername').value = trigger.getAttribute('data-calendar-auth-username') || '';
+                    passwordKeepHint.classList.toggle('d-none', !trigger.getAttribute('data-calendar-auth-username'));
+                } else {
+                    modalLabel.textContent = '{personal:personalCalendarModalTitle()}';
+                    passwordKeepHint.classList.add('d-none');
+                }
+            });
+
+            testButton.addEventListener('click', async function () {
+                var url = document.getElementById('personalCalendarUrl').value.trim();
+                if (!url) {
+                    showTestResult(false, '{personal:enterUrlFirstMessage()}');
+                    return;
+                }
+                testButton.disabled = true;
+                showTestResult(true, '{personal:testingConnectionMessage()}');
+                var result = await send('POST', baseUrl + '/test', {
+                    url: url,
+                    authUsername: document.getElementById('personalCalendarAuthUsername').value,
+                    authPassword: document.getElementById('personalCalendarAuthPassword').value,
+                    calendarId: calendarIdToEdit || ''
+                });
+                testButton.disabled = false;
+                showTestResult(result.ok, result.message);
+            });
+
+            form.addEventListener('submit', async function (e) {
+                e.preventDefault();
+                var method = calendarIdToEdit ? 'POST' : 'PUT';
+                var url = calendarIdToEdit ? baseUrl + '/' + encodeURIComponent(calendarIdToEdit) : baseUrl;
+                var result = await send(method, url, new FormData(form));
+                if (result.ok) {
+                    bootstrap.Modal.getInstance(modal).hide();
+                    form.reset();
+                    await refreshCalendars();
+                }
+                showMessage(result.ok, result.message);
+            });
+
+            var deleteModal = document.getElementById('deletePersonalCalendarModal');
+            var calendarIdToDelete = null;
+            deleteModal.addEventListener('show.bs.modal', function (event) {
+                calendarIdToDelete = event.relatedTarget.getAttribute('data-calendar-id');
+                document.getElementById('deletePersonalCalendarName').textContent = event.relatedTarget.getAttribute('data-calendar-name');
+            });
+            document.getElementById('confirmDeletePersonalCalendarBtn').addEventListener('click', async function () {
+                var result = await send('DELETE', baseUrl + '/' + encodeURIComponent(calendarIdToDelete));
+                bootstrap.Modal.getInstance(deleteModal).hide();
+                showMessage(result.ok, result.message);
+                if (result.ok) { await refreshCalendars(); }
+            });
+        }());
+    </script>
+    {/scripts}
+{/include}

@@ -1,0 +1,158 @@
+package de.chrgroth.familywall.adapter.`in`.web.i18n
+
+import io.quarkus.qute.i18n.Message
+import io.quarkus.qute.i18n.MessageBundle
+
+@MessageBundle("personal")
+interface PersonalMessages {
+
+  // -- profile entry point ---------------------------------------------------
+
+  @Message
+  fun personalSettingsHeading(): String
+
+  @Message
+  fun personalSettingsDescription(): String
+
+  @Message
+  fun personalCalendarsLinkLabel(): String
+
+  // -- personal calendars page ---------------------------------------------------
+
+  @Message
+  fun profileBreadcrumbLabel(): String
+
+  @Message
+  fun personalCalendarsBreadcrumbLabel(): String
+
+  @Message
+  fun personalCalendarsHeading(): String
+
+  @Message
+  fun personalCalendarsDescription(): String
+
+  @Message
+  fun personalCalendarsEmptyMessage(): String
+
+  @Message
+  fun addPersonalCalendarButtonTitle(): String
+
+  @Message
+  fun colorColumnHeader(): String
+
+  @Message
+  fun nameColumnHeader(): String
+
+  @Message
+  fun urlColumnHeader(): String
+
+  @Message
+  fun authColumnHeader(): String
+
+  @Message
+  fun actionsColumnHeader(): String
+
+  @Message
+  fun noAuthLabel(): String
+
+  @Message
+  fun editPersonalCalendarButtonTitle(): String
+
+  @Message
+  fun deletePersonalCalendarButtonTitle(): String
+
+  @Message
+  fun personalCalendarModalTitle(): String
+
+  @Message
+  fun editPersonalCalendarModalTitle(): String
+
+  @Message
+  fun closeAriaLabel(): String
+
+  @Message
+  fun nameLabel(): String
+
+  @Message
+  fun urlLabel(): String
+
+  @Message
+  fun urlHint(): String
+
+  @Message
+  fun colorLabel(): String
+
+  @Message
+  fun authUsernameLabel(): String
+
+  @Message
+  fun authPasswordLabel(): String
+
+  @Message
+  fun authPasswordKeepHint(): String
+
+  @Message
+  fun testConnectionButtonTitle(): String
+
+  @Message
+  fun cancelButtonTitle(): String
+
+  @Message
+  fun saveButtonTitle(): String
+
+  @Message
+  fun deletePersonalCalendarModalTitle(): String
+
+  @Message
+  fun deletePersonalCalendarConfirmationPrefix(): String
+
+  @Message
+  fun deletePersonalCalendarConfirmationSuffix(): String
+
+  @Message
+  fun deleteButtonTitle(): String
+
+  @Message
+  fun refreshFailedMessage(): String
+
+  @Message
+  fun networkErrorMessage(): String
+
+  @Message
+  fun enterUrlFirstMessage(): String
+
+  @Message
+  fun testingConnectionMessage(): String
+
+  // -- personal calendar resource messages ---------------------------------------------------
+
+  @Message
+  fun personalCalendarAddedMessage(): String
+
+  @Message
+  fun personalCalendarUpdatedMessage(): String
+
+  @Message
+  fun personalCalendarDeletedMessage(): String
+
+  @Message
+  fun personalCalendarNotFoundError(): String
+
+  @Message
+  fun userNotFoundError(): String
+
+  @Message
+  fun blankInputError(): String
+
+  @Message
+  fun invalidUrlError(): String
+
+  @Message
+  fun invalidColorError(): String
+
+  @Message
+  fun fetchFailedError(): String
+
+  @Message
+  fun unexpectedError(): String
+}
