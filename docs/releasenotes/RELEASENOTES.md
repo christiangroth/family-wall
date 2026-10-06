@@ -1,3 +1,12 @@
+# 0.14.0 (2026.10.06)
+
+## New Features
+* Persönliche Kalender: Unter „Profil → Meine Kalender“ kann jeder seine Nextcloud-Kalender (inkl. optionaler Zugangsdaten) einmal persönlich hinterlegen und die Verbindung testen.
+
+
+
+---
+
 # 0.13.6 (2026.09.22)
 
 ## Bugfixes / Chore
