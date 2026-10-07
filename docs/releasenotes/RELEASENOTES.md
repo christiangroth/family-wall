@@ -1,3 +1,12 @@
+# 0.21.0 (2026.10.07)
+
+## New Features
+* Arbeitszeiten: Im persönlichen Bereich lassen sich pro Wochentag keine, eine oder mehrere typische Arbeitszeiten hinterlegen (mit Übertragen auf Montag bis Freitag).
+
+
+
+---
+
 # 0.20.0 (2026.10.06)
 
 ## New Features
