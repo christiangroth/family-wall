@@ -1,3 +1,12 @@
+# 0.25.0 (2026.10.07)
+
+## New Features
+* Projekte: Archivieren und Wiederherstellen wirken jetzt auf das Projekt samt allen Unterprojekten.
+
+
+
+---
+
 # 0.24.1 (2026.10.07)
 
 ## Bugfixes / Chore
