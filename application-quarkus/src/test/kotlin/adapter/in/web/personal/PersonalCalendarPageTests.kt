@@ -121,7 +121,7 @@ class PersonalCalendarPageTests {
   }
 
   @Test
-  fun `profile page links to personal calendars`() {
+  fun `profile page no longer contains the personal settings card`() {
     owner()
 
     given()
@@ -129,7 +129,8 @@ class PersonalCalendarPageTests {
       .get("/ui/profile")
       .then()
       .statusCode(200)
-      .body(containsString("""href="/ui/me/calendars""""))
+      .body(not(containsString("""data-testid="personal-settings-heading"""")))
+      .body(not(containsString("""href="/ui/me/calendars"""")))
   }
 
   @Test

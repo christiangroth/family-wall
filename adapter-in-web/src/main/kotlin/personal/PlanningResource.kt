@@ -26,7 +26,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-@Path("/ui/me/planning")
+@Path("/ui/me/stages/rhythm")
 @ApplicationScoped
 @Authenticated
 @Suppress("Unused")

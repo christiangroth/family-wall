@@ -15,6 +15,7 @@ import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import java.time.DayOfWeek
 import java.time.Instant
@@ -45,7 +46,7 @@ class PlanningPageTests {
       .contentType("application/x-www-form-urlencoded")
       .formParams(params.toMap())
       .`when`()
-      .post("/ui/me/planning")
+      .post("/ui/me/stages/rhythm")
       .then()
       .statusCode(200)
 
@@ -60,7 +61,7 @@ class PlanningPageTests {
     assertThat(rhythm.anchorDate).isEqualTo(LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))
     assertThat(rhythm.rules).isEqualTo(PlanningRules(maxProjects = 3, maxGoalsPerProject = null))
 
-    given().`when`().get("/ui/me/planning").then()
+    given().`when`().get("/ui/me/stages/rhythm").then()
       .statusCode(200)
       .body(containsString("""data-testid="planning-current-stage""""))
       .body(containsString("""data-testid="planning-next-stage""""))
@@ -90,5 +91,20 @@ class PlanningPageTests {
     save("unit" to "WEEKS", "length" to "zwei").body(containsString(""""ok":false"""))
     save("unit" to "DAYS", "length" to "10", "maxProjects" to "0").body(containsString(""""ok":false"""))
     save("unit" to "MONTHS", "length" to "1").body(containsString(""""ok":false"""))
+  }
+
+  @Test
+  fun `planning rhythm is a sub page of the stage planning`() {
+    owner()
+
+    given().`when`().get("/ui/me/stages").then()
+      .statusCode(200)
+      .body(containsString("""data-testid="stage-rhythm-link""""))
+    given().`when`().get("/ui/me/stages/rhythm").then()
+      .statusCode(200)
+      .body(containsString("""data-testid="breadcrumb-stages""""))
+    given().`when`().get("/ui/me").then()
+      .statusCode(200)
+      .body(not(containsString("""href="/ui/me/stages/rhythm"""")))
   }
 }

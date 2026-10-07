@@ -61,7 +61,8 @@ The application is a private family organiser. It lets families share a calendar
 - Every project (on any level) has **goals**: single-line text of at most 250 characters, an optional due date and a status (open/done). The project tree shows
   the number of open goals and the next due date; overdue open goals are highlighted.
 - A **planning rhythm** per user defines recurring planning periods (*stages*), e.g. two weeks starting Monday or 10 days from a start date, plus optional
-  rules for the stage planning (max. projects per stage, max. goals per project). The current and next stage are shown in the personal area.
+  rules for the stage planning (max. projects per stage, max. goals per project). The rhythm is configured on a sub page of the stage planning
+  (`/ui/me/stages/rhythm`); the current stage is shown on the stage planning tile of the personal area.
 - In the **stage planning** the user picks projects (any level) and optional stage goals for the current and the next stage, within the rules of the rhythm.
   Open project goals are offered as suggestions; past stages remain visible as history.
 - Typical **working hours** per weekday (none, one or several non-overlapping time ranges) are a personal setting; they are shown in the stage calendar.

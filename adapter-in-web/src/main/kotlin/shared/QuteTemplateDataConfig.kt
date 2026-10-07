@@ -2,9 +2,26 @@ package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarView
 import de.chrgroth.familywall.adapter.`in`.web.calendar.EventView
+import de.chrgroth.familywall.adapter.`in`.web.calendar.LinkableCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.family.FamilyMemberView
 import de.chrgroth.familywall.adapter.`in`.web.family.FamilyView
 import de.chrgroth.familywall.adapter.`in`.web.family.InvitationView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
+import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectGoalView
+import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
+import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectOptionView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarDayView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarEntryView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageCardView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageEntryView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageGoalView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageHistoryView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageView
+import de.chrgroth.familywall.adapter.`in`.web.personal.WeekdayOption
+import de.chrgroth.familywall.adapter.`in`.web.personal.WorkingDayView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDayOptionView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDayView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDetailView
@@ -64,4 +81,21 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = FreestylePlanWeekOptionView::class)
 @TemplateData(target = FreestylePlanHourMarkView::class)
 @TemplateData(target = FreestylePlanEvaluationView::class)
+@TemplateData(target = LinkableCalendarView::class)
+@TemplateData(target = PersonalCalendarView::class)
+@TemplateData(target = ProjectNodeView::class)
+@TemplateData(target = ProjectGoalView::class)
+@TemplateData(target = PlanningView::class)
+@TemplateData(target = StageView::class)
+@TemplateData(target = WeekdayOption::class)
+@TemplateData(target = StagePlanningView::class)
+@TemplateData(target = StageCardView::class)
+@TemplateData(target = StageEntryView::class)
+@TemplateData(target = StageGoalView::class)
+@TemplateData(target = ProjectOptionView::class)
+@TemplateData(target = StageHistoryView::class)
+@TemplateData(target = WorkingDayView::class)
+@TemplateData(target = StageCalendarView::class)
+@TemplateData(target = StageCalendarDayView::class)
+@TemplateData(target = StageCalendarEntryView::class)
 class QuteTemplateDataConfig

@@ -6,17 +6,6 @@ import io.quarkus.qute.i18n.MessageBundle
 @MessageBundle("personal")
 interface PersonalMessages {
 
-  // -- profile entry point ---------------------------------------------------
-
-  @Message
-  fun personalSettingsHeading(): String
-
-  @Message
-  fun personalSettingsDescription(): String
-
-  @Message
-  fun personalCalendarsLinkLabel(): String
-
   // -- personal calendars page ---------------------------------------------------
 
   @Message
@@ -382,9 +371,6 @@ interface PersonalMessages {
 
   @Message
   fun planningCardTitle(): String
-
-  @Message
-  fun planningCardDescription(): String
 
   @Message
   fun planningCardNotConfigured(): String

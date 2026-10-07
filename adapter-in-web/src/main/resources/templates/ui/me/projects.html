@@ -25,7 +25,7 @@
         <div id="projects-message" class="d-none mb-4" role="alert"></div>
 
         <div class="card app-card">
-            <ul class="list-group list-group-flush app-project-tree" id="project-tree" data-testid="project-tree">
+            <ul class="list-group list-group-flush app-list-group app-project-tree" id="project-tree" data-testid="project-tree">
                 {#fragment id="project_tree"}
                 {#for project in projects}
                 <li class="list-group-item bg-transparent{#if project.isArchived} app-project-archived d-none{/if}" data-testid="project-row" data-project-id="{project.id}" data-archived="{project.isArchived}" style="padding-left: calc(1rem + {project.depth} * 1.5rem);">

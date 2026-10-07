@@ -269,6 +269,13 @@
             font-size: .8rem;
         }
         /* Transparent table used in dark cards (health, config) */
+        /* Bootstrap list groups default to its own (light) body colors; follow the app theme like .app-table */
+        .app-list-group {
+            --bs-list-group-color: var(--color-text-primary);
+            --bs-list-group-bg: transparent;
+            --bs-list-group-border-color: var(--color-border);
+            color: var(--color-text-primary);
+        }
         .app-table {
             --bs-table-color: var(--color-text-primary);
             --bs-table-striped-color: var(--color-text-primary);

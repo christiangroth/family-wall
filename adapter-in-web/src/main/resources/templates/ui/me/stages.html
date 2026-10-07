@@ -10,8 +10,11 @@
             </ol>
         </nav>
 
-        <h1 class="fs-4 fw-semibold mb-2">{personal:stagesHeading()}</h1>
-        <p class="text-secondary small mb-4">{personal:stagesDescription()} <a href="/ui/me/planning" class="text-decoration-none">{personal:planningCardTitle()}</a> · <a href="/ui/me/projects" class="text-decoration-none">{personal:projectsCardTitle()}</a></p>
+        <div class="d-flex align-items-center mb-2 gap-3">
+            <h1 class="fs-4 fw-semibold mb-0">{personal:stagesHeading()}</h1>
+            <a href="/ui/me/stages/rhythm" class="btn btn-app-secondary btn-sm ms-auto" data-testid="stage-rhythm-link" title="{personal:planningCardTitle()}" aria-label="{personal:planningCardTitle()}"><i class="bi bi-gear" aria-hidden="true"></i></a>
+        </div>
+        <p class="text-secondary small mb-4">{personal:stagesDescription()} <a href="/ui/me/projects" class="text-decoration-none">{personal:projectsCardTitle()}</a></p>
 
         <div id="stages-message" class="d-none mb-4" role="alert"></div>
 
@@ -42,7 +45,7 @@
 
             {#if planning.past}
             <h2 class="fs-6 fw-semibold mt-4 mb-2">{personal:stageHistoryHeading()}</h2>
-            <div class="list-group" data-testid="stage-history">
+            <div class="list-group app-list-group" data-testid="stage-history">
                 {#for past in planning.past}
                 <div class="list-group-item bg-transparent" data-testid="stage-history-entry">
                     <div class="small text-secondary mb-1">{past.stageLabel}</div>
@@ -58,7 +61,7 @@
             {#else}
             <div class="card app-card p-4" data-testid="stages-not-configured">
                 <p class="mb-2">{personal:stagesNotConfiguredMessage()}</p>
-                <a href="/ui/me/planning" class="btn btn-app-primary btn-sm align-self-start">{personal:planningCardTitle()}</a>
+                <a href="/ui/me/stages/rhythm" class="btn btn-app-primary btn-sm align-self-start">{personal:planningCardTitle()}</a>
             </div>
             {/if}
             {/fragment}
