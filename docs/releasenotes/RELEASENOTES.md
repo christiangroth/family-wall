@@ -1,3 +1,12 @@
+# 0.25.3 (2026.10.07)
+
+## Bugfixes / Chore
+* Die Projekt-Hierarchie kann jetzt auf- und zugeklappt werden, damit größere Projektbäume übersichtlich bleiben.
+
+
+
+---
+
 # 0.25.2 (2026.10.07)
 
 ## Bugfixes / Chore
