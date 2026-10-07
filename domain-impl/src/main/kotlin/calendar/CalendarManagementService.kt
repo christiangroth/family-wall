@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.domain.calendar
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
@@ -25,6 +26,7 @@ import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.personal.CalendarCredentialEncryption
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarInput
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarManagementPort
 import de.chrgroth.familywall.domain.port.out.calendar.CalendarEventRepositoryPort
@@ -52,6 +54,7 @@ class CalendarManagementService(
   private val userRepository: UserRepositoryPort,
   private val icalFetch: ICalFetchPort,
   private val calendarRefresh: CalendarRefreshPort,
+  private val credentialEncryption: CalendarCredentialEncryption,
 ) : CalendarManagementPort {
 
   override fun listCalendars(familyId: String, username: String): Either<DomainError, List<FamilyCalendarOverview>> {
@@ -138,10 +141,12 @@ class CalendarManagementService(
       return Unit.right()
     }
 
-    val fetched = icalFetch.fetch(source.icalUrl, source.authCredentials?.username, source.authCredentials?.password).getOrElse { error ->
-      logger.warn { "Polling personal calendar ${source.id.value} failed: ${error.code}" }
-      return error.left()
-    }
+    val fetched = credentialEncryption.decryptOptional(source.authCredentials)
+      .flatMap { credentials -> icalFetch.fetch(source.icalUrl, credentials?.username, credentials?.password) }
+      .getOrElse { error ->
+        logger.warn { "Polling personal calendar ${source.id.value} failed: ${error.code}" }
+        return error.left()
+      }
 
     references.forEach { calendar ->
       val events = fetched.filter { isVisible(it.title, calendar) }.map { it.toCalendarEvent(calendar) }

@@ -12,6 +12,7 @@ import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.event.PersonalCalendarChanged
 import de.chrgroth.familywall.domain.model.event.PersonalCalendarDeleted
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.personal.PersonalConnectionTestResult
@@ -36,6 +37,7 @@ class PersonalCalendarManagementService(
   private val calendarRepository: PersonalCalendarRepositoryPort,
   private val userRepository: UserRepositoryPort,
   private val icalFetch: ICalFetchPort,
+  private val credentialEncryption: CalendarCredentialEncryption,
   private val personalCalendarChanged: Event<PersonalCalendarChanged>,
   private val personalCalendarDeleted: Event<PersonalCalendarDeleted>,
 ) : PersonalCalendarManagementPort {
@@ -55,7 +57,7 @@ class PersonalCalendarManagementService(
       name = input.name.trim(),
       icalUrl = normalizedUrl,
       color = input.color,
-      authCredentials = authCredentials(input.authUsername, input.authPassword, existing = null),
+      authCredentials = storedCredentials(input.authUsername, input.authPassword, existing = null).getOrElse { return it.left() },
       kind = input.kind,
     )
     calendarRepository.save(calendar)
@@ -72,7 +74,7 @@ class PersonalCalendarManagementService(
       name = input.name.trim(),
       icalUrl = normalizedUrl,
       color = input.color,
-      authCredentials = authCredentials(input.authUsername, input.authPassword, existing.authCredentials),
+      authCredentials = storedCredentials(input.authUsername, input.authPassword, existing.authCredentials).getOrElse { return it.left() },
     )
     calendarRepository.save(updated)
     logger.info { "Personal calendar updated: ${updated.id.value} by $username" }
@@ -101,7 +103,7 @@ class PersonalCalendarManagementService(
       return PersonalCalendarError.INVALID_URL.left()
     }
 
-    val credentials = authCredentials(input.authUsername, input.authPassword, existing?.authCredentials)
+    val credentials = connectionCredentials(input.authUsername, input.authPassword, existing?.authCredentials).getOrElse { return it.left() }
     val kind = existing?.kind ?: input.kind
     val result = when (kind) {
       PersonalCalendarKind.EVENTS -> icalFetch.fetch(normalizedUrl, credentials?.username, credentials?.password)
@@ -135,16 +137,37 @@ class PersonalCalendarManagementService(
   }
 
   // A blank password with an unchanged username keeps the stored password, so it never has to round-trip through the browser.
-  private fun authCredentials(authUsername: String?, authPassword: String?, existing: CalendarAuthCredentials?): CalendarAuthCredentials? {
+  private fun storedCredentials(
+    authUsername: String?,
+    authPassword: String?,
+    existing: PersonalCalendarAuthCredentials?,
+  ): Either<DomainError, PersonalCalendarAuthCredentials?> {
     val username = authUsername?.trim().orEmpty()
     if (username.isBlank()) {
-      return null
+      return null.right()
     }
     val password = authPassword.orEmpty()
     if (password.isEmpty() && existing?.username == username) {
-      return existing
+      return credentialEncryption.ensureEncrypted(existing)
     }
-    return CalendarAuthCredentials(username, password)
+    return credentialEncryption.encrypt(CalendarAuthCredentials(username, password))
+  }
+
+  // Same rules as for storing, but the password is only needed in plain text for the fetch itself and is never persisted here.
+  private fun connectionCredentials(
+    authUsername: String?,
+    authPassword: String?,
+    existing: PersonalCalendarAuthCredentials?,
+  ): Either<DomainError, CalendarAuthCredentials?> {
+    val username = authUsername?.trim().orEmpty()
+    if (username.isBlank()) {
+      return null.right()
+    }
+    val password = authPassword.orEmpty()
+    if (password.isEmpty() && existing?.username == username) {
+      return credentialEncryption.decrypt(existing)
+    }
+    return CalendarAuthCredentials(username, password).right()
   }
 
   // Calendars of other users are reported as not found, so their existence is not disclosed.

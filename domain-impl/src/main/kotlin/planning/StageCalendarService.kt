@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.domain.planning
 
 import arrow.core.Either
+import arrow.core.flatMap
 import arrow.core.getOrElse
 import arrow.core.left
 import arrow.core.right
@@ -15,6 +16,7 @@ import de.chrgroth.familywall.domain.model.planning.StageCalendarEntry
 import de.chrgroth.familywall.domain.model.planning.StageCalendarEntryKind
 import de.chrgroth.familywall.domain.model.planning.WorkingHours
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.personal.CalendarCredentialEncryption
 import de.chrgroth.familywall.domain.port.`in`.planning.StageCalendarPort
 import de.chrgroth.familywall.domain.port.`in`.planning.StagePlanningPort
 import de.chrgroth.familywall.domain.port.out.calendar.FetchWindow
@@ -42,6 +44,7 @@ class StageCalendarService(
   private val workingHoursRepository: WorkingHoursRepositoryPort,
   private val userRepository: UserRepositoryPort,
   private val icalFetch: ICalFetchPort,
+  private val credentialEncryption: CalendarCredentialEncryption,
 ) : StageCalendarPort {
 
   /** Entries of one source, still to be placed on days. */
@@ -77,14 +80,15 @@ class StageCalendarService(
     return StageCalendar(stage, days, undatedTasks, failedSources, isWeekAligned).right()
   }
 
-  private fun fetch(source: PersonalCalendar, window: FetchWindow): Either<DomainError, SourceEntries> {
-    val username = source.authCredentials?.username
-    val password = source.authCredentials?.password
-    return when (source.kind) {
-      PersonalCalendarKind.EVENTS -> icalFetch.fetch(source.icalUrl, username, password, window).map { SourceEntries(events = it) }
-      PersonalCalendarKind.TASKS -> icalFetch.fetchTasks(source.icalUrl, username, password, window).map { SourceEntries(tasks = it) }
+  private fun fetch(source: PersonalCalendar, window: FetchWindow): Either<DomainError, SourceEntries> =
+    credentialEncryption.decryptOptional(source.authCredentials).flatMap { credentials ->
+      val username = credentials?.username
+      val password = credentials?.password
+      when (source.kind) {
+        PersonalCalendarKind.EVENTS -> icalFetch.fetch(source.icalUrl, username, password, window).map { SourceEntries(events = it) }
+        PersonalCalendarKind.TASKS -> icalFetch.fetchTasks(source.icalUrl, username, password, window).map { SourceEntries(tasks = it) }
+      }
     }.onLeft { error -> logger.warn { "Stage calendar: fetching ${source.id.value} failed: ${error.code}" } }
-  }
 
   private fun Stage.days(): List<LocalDate> = generateSequence(start) { it.plusDays(1) }.takeWhile { it.isBefore(endExclusive) }.toList()
 

@@ -3,7 +3,6 @@ package de.chrgroth.familywall.domain.calendar
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.CalendarError
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.calendar.CalendarEvent
 import de.chrgroth.familywall.domain.model.calendar.CalendarEventId
 import de.chrgroth.familywall.domain.model.calendar.CalendarFilterRule
@@ -35,6 +34,10 @@ import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.error.TokenError
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarAuthCredentials
+import de.chrgroth.familywall.domain.model.personal.StoredPassword
+import de.chrgroth.familywall.domain.personal.FakeTokenEncryption
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -62,6 +65,7 @@ class CalendarManagementServiceTests {
     userRepository,
     icalFetch,
     calendarRefresh,
+    FakeTokenEncryption.credentialEncryption(),
   )
 
   private fun user(username: String) = User(
@@ -93,13 +97,17 @@ class CalendarManagementServiceTests {
     justRun { calendarRepository.delete(any()) }
   }
 
-  private fun personalCalendar(ownerId: UserId = owner.id, kind: PersonalCalendarKind = PersonalCalendarKind.EVENTS) = PersonalCalendar(
+  private fun personalCalendar(
+    ownerId: UserId = owner.id,
+    kind: PersonalCalendarKind = PersonalCalendarKind.EVENTS,
+    credentials: PersonalCalendarAuthCredentials = FakeTokenEncryption.encryptedCredentials("chris", "secret"),
+  ) = PersonalCalendar(
     id = PersonalCalendarId(UUID.randomUUID().toString()),
     ownerId = ownerId,
     name = "Privat",
     icalUrl = "https://cloud.example/privat.ics",
     color = "#1db954",
-    authCredentials = CalendarAuthCredentials("chris", "secret"),
+    authCredentials = credentials,
     kind = kind,
   ).also { every { personalCalendarRepository.findById(it.id) } returns it }
 
@@ -316,6 +324,24 @@ class CalendarManagementServiceTests {
 
     assertThat(service.pollPersonalCalendar(source.id.value)).isEqualTo(Unit.right())
     verify(exactly = 0) { icalFetch.fetch(any(), any(), any()) }
+  }
+
+  @Test
+  fun `pollPersonalCalendar fetches with not yet migrated plaintext password`() {
+    val source = personalCalendar(credentials = PersonalCalendarAuthCredentials("chris", StoredPassword.LegacyPlaintext("secret")))
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns listOf(familyCalendar(source))
+    every { icalFetch.fetch(source.icalUrl, "chris", "secret") } returns fetched("Zahnarzt").right()
+
+    assertThat(service.pollPersonalCalendar(source.id.value)).isEqualTo(Unit.right())
+  }
+
+  @Test
+  fun `pollPersonalCalendar does not fetch when the stored password cannot be decrypted`() {
+    val source = personalCalendar(credentials = PersonalCalendarAuthCredentials("chris", StoredPassword.Encrypted("garbage")))
+    every { calendarRepository.findByPersonalCalendarId(source.id) } returns listOf(familyCalendar(source))
+
+    assertThat(service.pollPersonalCalendar(source.id.value)).isEqualTo(TokenError.DECRYPTION_FAILED.left())
+    verify(exactly = 0) { icalFetch.fetch(any(), any(), any(), any()) }
   }
 
   @Test

@@ -1,6 +1,5 @@
 package de.chrgroth.familywall.adapter.out.mongodb
 
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.calendar.CalendarFilterRule
 import de.chrgroth.familywall.domain.model.calendar.CalendarId
 import de.chrgroth.familywall.domain.model.calendar.CalendarVisibilityFilter
@@ -11,11 +10,13 @@ import de.chrgroth.familywall.domain.model.family.FamilyId
 import de.chrgroth.familywall.domain.model.family.FamilyMember
 import de.chrgroth.familywall.domain.model.family.FamilyMemberStatus
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
+import de.chrgroth.familywall.domain.model.personal.StoredPassword
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarMigrationPort
 import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import com.mongodb.client.MongoClient
 import com.mongodb.client.MongoCollection
 import com.mongodb.client.model.Filters
@@ -43,6 +44,9 @@ class FamilyCalendarRepositoryTests {
 
   @Inject
   lateinit var calendarMigration: CalendarMigrationPort
+
+  @Inject
+  lateinit var tokenEncryption: TokenEncryptionPort
 
   private fun calendar(familyId: FamilyId = FamilyId(UUID.randomUUID().toString()), personalCalendarId: PersonalCalendarId = PersonalCalendarId(UUID.randomUUID().toString())) =
     FamilyCalendar(
@@ -134,7 +138,9 @@ class FamilyCalendarRepositoryTests {
     assertThat(source?.ownerId).isEqualTo(ownerId)
     assertThat(source?.name).isEqualTo("Schule")
     assertThat(source?.color).isEqualTo("#123456")
-    assertThat(source?.authCredentials).isEqualTo(CalendarAuthCredentials("user", "secret"))
+    assertThat(source?.authCredentials?.username).isEqualTo("user")
+    val password = source?.authCredentials?.password as StoredPassword.Encrypted
+    assertThat(tokenEncryption.decrypt(password.ciphertext).getOrNull()).isEqualTo("secret")
     assertThat(calendarRepository.findLegacyCalendars().map { it.id.value }).doesNotContain(legacyId)
     val document = collection().find(Filters.eq("_id", legacyId)).first()
     assertThat(document?.get("icalUrl")).isNull()

@@ -54,6 +54,7 @@ The application is a private family organiser. It lets families share a calendar
 - In the same way, users can link their **task lists** (iCal VTODO, e.g. Nextcloud Tasks). Only open tasks count: tasks with status COMPLETED/CANCELLED or a completion
   timestamp are ignored; recurring tasks are expanded like recurring events, tasks without any date are kept as undated tasks.
 - Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
+- Calendar passwords are stored encrypted (AES-GCM), never in plain text; they are only decrypted right before a calendar is fetched.
 - The **personal area** (`/ui/me`) bundles everything that belongs to a user independent of families. It contains the user's **projects**: a private hierarchy of
   arbitrary depth (e.g. `IT > Coding > Family-Wall`). Projects can be created, renamed, moved (never into their own subtree), archived/restored (always together with their
   subtree) and deleted together with their subtree; names are single-line, at most 100 characters and unique among siblings.
@@ -204,6 +205,11 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 - `PersonalCalendar.kind` distinguishes calendars (`EVENTS`) from task lists (`TASKS`); the kind is fixed when the source is added.
 - `PersonalCalendar` belongs to exactly one user (`ownerId`); calendars of other users are reported as not found, so their existence is not disclosed.
 - A blank password with an unchanged auth username keeps the stored password on update and connection test.
+- Passwords are encrypted in the domain via `TokenEncryptionPort` (AES-GCM, key `APP_TOKEN_ENCRYPTION_KEY`, same as for session cookies) before a personal calendar is
+  saved: `PersonalCalendar.authCredentials` holds a `StoredPassword.Encrypted`; `CalendarCredentialEncryption` decrypts it into `CalendarAuthCredentials` right before
+  `ICalFetchPort` is called (polling, stage calendar, connection test). The MongoDB document only contains `authCredentials.encryptedPassword`.
+- Documents written before encryption still carry a plain `authCredentials.password`; they are read as `StoredPassword.LegacyPlaintext` and keep working until the starter
+  `CalendarPasswordEncryptionStarter` (`PersonalCalendarCredentialMigrationPort`) has encrypted them once. Saving such a calendar encrypts its password as well.
 
 # Runtime View
 

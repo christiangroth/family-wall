@@ -2,10 +2,11 @@ package de.chrgroth.familywall.adapter.out.mongodb
 
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.ReplaceOptions
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
+import de.chrgroth.familywall.domain.model.personal.StoredPassword
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -24,6 +25,11 @@ class PersonalCalendarRepositoryAdapter(
   override fun findByOwnerId(ownerId: UserId): List<PersonalCalendar> =
     mongoQueryMetrics.timed("personalCalendar.findByOwnerId") {
       calendarDocumentRepository.find(OWNER_ID_FIELD, ownerId.value).list().map { it.toDomain() }
+    }
+
+  override fun findAll(): List<PersonalCalendar> =
+    mongoQueryMetrics.timed("personalCalendar.findAll") {
+      calendarDocumentRepository.listAll().map { it.toDomain() }
     }
 
   override fun save(calendar: PersonalCalendar) {
@@ -48,7 +54,7 @@ class PersonalCalendarRepositoryAdapter(
     name = name,
     icalUrl = icalUrl,
     color = color,
-    authCredentials = authCredentials?.let { CalendarAuthCredentials(it.username, it.password) },
+    authCredentials = authCredentials?.toDomain(),
     kind = kind?.let { PersonalCalendarKind.valueOf(it) } ?: PersonalCalendarKind.EVENTS,
   )
 
@@ -59,11 +65,19 @@ class PersonalCalendarRepositoryAdapter(
     doc.icalUrl = icalUrl
     doc.color = color
     doc.kind = kind.name
-    doc.authCredentials = authCredentials?.let { credentials ->
-      CalendarAuthCredentialsDocument().also {
-        it.username = credentials.username
-        it.password = credentials.password
-      }
+    doc.authCredentials = authCredentials?.toDocument()
+  }
+
+  private fun PersonalCalendarAuthCredentialsDocument.toDomain() = PersonalCalendarAuthCredentials(
+    username = username,
+    password = encryptedPassword?.let { StoredPassword.Encrypted(it) } ?: StoredPassword.LegacyPlaintext(password.orEmpty()),
+  )
+
+  private fun PersonalCalendarAuthCredentials.toDocument() = PersonalCalendarAuthCredentialsDocument().also { doc ->
+    doc.username = username
+    when (val stored = password) {
+      is StoredPassword.Encrypted -> doc.encryptedPassword = stored.ciphertext
+      is StoredPassword.LegacyPlaintext -> doc.password = stored.plaintext
     }
   }
 

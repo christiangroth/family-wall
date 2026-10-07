@@ -1,14 +1,19 @@
 package de.chrgroth.familywall.adapter.out.mongodb
 
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
+import com.mongodb.client.MongoClient
+import com.mongodb.client.MongoCollection
+import com.mongodb.client.model.Filters
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
+import de.chrgroth.familywall.domain.model.personal.StoredPassword
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.bson.Document
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -18,7 +23,12 @@ class PersonalCalendarRepositoryTests {
   @Inject
   lateinit var calendarRepository: PersonalCalendarRepositoryPort
 
-  private fun calendar(ownerId: UserId, credentials: CalendarAuthCredentials? = null) = PersonalCalendar(
+  @Inject
+  lateinit var mongoClient: MongoClient
+
+  private fun collection(): MongoCollection<Document> = mongoClient.getDatabase("familywall").getCollection("personal_calendar")
+
+  private fun calendar(ownerId: UserId, credentials: PersonalCalendarAuthCredentials? = null) = PersonalCalendar(
     id = PersonalCalendarId(UUID.randomUUID().toString()),
     ownerId = ownerId,
     name = "Privat",
@@ -34,11 +44,48 @@ class PersonalCalendarRepositoryTests {
 
   @Test
   fun `save creates calendar and findById retrieves it with credentials`() {
-    val calendar = calendar(UserId(UUID.randomUUID().toString()), CalendarAuthCredentials("chris", "secret"))
+    val calendar = calendar(UserId(UUID.randomUUID().toString()), PersonalCalendarAuthCredentials("chris", StoredPassword.Encrypted("iv.ciphertext")))
 
     calendarRepository.save(calendar)
 
     assertThat(calendarRepository.findById(calendar.id)).isEqualTo(calendar)
+  }
+
+  @Test
+  fun `save stores only the encrypted password`() {
+    val calendar = calendar(UserId(UUID.randomUUID().toString()), PersonalCalendarAuthCredentials("chris", StoredPassword.Encrypted("iv.ciphertext")))
+
+    calendarRepository.save(calendar)
+
+    val credentials = collection().find(Filters.eq("_id", calendar.id.value)).first()!!.get("authCredentials", Document::class.java)
+    assertThat(credentials).isEqualTo(Document("username", "chris").append("encryptedPassword", "iv.ciphertext"))
+  }
+
+  @Test
+  fun `findById reads a password stored in plain text before encryption as legacy plaintext`() {
+    val id = UUID.randomUUID().toString()
+    collection().insertOne(
+      Document("_id", id)
+        .append("ownerId", UUID.randomUUID().toString())
+        .append("name", "Privat")
+        .append("icalUrl", "https://cloud.example/privat.ics")
+        .append("color", "#1db954")
+        .append("authCredentials", Document("username", "chris").append("password", "secret")),
+    )
+
+    val calendar = calendarRepository.findById(PersonalCalendarId(id))
+
+    assertThat(calendar?.authCredentials).isEqualTo(PersonalCalendarAuthCredentials("chris", StoredPassword.LegacyPlaintext("secret")))
+  }
+
+  @Test
+  fun `findAll returns calendars of all owners`() {
+    val first = calendar(UserId(UUID.randomUUID().toString()))
+    val second = calendar(UserId(UUID.randomUUID().toString()))
+    calendarRepository.save(first)
+    calendarRepository.save(second)
+
+    assertThat(calendarRepository.findAll()).contains(first, second)
   }
 
   @Test

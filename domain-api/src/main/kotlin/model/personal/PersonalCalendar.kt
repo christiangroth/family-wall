@@ -23,9 +23,24 @@ data class PersonalCalendar(
   val name: String,
   val icalUrl: String,
   val color: String,
-  val authCredentials: CalendarAuthCredentials? = null,
+  val authCredentials: PersonalCalendarAuthCredentials? = null,
   val kind: PersonalCalendarKind = PersonalCalendarKind.EVENTS,
 )
+
+/**
+ * Basic-auth credentials of a [PersonalCalendar] as they are stored: the password is kept encrypted and is only decrypted into
+ * [CalendarAuthCredentials] right before a calendar is fetched.
+ */
+data class PersonalCalendarAuthCredentials(val username: String, val password: StoredPassword)
+
+sealed interface StoredPassword {
+  data class Encrypted(val ciphertext: String) : StoredPassword
+
+  /** Written before passwords were encrypted; converted once by the credential encryption migration. */
+  data class LegacyPlaintext(val plaintext: String) : StoredPassword {
+    override fun toString(): String = "LegacyPlaintext(***)"
+  }
+}
 
 data class TaskListConnectionTestResult(
   val openTaskCount: Int,

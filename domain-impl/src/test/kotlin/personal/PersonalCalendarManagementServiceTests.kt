@@ -4,11 +4,13 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.PersonalCalendarError
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.personal.PersonalConnectionTestResult
+import de.chrgroth.familywall.domain.model.personal.StoredPassword
+import de.chrgroth.familywall.domain.personal.FakeTokenEncryption.Companion.encryptedCredentials
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -41,7 +43,14 @@ class PersonalCalendarManagementServiceTests {
   private val icalFetch: ICalFetchPort = mockk()
   private val personalCalendarChanged: Event<PersonalCalendarChanged> = mockk(relaxed = true)
   private val personalCalendarDeleted: Event<PersonalCalendarDeleted> = mockk(relaxed = true)
-  private val service = PersonalCalendarManagementService(calendarRepository, userRepository, icalFetch, personalCalendarChanged, personalCalendarDeleted)
+  private val service = PersonalCalendarManagementService(
+    calendarRepository,
+    userRepository,
+    icalFetch,
+    FakeTokenEncryption.credentialEncryption(),
+    personalCalendarChanged,
+    personalCalendarDeleted,
+  )
 
   private fun user(username: String) = User(
     id = UserId(UUID.randomUUID().toString()),
@@ -60,7 +69,7 @@ class PersonalCalendarManagementServiceTests {
     every { userRepository.findByUsername(Username("ghost")) } returns null
   }
 
-  private fun calendar(ownerId: UserId = owner.id, credentials: CalendarAuthCredentials? = CalendarAuthCredentials("chris", "secret")) = PersonalCalendar(
+  private fun calendar(ownerId: UserId = owner.id, credentials: PersonalCalendarAuthCredentials? = encryptedCredentials("chris", "secret")) = PersonalCalendar(
     id = PersonalCalendarId(UUID.randomUUID().toString()),
     ownerId = ownerId,
     name = "Privat",
@@ -91,7 +100,7 @@ class PersonalCalendarManagementServiceTests {
   }
 
   @Test
-  fun `should save calendar with owner, normalized url and credentials when adding`() {
+  fun `should save calendar with owner, normalized url and encrypted credentials when adding`() {
     val saved = slot<PersonalCalendar>()
     justRun { calendarRepository.save(capture(saved)) }
 
@@ -101,7 +110,7 @@ class PersonalCalendarManagementServiceTests {
     assertThat(saved.captured.ownerId).isEqualTo(owner.id)
     assertThat(saved.captured.name).isEqualTo("Privat")
     assertThat(saved.captured.icalUrl).isEqualTo("https://cloud.example/privat.ics")
-    assertThat(saved.captured.authCredentials).isEqualTo(CalendarAuthCredentials("chris", "secret"))
+    assertThat(saved.captured.authCredentials).isEqualTo(encryptedCredentials("chris", "secret"))
   }
 
   @Test
@@ -139,7 +148,7 @@ class PersonalCalendarManagementServiceTests {
     service.updateCalendar("owner", existing.id.value, input(name = "Neu", authPassword = ""))
 
     assertThat(saved.captured.name).isEqualTo("Neu")
-    assertThat(saved.captured.authCredentials).isEqualTo(CalendarAuthCredentials("chris", "secret"))
+    assertThat(saved.captured.authCredentials).isEqualTo(encryptedCredentials("chris", "secret"))
     verify { personalCalendarChanged.fire(PersonalCalendarChanged(existing.id)) }
   }
 
@@ -152,7 +161,41 @@ class PersonalCalendarManagementServiceTests {
 
     service.updateCalendar("owner", existing.id.value, input(authUsername = "other", authPassword = ""))
 
-    assertThat(saved.captured.authCredentials).isEqualTo(CalendarAuthCredentials("other", ""))
+    assertThat(saved.captured.authCredentials).isEqualTo(encryptedCredentials("other", ""))
+  }
+
+  @Test
+  fun `should encrypt a not yet migrated plaintext password when updating with blank password`() {
+    val existing = calendar(credentials = PersonalCalendarAuthCredentials("chris", StoredPassword.LegacyPlaintext("secret")))
+    every { calendarRepository.findById(existing.id) } returns existing
+    val saved = slot<PersonalCalendar>()
+    justRun { calendarRepository.save(capture(saved)) }
+
+    service.updateCalendar("owner", existing.id.value, input(authPassword = ""))
+
+    assertThat(saved.captured.authCredentials).isEqualTo(encryptedCredentials("chris", "secret"))
+  }
+
+  @Test
+  fun `should fail testing connection when the stored password cannot be decrypted`() {
+    val existing = calendar(credentials = PersonalCalendarAuthCredentials("chris", StoredPassword.Encrypted("garbage")))
+    every { calendarRepository.findById(existing.id) } returns existing
+
+    val result = service.testConnection("owner", PersonalCalendarConnectionInput(existing.icalUrl, "chris", "", existing.id.value))
+
+    assertThat(result.isLeft()).isTrue()
+    verify(exactly = 0) { icalFetch.fetch(any(), any(), any(), any()) }
+  }
+
+  @Test
+  fun `should use not yet migrated plaintext password when testing connection`() {
+    val existing = calendar(credentials = PersonalCalendarAuthCredentials("chris", StoredPassword.LegacyPlaintext("secret")))
+    every { calendarRepository.findById(existing.id) } returns existing
+    every { icalFetch.fetch(existing.icalUrl, "chris", "secret") } returns emptyList<FetchedICalEvent>().right()
+
+    val result = service.testConnection("owner", PersonalCalendarConnectionInput(existing.icalUrl, "chris", "", existing.id.value))
+
+    assertThat(result.isRight()).isTrue()
   }
 
   @Test
@@ -257,7 +300,7 @@ class PersonalCalendarManagementServiceTests {
     val result = service.testConnection("owner", PersonalCalendarConnectionInput(existing.icalUrl, "chris", "", existing.id.value))
 
     assertThat(result.getOrNull()).isInstanceOf(PersonalConnectionTestResult.Tasks::class.java)
-    verify(exactly = 0) { icalFetch.fetch(any(), any(), any()) }
+    verify(exactly = 0) { icalFetch.fetch(any(), any(), any(), any()) }
   }
 
   @Test
@@ -268,7 +311,7 @@ class PersonalCalendarManagementServiceTests {
     val result = service.testConnection("owner", PersonalCalendarConnectionInput(foreign.icalUrl, "chris", "", foreign.id.value))
 
     assertThat(result).isEqualTo(PersonalCalendarError.CALENDAR_NOT_FOUND.left())
-    verify(exactly = 0) { icalFetch.fetch(any(), any(), any()) }
+    verify(exactly = 0) { icalFetch.fetch(any(), any(), any(), any()) }
   }
 
   @Test

@@ -1,11 +1,18 @@
 package de.chrgroth.familywall.domain.calendar
 
+import arrow.core.Either
+import arrow.core.getOrElse
+import arrow.core.left
+import arrow.core.right
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.calendar.FamilyCalendar
 import de.chrgroth.familywall.domain.model.calendar.LegacyFamilyCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.personal.CalendarCredentialEncryption
 import de.chrgroth.familywall.domain.port.`in`.calendar.CalendarMigrationPort
 import de.chrgroth.familywall.domain.port.out.calendar.CalendarEventRepositoryPort
 import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryPort
@@ -22,6 +29,7 @@ class CalendarMigrationService(
   private val personalCalendarRepository: PersonalCalendarRepositoryPort,
   private val eventRepository: CalendarEventRepositoryPort,
   private val familyRepository: FamilyRepositoryPort,
+  private val credentialEncryption: CalendarCredentialEncryption,
 ) : CalendarMigrationPort {
 
   override fun migrateLegacyFamilyCalendars(): Int {
@@ -36,7 +44,10 @@ class CalendarMigrationService(
         return@forEach
       }
 
-      val source = findOrCreatePersonalCalendar(legacy, family.ownerId)
+      val source = findOrCreatePersonalCalendar(legacy, family.ownerId).getOrElse { error ->
+        logger.warn { "Skipping legacy calendar ${legacy.id.value}: credentials could not be encrypted (${error.code})" }
+        return@forEach
+      }
       // Same id as before, so events already polled for this calendar keep pointing to it.
       calendarRepository.save(
         FamilyCalendar(
@@ -55,12 +66,12 @@ class CalendarMigrationService(
   }
 
   // Reuses a personal calendar the owner already linked with the same URL and credentials instead of duplicating it.
-  private fun findOrCreatePersonalCalendar(legacy: LegacyFamilyCalendar, ownerId: UserId): PersonalCalendar {
+  private fun findOrCreatePersonalCalendar(legacy: LegacyFamilyCalendar, ownerId: UserId): Either<DomainError, PersonalCalendar> {
     val existing = personalCalendarRepository.findByOwnerId(ownerId).find {
-      it.kind == PersonalCalendarKind.EVENTS && it.icalUrl == legacy.icalUrl && it.authCredentials == legacy.authCredentials
+      it.kind == PersonalCalendarKind.EVENTS && it.icalUrl == legacy.icalUrl && it.hasCredentials(legacy.authCredentials)
     }
     if (existing != null) {
-      return existing
+      return existing.right()
     }
 
     val created = PersonalCalendar(
@@ -69,12 +80,16 @@ class CalendarMigrationService(
       name = legacy.name,
       icalUrl = legacy.icalUrl,
       color = legacy.color,
-      authCredentials = legacy.authCredentials,
+      authCredentials = legacy.authCredentials?.let { credentialEncryption.encrypt(it).getOrElse { error -> return error.left() } },
       kind = PersonalCalendarKind.EVENTS,
     )
     personalCalendarRepository.save(created)
-    return created
+    return created.right()
   }
+
+  // Stored passwords are encrypted with a random IV, so credentials can only be compared after decrypting them.
+  private fun PersonalCalendar.hasCredentials(expected: CalendarAuthCredentials?): Boolean =
+    authCredentials?.let { stored -> credentialEncryption.decrypt(stored).fold({ false }, { it == expected }) } ?: (expected == null)
 
   companion object : KLogging()
 }

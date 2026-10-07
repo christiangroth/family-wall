@@ -4,7 +4,6 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.StagePlanningError
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
@@ -30,6 +29,7 @@ import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositor
 import de.chrgroth.familywall.domain.port.out.planning.PlanningRhythmRepositoryPort
 import de.chrgroth.familywall.domain.port.out.planning.WorkingHoursRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.personal.FakeTokenEncryption
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -49,7 +49,15 @@ class StageCalendarServiceTests {
   private val workingHoursRepository: WorkingHoursRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
   private val icalFetch: ICalFetchPort = mockk()
-  private val service = StageCalendarService(stagePlanning, rhythmRepository, personalCalendarRepository, workingHoursRepository, userRepository, icalFetch)
+  private val service = StageCalendarService(
+    stagePlanning,
+    rhythmRepository,
+    personalCalendarRepository,
+    workingHoursRepository,
+    userRepository,
+    icalFetch,
+    FakeTokenEncryption.credentialEncryption(),
+  )
 
   private val owner = User(UserId("owner"), Username("owner"), "hash", setOf(UserRole.USER), Instant.now())
   private val berlin = ZoneId.of("Europe/Berlin")
@@ -59,7 +67,8 @@ class StageCalendarServiceTests {
   private val current = Stage(LocalDate.parse("2026-10-05"), LocalDate.parse("2026-10-19"))
   private val next = Stage(LocalDate.parse("2026-10-19"), LocalDate.parse("2026-11-02"))
 
-  private val calendar = PersonalCalendar(PersonalCalendarId("cal"), owner.id, "Privat", "https://cloud.example/privat", "#ff0000", CalendarAuthCredentials("chris", "pw"))
+  private val calendar =
+    PersonalCalendar(PersonalCalendarId("cal"), owner.id, "Privat", "https://cloud.example/privat", "#ff0000", FakeTokenEncryption.encryptedCredentials("chris", "pw"))
   private val tasks = PersonalCalendar(PersonalCalendarId("tasks"), owner.id, "Haushalt", "https://cloud.example/tasks", "#00ff00", kind = PersonalCalendarKind.TASKS)
 
   private val window = slot<FetchWindow>()

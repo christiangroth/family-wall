@@ -14,10 +14,20 @@ class PersonalCalendarDocument {
   lateinit var name: String
   lateinit var icalUrl: String
   lateinit var color: String
-  var authCredentials: CalendarAuthCredentialsDocument? = null
+  var authCredentials: PersonalCalendarAuthCredentialsDocument? = null
 
   // Nullable: documents written before task lists existed have no kind and are calendars (EVENTS).
   var kind: String? = null
+}
+
+/**
+ * Exactly one of [encryptedPassword] and [password] is set: [password] only exists in documents written before passwords were
+ * encrypted and is removed by the one-time encryption migration.
+ */
+class PersonalCalendarAuthCredentialsDocument {
+  lateinit var username: String
+  var encryptedPassword: String? = null
+  var password: String? = null
 }
 
 @ApplicationScoped

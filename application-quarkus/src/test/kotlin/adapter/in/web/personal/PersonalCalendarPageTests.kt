@@ -1,21 +1,26 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
+import com.mongodb.client.MongoClient
+import com.mongodb.client.model.Filters
 import com.sun.net.httpserver.HttpServer
-import de.chrgroth.familywall.domain.model.calendar.CalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
+import de.chrgroth.familywall.domain.model.personal.PersonalCalendarAuthCredentials
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
+import de.chrgroth.familywall.domain.model.personal.StoredPassword
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.bson.Document
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.AfterEach
@@ -35,6 +40,12 @@ class PersonalCalendarPageTests {
 
   @Inject
   lateinit var calendarRepository: PersonalCalendarRepositoryPort
+
+  @Inject
+  lateinit var tokenEncryption: TokenEncryptionPort
+
+  @Inject
+  lateinit var mongoClient: MongoClient
 
   private var server: HttpServer? = null
 
@@ -56,8 +67,14 @@ class PersonalCalendarPageTests {
     name = name,
     icalUrl = "https://cloud.example/$name.ics",
     color = "#1db954",
-    authCredentials = CalendarAuthCredentials("chris", "top-secret-password"),
+    authCredentials = PersonalCalendarAuthCredentials("chris", StoredPassword.Encrypted(tokenEncryption.encrypt("top-secret-password").getOrNull()!!)),
   )
+
+  private fun storedPassword(credentials: PersonalCalendarAuthCredentials?): String? =
+    (credentials?.password as? StoredPassword.Encrypted)?.let { tokenEncryption.decrypt(it.ciphertext).getOrNull() }
+
+  private fun rawDocument(id: PersonalCalendarId) =
+    mongoClient.getDatabase("familywall").getCollection("personal_calendar").find(Filters.eq("_id", id.value)).first()!!
 
   // Serves the iCal feed only when the expected Basic auth header is sent, so tests can verify credentials are used.
   private fun startIcalServer(
@@ -151,7 +168,11 @@ class PersonalCalendarPageTests {
     val calendars = calendarRepository.findByOwnerId(owner.id)
     assertThat(calendars).hasSize(1)
     assertThat(calendars.first().icalUrl).isEqualTo("https://cloud.example/privat.ics")
-    assertThat(calendars.first().authCredentials).isEqualTo(CalendarAuthCredentials("chris", "secret"))
+    assertThat(calendars.first().authCredentials?.username).isEqualTo("chris")
+    assertThat(storedPassword(calendars.first().authCredentials)).isEqualTo("secret")
+    val stored = rawDocument(calendars.first().id)
+    assertThat(stored.toJson()).doesNotContain("\"secret\"")
+    assertThat(stored.get("authCredentials", Document::class.java).containsKey("password")).isFalse()
 
     given()
       .`when`()
@@ -198,7 +219,8 @@ class PersonalCalendarPageTests {
 
     val updated = calendarRepository.findById(existing.id)
     assertThat(updated?.name).isEqualTo("Umbenannt")
-    assertThat(updated?.authCredentials?.password).isEqualTo("top-secret-password")
+    assertThat(storedPassword(updated?.authCredentials)).isEqualTo("top-secret-password")
+    assertThat(rawDocument(existing.id).toJson()).doesNotContain("top-secret-password")
   }
 
   @Test

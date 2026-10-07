@@ -17,6 +17,7 @@ import de.chrgroth.familywall.domain.port.out.calendar.CalendarEventRepositoryPo
 import de.chrgroth.familywall.domain.port.out.calendar.FamilyCalendarRepositoryPort
 import de.chrgroth.familywall.domain.port.out.family.FamilyRepositoryPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
+import de.chrgroth.familywall.domain.personal.FakeTokenEncryption
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
@@ -31,7 +32,13 @@ class CalendarMigrationServiceTests {
   private val personalCalendarRepository: PersonalCalendarRepositoryPort = mockk()
   private val eventRepository: CalendarEventRepositoryPort = mockk(relaxed = true)
   private val familyRepository: FamilyRepositoryPort = mockk()
-  private val service = CalendarMigrationService(calendarRepository, personalCalendarRepository, eventRepository, familyRepository)
+  private val service = CalendarMigrationService(
+    calendarRepository,
+    personalCalendarRepository,
+    eventRepository,
+    familyRepository,
+    FakeTokenEncryption.credentialEncryption(),
+  )
 
   private val ownerId = UserId("owner")
   private val memberId = UserId("member")
@@ -74,7 +81,7 @@ class CalendarMigrationServiceTests {
     assertThat(source.captured.name).isEqualTo("Schule")
     assertThat(source.captured.icalUrl).isEqualTo(legacy.icalUrl)
     assertThat(source.captured.color).isEqualTo(legacy.color)
-    assertThat(source.captured.authCredentials).isEqualTo(legacy.authCredentials)
+    assertThat(source.captured.authCredentials).isEqualTo(FakeTokenEncryption.encryptedCredentials("chris", "secret"))
     assertThat(source.captured.kind).isEqualTo(PersonalCalendarKind.EVENTS)
     assertThat(reference.captured).isEqualTo(
       FamilyCalendar(id = legacy.id, familyId = family.id, personalCalendarId = source.captured.id, color = null, filterRules = legacy.filterRules),
@@ -83,7 +90,7 @@ class CalendarMigrationServiceTests {
 
   @Test
   fun `should reuse an existing personal calendar with the same url and credentials`() {
-    val existing = PersonalCalendar(PersonalCalendarId("existing"), ownerId, "Lisa Schule", legacy.icalUrl, "#ff0000", legacy.authCredentials)
+    val existing = PersonalCalendar(PersonalCalendarId("existing"), ownerId, "Lisa Schule", legacy.icalUrl, "#ff0000", FakeTokenEncryption.encryptedCredentials("chris", "secret"))
     every { calendarRepository.findLegacyCalendars() } returns listOf(legacy)
     every { personalCalendarRepository.findByOwnerId(ownerId) } returns listOf(existing)
     val reference = slot<FamilyCalendar>()
@@ -94,6 +101,19 @@ class CalendarMigrationServiceTests {
     verify(exactly = 0) { personalCalendarRepository.save(any()) }
     assertThat(reference.captured.personalCalendarId).isEqualTo(existing.id)
     assertThat(reference.captured.color).isEqualTo(legacy.color)
+  }
+
+  @Test
+  fun `should not reuse an existing personal calendar with a different password`() {
+    val existing = PersonalCalendar(PersonalCalendarId("existing"), ownerId, "Lisa Schule", legacy.icalUrl, "#ff0000", FakeTokenEncryption.encryptedCredentials("chris", "other"))
+    every { calendarRepository.findLegacyCalendars() } returns listOf(legacy)
+    every { personalCalendarRepository.findByOwnerId(ownerId) } returns listOf(existing)
+    val source = slot<PersonalCalendar>()
+    justRun { personalCalendarRepository.save(capture(source)) }
+
+    service.migrateLegacyFamilyCalendars()
+
+    assertThat(source.captured.id).isNotEqualTo(existing.id)
   }
 
   @Test
