@@ -39,6 +39,9 @@ data class PlanningRhythm(
 
   val lengthInDays: Long get() = if (unit == PlanningRhythmUnit.WEEKS) length * DAYS_PER_WEEK else length.toLong()
 
+  /** True if every stage consists of whole weeks starting on the same weekday: week rhythms and day rhythms of exactly 7 days. */
+  val isWeekAligned: Boolean get() = unit == PlanningRhythmUnit.WEEKS || length.toLong() == DAYS_PER_WEEK
+
   fun stageContaining(date: LocalDate): Stage {
     val index = Math.floorDiv(ChronoUnit.DAYS.between(anchorDate, date), lengthInDays)
     val start = anchorDate.plusDays(index * lengthInDays)

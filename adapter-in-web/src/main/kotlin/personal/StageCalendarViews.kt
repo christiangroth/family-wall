@@ -8,14 +8,21 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 
 data class StageCalendarEntryView(val kind: String, val cssClass: String, val time: String, val title: String, val source: String, val color: String)
 
 data class StageCalendarDayView(val label: String, val isWeekend: Boolean, val isToday: Boolean, val entries: List<StageCalendarEntryView>)
 
+/**
+ * [isWeekGrid] renders the days in a grid of week rows (7 columns headed by [weekdays], starting with the stage's first weekday);
+ * otherwise the days form an auto-wrapping grid of tiles.
+ */
 data class StageCalendarView(
   val stageLabel: String,
+  val isWeekGrid: Boolean,
+  val weekdays: List<String>,
   val days: List<StageCalendarDayView>,
   val undatedTasks: List<StageCalendarEntryView>,
   val failedSources: String,
@@ -24,9 +31,12 @@ data class StageCalendarView(
 private val dayFormatter = DateTimeFormatter.ofPattern("EE dd.MM.", Locale.GERMAN)
 private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 private const val DAY_BOUNDARY = "…"
+private const val DAYS_PER_WEEK = 7L
 
 fun StageCalendar.toView(messages: PersonalMessages, today: LocalDate): StageCalendarView = StageCalendarView(
   stageLabel = stage.toView().label,
+  isWeekGrid = isWeekAligned,
+  weekdays = if (isWeekAligned) (0 until DAYS_PER_WEEK).map { stage.start.dayOfWeek.plus(it).getDisplayName(TextStyle.FULL, Locale.GERMAN) } else emptyList(),
   days = days.map { day ->
     StageCalendarDayView(
       label = day.date.format(dayFormatter),

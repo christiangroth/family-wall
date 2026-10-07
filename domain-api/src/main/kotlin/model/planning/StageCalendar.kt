@@ -28,10 +28,12 @@ data class StageCalendarDay(val date: LocalDate, val entries: List<StageCalendar
 /**
  * Read-only overview of a stage: everything from the personal calendars and task lists plus working hours, to judge
  * how much time is actually available. [failedSources] are the names of sources that could not be fetched.
+ * [isWeekAligned] is true if the stage consists of whole weeks starting on its first day's weekday (see [PlanningRhythm.isWeekAligned]).
  */
 data class StageCalendar(
   val stage: Stage,
   val days: List<StageCalendarDay>,
   val undatedTasks: List<StageCalendarEntry>,
   val failedSources: List<String>,
+  val isWeekAligned: Boolean,
 )

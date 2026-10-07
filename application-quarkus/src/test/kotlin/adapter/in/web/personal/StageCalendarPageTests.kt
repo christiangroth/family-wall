@@ -20,6 +20,7 @@ import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.AfterEach
@@ -31,6 +32,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 import java.util.UUID
 
 @QuarkusTest
@@ -107,6 +110,36 @@ class StageCalendarPageTests {
       .body(containsString("08:00–16:00"))
       .body(containsString("""data-testid="stage-calendar-failed-sources""""))
       .body(containsString("Kaputt"))
+      .body(containsString("""data-layout="weeks""""))
+  }
+
+  @Test
+  fun `stage calendar of a week rhythm is a week grid headed by the weekdays from the stage's start day`() {
+    val owner = freshOwner()
+    val today = LocalDate.now()
+    val rhythm = PlanningRhythm(owner.id, PlanningRhythmUnit.WEEKS, 2, anchorDate = today, startDay = today.dayOfWeek).also { rhythmRepository.save(it) }
+    val current = rhythm.stageContaining(today)
+
+    val body = given().`when`().get("/ui/me/stages/calendar?start=${current.start}").then()
+      .statusCode(200)
+      .body(containsString("""data-layout="weeks""""))
+      .extract().asString()
+
+    val weekdays = Regex("""data-testid="stage-calendar-weekday">([^<]+)<""").findAll(body).map { it.groupValues[1] }.toList()
+    assertThat(weekdays).hasSize(7).startsWith(today.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.GERMAN))
+    assertThat(Regex("""data-testid="stage-calendar-day"""").findAll(body).count()).isEqualTo(14)
+  }
+
+  @Test
+  fun `stage calendar of a day rhythm other than seven days is an auto-wrapping tile grid`() {
+    val owner = freshOwner()
+    val rhythm = PlanningRhythm(owner.id, PlanningRhythmUnit.DAYS, 10, anchorDate = LocalDate.now()).also { rhythmRepository.save(it) }
+    val current = rhythm.stageContaining(LocalDate.now())
+
+    given().`when`().get("/ui/me/stages/calendar?start=${current.start}").then()
+      .statusCode(200)
+      .body(containsString("""data-layout="tiles""""))
+      .body(not(containsString("""data-testid="stage-calendar-weekday"""")))
   }
 
   @Test

@@ -22,6 +22,7 @@ import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
+import de.chrgroth.familywall.domain.port.out.planning.PlanningRhythmRepositoryPort
 import de.chrgroth.familywall.domain.port.out.planning.WorkingHoursRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -36,6 +37,7 @@ import java.time.ZoneOffset
 @Suppress("Unused")
 class StageCalendarService(
   private val stagePlanning: StagePlanningPort,
+  private val rhythmRepository: PlanningRhythmRepositoryPort,
   private val personalCalendarRepository: PersonalCalendarRepositoryPort,
   private val workingHoursRepository: WorkingHoursRepositoryPort,
   private val userRepository: UserRepositoryPort,
@@ -49,6 +51,7 @@ class StageCalendarService(
     val user = userRepository.findByUsername(Username(username)) ?: return StagePlanningError.USER_NOT_FOUND.left()
     val overview = stagePlanning.getOverview(username, today).getOrElse { return it.left() }
     val stage = listOf(overview.current.stage, overview.next.stage).find { it.start == stageStart } ?: return StagePlanningError.STAGE_NOT_EDITABLE.left()
+    val isWeekAligned = rhythmRepository.findByOwnerId(user.id)?.isWeekAligned ?: return StagePlanningError.NO_RHYTHM.left()
 
     // one day of margin on both sides, as the parser works in UTC and the calendar in the user's zone
     val window = FetchWindow(stage.start.minusDays(1).atStartOfDay(zone).toInstant(), stage.endExclusive.plusDays(1).atStartOfDay(zone).toInstant())
@@ -71,7 +74,7 @@ class StageCalendarService(
       entries.tasks.filter { it.due == null && it.start == null }.map { it.toEntry(source, isAllDay = true, start = null) }
     }
     logger.info { "Stage calendar ${stage.start} built for $username from ${entriesBySource.size} sources (${failedSources.size} failed)" }
-    return StageCalendar(stage, days, undatedTasks, failedSources).right()
+    return StageCalendar(stage, days, undatedTasks, failedSources, isWeekAligned).right()
   }
 
   private fun fetch(source: PersonalCalendar, window: FetchWindow): Either<DomainError, SourceEntries> {

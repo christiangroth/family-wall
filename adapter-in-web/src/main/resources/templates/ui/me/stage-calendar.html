@@ -5,7 +5,10 @@
     {#if calendar.failedSources}
     <div class="alert alert-warning py-2 small" data-testid="stage-calendar-failed-sources">{personal:stageCalendarFailedSourcesPrefix()} {calendar.failedSources}</div>
     {/if}
-    <div class="app-stage-calendar">
+    <div class="app-stage-calendar{#if calendar.isWeekGrid} app-stage-calendar-week-grid{/if}" data-testid="stage-calendar-grid" data-layout="{#if calendar.isWeekGrid}weeks{#else}tiles{/if}">
+        {#for weekday in calendar.weekdays}
+        <div class="app-stage-calendar-weekday small fw-semibold text-secondary text-center" data-testid="stage-calendar-weekday">{weekday}</div>
+        {/for}
         {#for day in calendar.days}
         <div class="app-stage-calendar-day border rounded p-2{#if day.isWeekend} app-stage-calendar-weekend{/if}{#if day.isToday} border-primary{/if}" data-testid="stage-calendar-day">
             <div class="small fw-semibold mb-1">{day.label}</div>

@@ -9,6 +9,8 @@ import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarId
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendarKind
 import de.chrgroth.familywall.domain.model.planning.PlannedStage
+import de.chrgroth.familywall.domain.model.planning.PlanningRhythm
+import de.chrgroth.familywall.domain.model.planning.PlanningRhythmUnit
 import de.chrgroth.familywall.domain.model.planning.PlanningRules
 import de.chrgroth.familywall.domain.model.planning.Stage
 import de.chrgroth.familywall.domain.model.planning.StageCalendarEntryKind
@@ -25,6 +27,7 @@ import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import de.chrgroth.familywall.domain.port.out.personal.PersonalCalendarRepositoryPort
+import de.chrgroth.familywall.domain.port.out.planning.PlanningRhythmRepositoryPort
 import de.chrgroth.familywall.domain.port.out.planning.WorkingHoursRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.mockk.every
@@ -41,11 +44,12 @@ import java.time.ZoneId
 class StageCalendarServiceTests {
 
   private val stagePlanning: StagePlanningPort = mockk()
+  private val rhythmRepository: PlanningRhythmRepositoryPort = mockk()
   private val personalCalendarRepository: PersonalCalendarRepositoryPort = mockk()
   private val workingHoursRepository: WorkingHoursRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
   private val icalFetch: ICalFetchPort = mockk()
-  private val service = StageCalendarService(stagePlanning, personalCalendarRepository, workingHoursRepository, userRepository, icalFetch)
+  private val service = StageCalendarService(stagePlanning, rhythmRepository, personalCalendarRepository, workingHoursRepository, userRepository, icalFetch)
 
   private val owner = User(UserId("owner"), Username("owner"), "hash", setOf(UserRole.USER), Instant.now())
   private val berlin = ZoneId.of("Europe/Berlin")
@@ -64,6 +68,7 @@ class StageCalendarServiceTests {
     every { userRepository.findByUsername(owner.username) } returns owner
     every { stagePlanning.getOverview("owner", today) } returns
       StagePlanningOverview(PlanningRules(), PlannedStage(current, null, true), PlannedStage(next, null, true), emptyList()).right()
+    every { rhythmRepository.findByOwnerId(owner.id) } returns PlanningRhythm(owner.id, PlanningRhythmUnit.WEEKS, 2, current.start)
     every { personalCalendarRepository.findByOwnerId(owner.id) } returns listOf(calendar, tasks)
     every { workingHoursRepository.findByOwnerId(owner.id) } returns
       WorkingHours(owner.id, listOf(WorkingTimeRange(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(16, 30))))
@@ -90,6 +95,20 @@ class StageCalendarServiceTests {
     assertThat(stageCalendar.days.map { it.date }).hasSize(14).startsWith(next.start).endsWith(next.lastDay)
     assertThat(window.captured.from).isBefore(next.start.atStartOfDay(berlin).toInstant())
     assertThat(window.captured.to).isAfter(next.endExclusive.atStartOfDay(berlin).toInstant())
+  }
+
+  @Test
+  fun `calendar is week aligned for week rhythms and seven day rhythms only`() {
+    fun isWeekAligned(unit: PlanningRhythmUnit, length: Int): Boolean {
+      every { rhythmRepository.findByOwnerId(owner.id) } returns PlanningRhythm(owner.id, unit, length, current.start)
+      return service.getStageCalendar("owner", next.start, today, berlin).getOrNull()!!.isWeekAligned
+    }
+
+    assertThat(isWeekAligned(PlanningRhythmUnit.WEEKS, 2)).isTrue()
+    assertThat(isWeekAligned(PlanningRhythmUnit.WEEKS, 1)).isTrue()
+    assertThat(isWeekAligned(PlanningRhythmUnit.DAYS, 7)).isTrue()
+    assertThat(isWeekAligned(PlanningRhythmUnit.DAYS, 14)).isFalse()
+    assertThat(isWeekAligned(PlanningRhythmUnit.DAYS, 10)).isFalse()
   }
 
   @Test

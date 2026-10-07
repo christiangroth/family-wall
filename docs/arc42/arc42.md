@@ -67,6 +67,7 @@ The application is a private family organiser. It lets families share a calendar
 - Typical **working hours** per weekday (none, one or several non-overlapping time ranges) are a personal setting; they are shown in the stage calendar.
 - The **stage calendar** on the stage planning page is a read-only view of the current or next stage: all events and due tasks of the personal calendars and
   task lists (recurrences expanded over the whole stage), undated tasks separately, and the working hours. "Reload" fetches all sources again.
+  Stages of whole weeks (week rhythms, 7 day rhythms) are laid out as a week grid starting with the stage's first weekday, all others as auto-wrapping day tiles.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals

@@ -66,6 +66,12 @@
     </div>
     <style>
         .app-stage-calendar { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+        .app-stage-calendar-day { min-width: 0; overflow-wrap: anywhere; }
+        .app-stage-calendar-weekday { display: none; }
+        @media (min-width: 992px) {
+            .app-stage-calendar-week-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+            .app-stage-calendar-week-grid .app-stage-calendar-weekday { display: block; }
+        }
         .app-stage-calendar-weekend { opacity: .85; background-color: rgba(127, 127, 127, .06); }
         .app-stage-calendar-entry { border-left: 3px solid transparent; padding-left: .35rem; margin-bottom: .2rem; line-height: 1.25; }
         .app-stage-calendar-working-time { border-left-color: rgba(127, 127, 127, .5) !important; color: var(--bs-secondary-color); font-style: italic; }
