@@ -18,6 +18,8 @@ services:
       - "/etc/timezone:/etc/timezone:ro"
       - "/etc/localtime:/etc/localtime:ro"
     environment:
+      # local time zone for "today" and rendered times; read by the native image at startup (JDK tz database is embedded, no tzdata needed)
+      - TZ=Europe/Berlin
       - QUARKUS_PROFILE=prod
       - MONGODB_CONNECTION_STRING=${MONGODB_CONNECTION_STRING}
       - APP_TOKEN_ENCRYPTION_KEY=${APP_TOKEN_ENCRYPTION_KEY:?APP_TOKEN_ENCRYPTION_KEY is required}

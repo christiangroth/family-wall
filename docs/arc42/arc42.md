@@ -140,7 +140,7 @@ Base package: `de.chrgroth.familywall`
 | `adapter-in-scheduler`  | inbound   | Quarkus scheduler implementation / cronjobs                                           |
 | `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, SSE adapters, cookie auth mechanism               |
 | `adapter-out-config`    | outbound  | Reads Quarkus/MicroProfile config and environment variables for health/config display |
-| `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth and redirect handling  |
+| `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth, redirects and TZID   |
 | `adapter-out-mongodb`   | outbound  | MongoDB persistence: user repository, family calendars/events, MongoDB viewer, stats   |
 | `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display                           |
 | `adapter-out-slack`     | outbound  | Slack notification adapter                                                            |
@@ -214,6 +214,9 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 ## Infrastructure Level 1
 
 The application is deployed on Docker Swarm. Traefik handles routing, TLS termination, and HTTPS. The database is hosted on MongoDB Atlas.
+
+The application container runs with `TZ=Europe/Berlin` (`deploy/docker-stack.yml`): "today" and all displayed times use the system default zone. iCal
+date-times are interpreted per RFC 5545 (`Z` = UTC, `TZID` = local time in that zone, floating = system default zone; all-day values as UTC midnight dates).
 
 | Component     | Technology              | Notes                                       |
 |---------------|-------------------------|---------------------------------------------|

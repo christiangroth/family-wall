@@ -1,27 +1,38 @@
 package de.chrgroth.familywall.adapter.out.ical
 
-import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
 import de.chrgroth.familywall.domain.port.out.calendar.FetchWindow
+import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
+import java.time.DateTimeException
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import java.time.temporal.ChronoUnit
 
 /**
  * Minimal iCal (RFC 5545) parser covering exactly what this app needs: VEVENT SUMMARY/DTSTART/DTEND/RRULE/EXDATE and
  * VTODO SUMMARY/DTSTART/DUE/STATUS/COMPLETED/RRULE/EXDATE (Nextcloud task lists).
- * Floating and TZID date-times are interpreted as UTC – good enough for a first version, see ADR backlog.
+ *
+ * Time zones:
+ * - Date-times ending in `Z` are UTC.
+ * - Date-times with a `TZID` parameter are local wall-clock times in that zone. IANA ids (e.g. `Europe/Berlin`, as exported by Nextcloud) are used directly,
+ *   common Windows zone names (e.g. `W. Europe Standard Time`) are mapped to their IANA counterpart; any other unknown TZID falls back to the default zone.
+ *   VTIMEZONE blocks are ignored – the zone rules come from the JDK's time zone database, not from the feed.
+ * - Floating date-times (neither `Z` nor `TZID`) are local wall-clock times in the default zone (the system default unless passed explicitly).
+ * - Date-only values (VALUE=DATE) are marked as all-day and carry no zone; they are represented as UTC midnight of that date.
  *
  * Recurring events (RRULE) are expanded into concrete occurrences rather than kept as a single far-away DTSTART.
  * To keep this cheap to recompute on every poll, only two kinds of occurrences are produced per series:
  * the last occurrence before the window start (the baseline, so a series never disappears just because its window is
  * empty) and every occurrence within the window. The window defaults to "now" plus [RECURRENCE_WINDOW_DAYS] days and can
- * be set explicitly, e.g. to a whole planning stage. Date-only values (VALUE=DATE) are marked as all-day. Only FREQ=DAILY/WEEKLY/MONTHLY/YEARLY with a
+ * be set explicitly, e.g. to a whole planning stage. Series are expanded in the zone of their start, so a weekly 19:00 event
+ * stays at 19:00 local time across DST changes. Only FREQ=DAILY/WEEKLY/MONTHLY/YEARLY with a
  * plain BYDAY weekday list (no ordinals) is supported; anything fancier (BYMONTHDAY, BYSETPOS, SECONDLY, ...) falls
  * back to the original single, un-expanded occurrence.
  */
@@ -34,19 +45,46 @@ object ICalParser {
   private val dateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd")
   private val dateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
 
+  /** Common Windows time zone names (as sent by Outlook/Exchange) mapped to IANA ids. */
+  private val windowsZoneIds = mapOf(
+    "W. Europe Standard Time" to "Europe/Berlin",
+    "Central Europe Standard Time" to "Europe/Budapest",
+    "Central European Standard Time" to "Europe/Warsaw",
+    "Romance Standard Time" to "Europe/Paris",
+    "GMT Standard Time" to "Europe/London",
+    "Greenwich Standard Time" to "Atlantic/Reykjavik",
+    "E. Europe Standard Time" to "Europe/Chisinau",
+    "FLE Standard Time" to "Europe/Kiev",
+    "GTB Standard Time" to "Europe/Bucharest",
+    "Russian Standard Time" to "Europe/Moscow",
+    "UTC" to "UTC",
+    "Eastern Standard Time" to "America/New_York",
+    "Central Standard Time" to "America/Chicago",
+    "Mountain Standard Time" to "America/Denver",
+    "Pacific Standard Time" to "America/Los_Angeles",
+  )
+
   private enum class Freq { DAILY, WEEKLY, MONTHLY, YEARLY }
 
-  private data class RecurrenceRule(val freq: Freq, val interval: Long, val count: Int?, val until: Instant?, val byDay: Set<DayOfWeek>?)
+  /** [until] is kept raw, as a floating UNTIL relates to the zone of the series start, which is only known on expansion. */
+  private data class RecurrenceRule(val freq: Freq, val interval: Long, val count: Int?, val until: String?, val byDay: Set<DayOfWeek>?)
 
-  fun parse(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null): List<FetchedICalEvent> {
+  /** A DATE or DATE-TIME value: local wall-clock time plus the zone it is meant in. Date-only values use UTC midnight. */
+  private data class ICalDateTime(val local: LocalDateTime, val zone: ZoneId, val isDate: Boolean) {
+    fun toInstant(): Instant = local.atZone(zone).toInstant()
+  }
+
+  /** One unfolded content line split into name, parameters (upper-case keys, unquoted values) and value. */
+  private data class ContentLine(val name: String, val params: Map<String, String>, val value: String)
+
+  fun parse(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null, defaultZone: ZoneId = ZoneId.systemDefault()): List<FetchedICalEvent> {
     val effectiveWindow = window ?: defaultWindow(now)
     val events = mutableListOf<FetchedICalEvent>()
     var title: String? = null
-    var isAllDay = false
-    var start: Instant? = null
-    var end: Instant? = null
+    var start: ICalDateTime? = null
+    var end: ICalDateTime? = null
     var rruleLine: String? = null
-    var excluded = mutableSetOf<Instant>()
+    var exdateLines = mutableListOf<ContentLine>()
     var inEvent = false
 
     unfoldLines(icalContent).forEach { line ->
@@ -54,11 +92,10 @@ object ICalParser {
         line == "BEGIN:VEVENT" -> {
           inEvent = true
           title = null
-          isAllDay = false
           start = null
           end = null
           rruleLine = null
-          excluded = mutableSetOf()
+          exdateLines = mutableListOf()
         }
 
         line == "END:VEVENT" -> {
@@ -67,18 +104,17 @@ object ICalParser {
           val resolvedStart = start
           val resolvedEnd = end ?: resolvedStart
           if (resolvedTitle != null && resolvedStart != null && resolvedEnd != null) {
-            events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd, rruleLine, excluded, effectiveWindow).map { it.copy(isAllDay = isAllDay) }
+            val excluded = excludedInstants(exdateLines, resolvedStart.zone)
+            events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd.toInstant(), rruleLine, excluded, effectiveWindow)
+              .map { it.copy(isAllDay = resolvedStart.isDate) }
           }
         }
 
         inEvent && line.startsWith("SUMMARY") -> title = valueOf(line)
-        inEvent && line.startsWith("DTSTART") -> {
-          start = parseDateTime(line)
-          isAllDay = isDateOnly(line)
-        }
-        inEvent && line.startsWith("DTEND") -> end = parseDateTime(line)
+        inEvent && line.startsWith("DTSTART") -> start = parseDateTime(line, defaultZone)
+        inEvent && line.startsWith("DTEND") -> end = parseDateTime(line, defaultZone)
         inEvent && line.startsWith("RRULE") -> rruleLine = line
-        inEvent && line.startsWith("EXDATE") -> excluded += line.substringAfter(':').split(",").mapNotNull(::parseDateTimeValue)
+        inEvent && line.startsWith("EXDATE") -> exdateLines += parseContentLine(line)
       }
     }
 
@@ -90,15 +126,14 @@ object ICalParser {
    * expanded like events, anchored on DUE (or DTSTART when there is no DUE); tasks without any date are returned once,
    * undated.
    */
-  fun parseTasks(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null): List<FetchedICalTask> {
+  fun parseTasks(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null, defaultZone: ZoneId = ZoneId.systemDefault()): List<FetchedICalTask> {
     val effectiveWindow = window ?: defaultWindow(now)
     val tasks = mutableListOf<FetchedICalTask>()
-    var isAllDay = false
     var title: String? = null
-    var start: Instant? = null
-    var due: Instant? = null
+    var start: ICalDateTime? = null
+    var due: ICalDateTime? = null
     var rruleLine: String? = null
-    var excluded = mutableSetOf<Instant>()
+    var exdateLines = mutableListOf<ContentLine>()
     var isClosed = false
     var inTodo = false
 
@@ -107,11 +142,10 @@ object ICalParser {
         line == "BEGIN:VTODO" -> {
           inTodo = true
           title = null
-          isAllDay = false
           start = null
           due = null
           rruleLine = null
-          excluded = mutableSetOf()
+          exdateLines = mutableListOf()
           isClosed = false
         }
 
@@ -119,20 +153,18 @@ object ICalParser {
           inTodo = false
           val resolvedTitle = title
           if (resolvedTitle != null && !isClosed) {
-            tasks += taskOccurrences(resolvedTitle, start, due, rruleLine, excluded, effectiveWindow).map { it.copy(isAllDay = isAllDay) }
+            val isAllDay = due?.isDate ?: false
+            tasks += taskOccurrences(resolvedTitle, start, due, rruleLine, exdateLines, effectiveWindow).map { it.copy(isAllDay = isAllDay) }
           }
         }
 
         inTodo && line.startsWith("SUMMARY") -> title = valueOf(line)
-        inTodo && line.startsWith("DTSTART") -> start = parseDateTime(line)
-        inTodo && line.startsWith("DUE") -> {
-          due = parseDateTime(line)
-          isAllDay = isDateOnly(line)
-        }
+        inTodo && line.startsWith("DTSTART") -> start = parseDateTime(line, defaultZone)
+        inTodo && line.startsWith("DUE") -> due = parseDateTime(line, defaultZone)
         inTodo && line.startsWith("STATUS") -> isClosed = isClosed || valueOf(line) in CLOSED_TASK_STATUSES
         inTodo && line.startsWith("COMPLETED") -> isClosed = true
         inTodo && line.startsWith("RRULE") -> rruleLine = line
-        inTodo && line.startsWith("EXDATE") -> excluded += line.substringAfter(':').split(",").mapNotNull(::parseDateTimeValue)
+        inTodo && line.startsWith("EXDATE") -> exdateLines += parseContentLine(line)
       }
     }
 
@@ -141,20 +173,22 @@ object ICalParser {
 
   private fun taskOccurrences(
     title: String,
-    start: Instant?,
-    due: Instant?,
+    start: ICalDateTime?,
+    due: ICalDateTime?,
     rruleLine: String?,
-    excluded: Set<Instant>,
+    exdateLines: List<ContentLine>,
     window: FetchWindow,
   ): List<FetchedICalTask> {
     val anchor = due ?: start
     if (rruleLine == null || anchor == null) {
-      return listOf(FetchedICalTask(title, start, due, hasRecurrenceRule = rruleLine != null))
+      return listOf(FetchedICalTask(title, start?.toInstant(), due?.toInstant(), hasRecurrenceRule = rruleLine != null))
     }
 
+    val anchorInstant = anchor.toInstant()
     val rule = parseRecurrenceRule(rruleLine)
-    val anchors = rule?.let { expandOccurrences(it, anchor, excluded, window.from, window.to) }.orEmpty().ifEmpty { listOf(anchor) }
-    val startOffset = start?.let { Duration.between(anchor, it) }
+    val excluded = excludedInstants(exdateLines, anchor.zone)
+    val anchors = rule?.let { expandOccurrences(it, anchor, excluded, window.from, window.to) }.orEmpty().ifEmpty { listOf(anchorInstant) }
+    val startOffset = start?.let { Duration.between(anchorInstant, it.toInstant()) }
     return anchors.map { occurrence ->
       FetchedICalTask(
         title = title,
@@ -167,27 +201,36 @@ object ICalParser {
 
   private fun eventOccurrences(
     title: String,
-    start: Instant,
+    start: ICalDateTime,
     end: Instant,
     rruleLine: String?,
     excluded: Set<Instant>,
     window: FetchWindow,
   ): List<FetchedICalEvent> {
+    val startInstant = start.toInstant()
     if (rruleLine == null) {
-      return listOf(FetchedICalEvent(title, start, end, hasRecurrenceRule = false))
+      return listOf(FetchedICalEvent(title, startInstant, end, hasRecurrenceRule = false))
     }
 
     val rule = parseRecurrenceRule(rruleLine)
-    val duration = Duration.between(start, end)
+    val duration = Duration.between(startInstant, end)
     val occurrenceStarts = rule?.let { expandOccurrences(it, start, excluded, window.from, window.to) }.orEmpty()
 
-    val starts = occurrenceStarts.ifEmpty { listOf(start) }
+    val starts = occurrenceStarts.ifEmpty { listOf(startInstant) }
     return starts.map { occurrenceStart -> FetchedICalEvent(title, occurrenceStart, occurrenceStart.plus(duration), hasRecurrenceRule = true) }
   }
 
-  private fun expandOccurrences(rule: RecurrenceRule, start: Instant, excluded: Set<Instant>, windowStart: Instant, windowEnd: Instant): List<Instant> {
-    val zone = ZoneOffset.UTC
-    val startDateTime = LocalDateTime.ofInstant(start, zone)
+  /** Expands the series in the zone of its start, so occurrences keep their local wall-clock time across DST changes. */
+  private fun expandOccurrences(
+    rule: RecurrenceRule,
+    start: ICalDateTime,
+    excluded: Set<Instant>,
+    windowStart: Instant,
+    windowEnd: Instant,
+  ): List<Instant> {
+    val zone = start.zone
+    val startDateTime = start.local
+    val until = rule.until?.let { untilInstant(it, zone) }
     var baseline: Instant? = null
     val window = mutableListOf<Instant>()
     var emitted = 0
@@ -200,8 +243,8 @@ object ICalParser {
       var stop = false
       for (candidateDateTime in candidates) {
         if (candidateDateTime.isBefore(startDateTime)) continue
-        val candidateInstant = candidateDateTime.toInstant(zone)
-        if (rule.until != null && candidateInstant.isAfter(rule.until)) {
+        val candidateInstant = candidateDateTime.atZone(zone).toInstant()
+        if (until != null && candidateInstant.isAfter(until)) {
           stop = true
           break
         }
@@ -228,6 +271,18 @@ object ICalParser {
     return (listOfNotNull(baseline) + window).distinct().sorted()
   }
 
+  /**
+   * UNTIL is UTC (`Z`), floating (then local in the series' zone) or a plain date (then inclusive up to the end of that day in the series' zone, which for
+   * all-day series in UTC is the same as their midnight).
+   */
+  private fun untilInstant(rawUntil: String, seriesZone: ZoneId): Instant? {
+    val until = parseDateTimeValue(rawUntil, tzid = null, defaultZone = seriesZone) ?: return null
+    if (!until.isDate) {
+      return until.toInstant()
+    }
+    return until.local.toLocalDate().plusDays(1).atStartOfDay(seriesZone).toInstant().minusNanos(1)
+  }
+
   private fun candidatesForPeriod(rule: RecurrenceRule, startDateTime: LocalDateTime, periodIndex: Int): List<LocalDateTime> {
     val byDay = rule.byDay
     if (rule.freq == Freq.WEEKLY && byDay != null) {
@@ -246,7 +301,7 @@ object ICalParser {
   }
 
   private fun parseRecurrenceRule(line: String): RecurrenceRule? {
-    val params = line.substringAfter(':').split(";").mapNotNull { part ->
+    val params = parseContentLine(line).value.split(";").mapNotNull { part ->
       val separatorIndex = part.indexOf('=')
       if (separatorIndex < 0) null else part.substring(0, separatorIndex) to part.substring(separatorIndex + 1)
     }.toMap()
@@ -260,7 +315,7 @@ object ICalParser {
     }
     val interval = params["INTERVAL"]?.toLongOrNull()?.takeIf { it > 0 } ?: 1L
     val count = params["COUNT"]?.toIntOrNull()
-    val until = params["UNTIL"]?.let(::parseDateTimeValue)
+    val until = params["UNTIL"]
     val byDayCodes = params["BYDAY"]?.split(",")
     if (byDayCodes != null && (freq != Freq.WEEKLY || byDayCodes.any { it.length != 2 })) {
       return null
@@ -297,26 +352,73 @@ object ICalParser {
     return unfolded
   }
 
-  private fun valueOf(line: String): String = line.substringAfter(':').unescape()
+  /** Splits a content line at the first colon outside of quoted parameter values (quoted values may contain `:` and `;`). */
+  private fun parseContentLine(line: String): ContentLine {
+    var inQuotes = false
+    val separators = mutableListOf<Int>()
+    var valueStart = line.length
+    for ((index, char) in line.withIndex()) {
+      when {
+        char == '"' -> inQuotes = !inQuotes
+        !inQuotes && char == ';' -> separators += index
+        !inQuotes && char == ':' -> {
+          valueStart = index
+          break
+        }
+      }
+    }
+    val bounds = listOf(-1) + separators + valueStart
+    val segments = bounds.zipWithNext { from, to -> line.substring(from + 1, to) }
+    val params = segments.drop(1).mapNotNull { param ->
+      val separatorIndex = param.indexOf('=')
+      if (separatorIndex < 0) null else param.substring(0, separatorIndex).uppercase() to param.substring(separatorIndex + 1).trim().removeSurrounding("\"")
+    }.toMap()
+    return ContentLine(segments.first(), params, if (valueStart < line.length) line.substring(valueStart + 1) else "")
+  }
+
+  private fun valueOf(line: String): String = parseContentLine(line).value.unescape()
 
   private fun String.unescape(): String = replace("\\,", ",").replace("\\;", ";").replace("\\n", "\n").replace("\\\\", "\\")
 
   private fun defaultWindow(now: Instant) = FetchWindow(now, now.plus(RECURRENCE_WINDOW_DAYS, ChronoUnit.DAYS))
 
-  private fun isDateOnly(line: String): Boolean = !line.substringAfter(':').contains('T')
+  private fun parseDateTime(line: String, defaultZone: ZoneId): ICalDateTime? {
+    val contentLine = parseContentLine(line)
+    return parseDateTimeValue(contentLine.value, contentLine.params["TZID"], defaultZone)
+  }
 
-  private fun parseDateTime(line: String): Instant? = parseDateTimeValue(line.substringAfter(':'))
+  /** EXDATE values without `Z`/TZID relate to the zone of the series start (RFC 5545), so they are resolved once that is known. */
+  private fun excludedInstants(exdateLines: List<ContentLine>, seriesZone: ZoneId): Set<Instant> = exdateLines.flatMap { line ->
+    line.value.split(",").mapNotNull { parseDateTimeValue(it, line.params["TZID"], seriesZone)?.toInstant() }
+  }.toSet()
 
-  private fun parseDateTimeValue(rawValue: String): Instant? {
-    val value = rawValue.substringAfterLast(':')
+  private fun parseDateTimeValue(rawValue: String, tzid: String?, defaultZone: ZoneId): ICalDateTime? {
+    val value = rawValue.trim()
     return try {
       when {
-        value.endsWith("Z") -> LocalDateTime.parse(value.dropLast(1), dateTimeFormatter).toInstant(ZoneOffset.UTC)
-        value.contains("T") -> LocalDateTime.parse(value, dateTimeFormatter).toInstant(ZoneOffset.UTC)
-        else -> LocalDate.parse(value, dateFormatter).atStartOfDay().toInstant(ZoneOffset.UTC)
+        value.endsWith("Z") -> ICalDateTime(LocalDateTime.parse(value.dropLast(1), dateTimeFormatter), ZoneOffset.UTC, isDate = false)
+        value.contains("T") -> ICalDateTime(LocalDateTime.parse(value, dateTimeFormatter), resolveZone(tzid, defaultZone), isDate = false)
+        else -> ICalDateTime(LocalDate.parse(value, dateFormatter).atStartOfDay(), ZoneOffset.UTC, isDate = true)
       }
-    } catch (e: java.time.format.DateTimeParseException) {
+    } catch (e: DateTimeParseException) {
       null
     }
+  }
+
+  /** IANA id, known Windows name, IANA id behind a path prefix (e.g. `/freeassociation.sourceforge.net/Europe/Berlin`), otherwise [defaultZone]. */
+  private fun resolveZone(tzid: String?, defaultZone: ZoneId): ZoneId {
+    if (tzid.isNullOrBlank()) return defaultZone
+    val id = tzid.trim()
+    val segments = id.split('/').filter { it.isNotBlank() }
+    return zoneOrNull(id)
+      ?: windowsZoneIds[id]?.let(::zoneOrNull)
+      ?: (2..3).firstNotNullOfOrNull { count -> if (segments.size > count) zoneOrNull(segments.takeLast(count).joinToString("/")) else null }
+      ?: defaultZone
+  }
+
+  private fun zoneOrNull(id: String): ZoneId? = try {
+    ZoneId.of(id)
+  } catch (e: DateTimeException) {
+    null
   }
 }

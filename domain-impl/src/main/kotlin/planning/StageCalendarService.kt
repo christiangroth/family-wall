@@ -53,7 +53,7 @@ class StageCalendarService(
     val stage = listOf(overview.current.stage, overview.next.stage).find { it.start == stageStart } ?: return StagePlanningError.STAGE_NOT_EDITABLE.left()
     val isWeekAligned = rhythmRepository.findByOwnerId(user.id)?.isWeekAligned ?: return StagePlanningError.NO_RHYTHM.left()
 
-    // one day of margin on both sides, as the parser works in UTC and the calendar in the user's zone
+    // one day of margin on both sides, as all-day entries are UTC midnight dates while the calendar uses the user's zone
     val window = FetchWindow(stage.start.minusDays(1).atStartOfDay(zone).toInstant(), stage.endExclusive.plusDays(1).atStartOfDay(zone).toInstant())
     val failedSources = mutableListOf<String>()
     val entriesBySource = personalCalendarRepository.findByOwnerId(user.id).associateWith { source ->
