@@ -27,6 +27,19 @@
                 </div>
             </div>
 
+            <div class="card app-card p-3 mt-4" id="stage-calendar-card" data-current-start="{planning.current.stageStart}" data-next-start="{planning.next.stageStart}">
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                    <h2 class="fs-6 fw-semibold mb-0">{personal:stageCalendarHeading()}</h2>
+                    <div class="btn-group btn-group-sm ms-auto" role="group">
+                        <button type="button" class="btn btn-app-secondary active stage-calendar-switch" data-stage="current" data-testid="stage-calendar-current-button">{personal:stageCalendarShowCurrent()}</button>
+                        <button type="button" class="btn btn-app-secondary stage-calendar-switch" data-stage="next" data-testid="stage-calendar-next-button">{personal:stageCalendarShowNext()}</button>
+                    </div>
+                    <button type="button" class="btn btn-app-secondary btn-sm" id="stage-calendar-reload" data-testid="stage-calendar-reload-button" title="{personal:stageCalendarReloadButtonTitle()}" aria-label="{personal:stageCalendarReloadButtonTitle()}"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i></button>
+                </div>
+                <p class="text-secondary small mb-2">{personal:stageCalendarDescription()}</p>
+                <div id="stage-calendar-content" data-testid="stage-calendar-content"></div>
+            </div>
+
             {#if planning.past}
             <h2 class="fs-6 fw-semibold mt-4 mb-2">{personal:stageHistoryHeading()}</h2>
             <div class="list-group" data-testid="stage-history">
@@ -51,6 +64,12 @@
             {/fragment}
         </div>
     </div>
+    <style>
+        .app-stage-calendar { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .5rem; }
+        .app-stage-calendar-weekend { opacity: .85; background-color: rgba(127, 127, 127, .06); }
+        .app-stage-calendar-entry { border-left: 3px solid transparent; padding-left: .35rem; margin-bottom: .2rem; line-height: 1.25; }
+        .app-stage-calendar-working-time { border-left-color: rgba(127, 127, 127, .5) !important; color: var(--bs-secondary-color); font-style: italic; }
+    </style>
     {/content}
     {#scripts}
     <script>
@@ -93,11 +112,18 @@
                 }
             }
 
+            // the board fragment re-renders the calendar card, so keep the selected stage and reload its calendar
+            function restoreCalendarSelection() {
+                document.querySelectorAll('.stage-calendar-switch').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-stage') === selectedStage); });
+                loadCalendar();
+            }
+
             async function handleResult(result) {
                 if (result.ok) {
                     try {
                         var response = await fetch(baseUrl + '/board', { cache: 'no-store' });
                         board.innerHTML = await response.text();
+                        restoreCalendarSelection();
                     } catch (e) {
                         showMessage(false, '{personal:refreshFailedMessage()}');
                         return;
@@ -109,6 +135,40 @@
             function projectUrl(element) {
                 return baseUrl + '/' + encodeURIComponent(element.getAttribute('data-stage-start')) + '/projects/' + encodeURIComponent(element.getAttribute('data-project-id'));
             }
+
+            // -- read-only stage calendar (loaded after the page, as it fetches all personal sources live) --
+            var selectedStage = 'current';
+
+            async function loadCalendar() {
+                var card = document.getElementById('stage-calendar-card');
+                if (!card) { return; }
+                var content = document.getElementById('stage-calendar-content');
+                content.innerHTML = '';
+                var loading = document.createElement('p');
+                loading.className = 'text-secondary small mb-0';
+                loading.textContent = '{personal:stageCalendarLoadingMessage()}';
+                content.appendChild(loading);
+                var start = card.getAttribute(selectedStage === 'next' ? 'data-next-start' : 'data-current-start');
+                try {
+                    var response = await fetch(baseUrl + '/calendar?start=' + encodeURIComponent(start), { cache: 'no-store' });
+                    content.innerHTML = await response.text();
+                } catch (e) {
+                    loading.textContent = '{personal:refreshFailedMessage()}';
+                }
+            }
+
+            board.addEventListener('click', function (e) {
+                var switchButton = e.target.closest('.stage-calendar-switch');
+                if (switchButton) {
+                    selectedStage = switchButton.getAttribute('data-stage');
+                    document.querySelectorAll('.stage-calendar-switch').forEach(function (b) { b.classList.toggle('active', b === switchButton); });
+                    loadCalendar();
+                } else if (e.target.closest('#stage-calendar-reload')) {
+                    loadCalendar();
+                }
+            });
+
+            loadCalendar();
 
             board.addEventListener('submit', async function (e) {
                 var addProject = e.target.closest('.stage-add-project');

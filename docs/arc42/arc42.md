@@ -65,6 +65,8 @@ The application is a private family organiser. It lets families share a calendar
 - In the **stage planning** the user picks projects (any level) and optional stage goals for the current and the next stage, within the rules of the rhythm.
   Open project goals are offered as suggestions; past stages remain visible as history.
 - Typical **working hours** per weekday (none, one or several non-overlapping time ranges) are a personal setting; they are shown in the stage calendar.
+- The **stage calendar** on the stage planning page is a read-only view of the current or next stage: all events and due tasks of the personal calendars and
+  task lists (recurrences expanded over the whole stage), undated tasks separately, and the working hours. "Reload" fetches all sources again.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals
@@ -190,6 +192,10 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
   the deleted projects.
 - `WorkingHoursService` (`WorkingHoursPort`) stores the working hours per user (MongoDB collection `working_hours`, user id as `_id`); ranges must end after
   they start and must not overlap on the same day (at most 5 per day).
+- `StageCalendarService` (`StageCalendarPort`) builds the stage calendar **on demand**, not from the polled family events: stages can lie further in the future
+  than the polling window and event retention cover. It fetches every personal source live via `ICalFetchPort` with a `FetchWindow` around the stage (the parser
+  expands recurrences within that window), places entries on the days of the stage in the server's time zone (multi-day entries on every covered day) and reports
+  unreachable sources instead of failing. There is no cache; reloading simply requests the calendar again.
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 

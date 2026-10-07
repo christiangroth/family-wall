@@ -572,4 +572,39 @@ interface PersonalMessages {
 
   @Message
   fun workingHoursInvalidFormatError(day: String): String
+
+  // -- stage calendar ---------------------------------------------------
+
+  @Message
+  fun stageCalendarHeading(): String
+
+  @Message
+  fun stageCalendarDescription(): String
+
+  @Message
+  fun stageCalendarShowCurrent(): String
+
+  @Message
+  fun stageCalendarShowNext(): String
+
+  @Message
+  fun stageCalendarReloadButtonTitle(): String
+
+  @Message
+  fun stageCalendarLoadingMessage(): String
+
+  @Message
+  fun stageCalendarAllDayLabel(): String
+
+  @Message
+  fun stageCalendarDueLabel(): String
+
+  @Message
+  fun stageCalendarWorkingTimeLabel(): String
+
+  @Message
+  fun stageCalendarUndatedTasksHeading(): String
+
+  @Message
+  fun stageCalendarFailedSourcesPrefix(): String
 }

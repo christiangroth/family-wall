@@ -6,6 +6,7 @@ import arrow.core.right
 import de.chrgroth.familywall.domain.error.CalendarError
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
+import de.chrgroth.familywall.domain.port.out.calendar.FetchWindow
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import de.chrgroth.familywall.domain.port.out.calendar.ICalFetchPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -26,11 +27,11 @@ class ICalFetchAdapter : ICalFetchPort {
   // created when Quarkus/ArC actually instantiates this bean at runtime (#77).
   private val httpClient: HttpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
 
-  override fun fetch(url: String, authUsername: String?, authPassword: String?): Either<DomainError, List<FetchedICalEvent>> =
-    fetchBody(url, authUsername, authPassword).map { ICalParser.parse(it) }
+  override fun fetch(url: String, authUsername: String?, authPassword: String?, window: FetchWindow?): Either<DomainError, List<FetchedICalEvent>> =
+    fetchBody(url, authUsername, authPassword).map { ICalParser.parse(it, window = window) }
 
-  override fun fetchTasks(url: String, authUsername: String?, authPassword: String?): Either<DomainError, List<FetchedICalTask>> =
-    fetchBody(url, authUsername, authPassword).map { ICalParser.parseTasks(it) }
+  override fun fetchTasks(url: String, authUsername: String?, authPassword: String?, window: FetchWindow?): Either<DomainError, List<FetchedICalTask>> =
+    fetchBody(url, authUsername, authPassword).map { ICalParser.parseTasks(it, window = window) }
 
   private fun fetchBody(url: String, authUsername: String?, authPassword: String?): Either<DomainError, String> {
     return try {

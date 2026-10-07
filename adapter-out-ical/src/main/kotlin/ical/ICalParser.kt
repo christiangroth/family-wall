@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.adapter.out.ical
 
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
+import de.chrgroth.familywall.domain.port.out.calendar.FetchWindow
 import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
 import java.time.DayOfWeek
 import java.time.Duration
@@ -18,8 +19,9 @@ import java.time.temporal.ChronoUnit
  *
  * Recurring events (RRULE) are expanded into concrete occurrences rather than kept as a single far-away DTSTART.
  * To keep this cheap to recompute on every poll, only two kinds of occurrences are produced per series:
- * the last occurrence before "now" (the baseline, so a series never disappears just because its window is empty)
- * and every occurrence within the next [RECURRENCE_WINDOW_DAYS] days. Only FREQ=DAILY/WEEKLY/MONTHLY/YEARLY with a
+ * the last occurrence before the window start (the baseline, so a series never disappears just because its window is
+ * empty) and every occurrence within the window. The window defaults to "now" plus [RECURRENCE_WINDOW_DAYS] days and can
+ * be set explicitly, e.g. to a whole planning stage. Date-only values (VALUE=DATE) are marked as all-day. Only FREQ=DAILY/WEEKLY/MONTHLY/YEARLY with a
  * plain BYDAY weekday list (no ordinals) is supported; anything fancier (BYMONTHDAY, BYSETPOS, SECONDLY, ...) falls
  * back to the original single, un-expanded occurrence.
  */
@@ -36,9 +38,11 @@ object ICalParser {
 
   private data class RecurrenceRule(val freq: Freq, val interval: Long, val count: Int?, val until: Instant?, val byDay: Set<DayOfWeek>?)
 
-  fun parse(icalContent: String, now: Instant = Instant.now()): List<FetchedICalEvent> {
+  fun parse(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null): List<FetchedICalEvent> {
+    val effectiveWindow = window ?: defaultWindow(now)
     val events = mutableListOf<FetchedICalEvent>()
     var title: String? = null
+    var isAllDay = false
     var start: Instant? = null
     var end: Instant? = null
     var rruleLine: String? = null
@@ -50,6 +54,7 @@ object ICalParser {
         line == "BEGIN:VEVENT" -> {
           inEvent = true
           title = null
+          isAllDay = false
           start = null
           end = null
           rruleLine = null
@@ -62,12 +67,15 @@ object ICalParser {
           val resolvedStart = start
           val resolvedEnd = end ?: resolvedStart
           if (resolvedTitle != null && resolvedStart != null && resolvedEnd != null) {
-            events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd, rruleLine, excluded, now)
+            events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd, rruleLine, excluded, effectiveWindow).map { it.copy(isAllDay = isAllDay) }
           }
         }
 
         inEvent && line.startsWith("SUMMARY") -> title = valueOf(line)
-        inEvent && line.startsWith("DTSTART") -> start = parseDateTime(line)
+        inEvent && line.startsWith("DTSTART") -> {
+          start = parseDateTime(line)
+          isAllDay = isDateOnly(line)
+        }
         inEvent && line.startsWith("DTEND") -> end = parseDateTime(line)
         inEvent && line.startsWith("RRULE") -> rruleLine = line
         inEvent && line.startsWith("EXDATE") -> excluded += line.substringAfter(':').split(",").mapNotNull(::parseDateTimeValue)
@@ -82,8 +90,10 @@ object ICalParser {
    * expanded like events, anchored on DUE (or DTSTART when there is no DUE); tasks without any date are returned once,
    * undated.
    */
-  fun parseTasks(icalContent: String, now: Instant = Instant.now()): List<FetchedICalTask> {
+  fun parseTasks(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null): List<FetchedICalTask> {
+    val effectiveWindow = window ?: defaultWindow(now)
     val tasks = mutableListOf<FetchedICalTask>()
+    var isAllDay = false
     var title: String? = null
     var start: Instant? = null
     var due: Instant? = null
@@ -97,6 +107,7 @@ object ICalParser {
         line == "BEGIN:VTODO" -> {
           inTodo = true
           title = null
+          isAllDay = false
           start = null
           due = null
           rruleLine = null
@@ -108,13 +119,16 @@ object ICalParser {
           inTodo = false
           val resolvedTitle = title
           if (resolvedTitle != null && !isClosed) {
-            tasks += taskOccurrences(resolvedTitle, start, due, rruleLine, excluded, now)
+            tasks += taskOccurrences(resolvedTitle, start, due, rruleLine, excluded, effectiveWindow).map { it.copy(isAllDay = isAllDay) }
           }
         }
 
         inTodo && line.startsWith("SUMMARY") -> title = valueOf(line)
         inTodo && line.startsWith("DTSTART") -> start = parseDateTime(line)
-        inTodo && line.startsWith("DUE") -> due = parseDateTime(line)
+        inTodo && line.startsWith("DUE") -> {
+          due = parseDateTime(line)
+          isAllDay = isDateOnly(line)
+        }
         inTodo && line.startsWith("STATUS") -> isClosed = isClosed || valueOf(line) in CLOSED_TASK_STATUSES
         inTodo && line.startsWith("COMPLETED") -> isClosed = true
         inTodo && line.startsWith("RRULE") -> rruleLine = line
@@ -131,7 +145,7 @@ object ICalParser {
     due: Instant?,
     rruleLine: String?,
     excluded: Set<Instant>,
-    now: Instant,
+    window: FetchWindow,
   ): List<FetchedICalTask> {
     val anchor = due ?: start
     if (rruleLine == null || anchor == null) {
@@ -139,8 +153,7 @@ object ICalParser {
     }
 
     val rule = parseRecurrenceRule(rruleLine)
-    val windowEnd = now.plus(RECURRENCE_WINDOW_DAYS, ChronoUnit.DAYS)
-    val anchors = rule?.let { expandOccurrences(it, anchor, excluded, now, windowEnd) }.orEmpty().ifEmpty { listOf(anchor) }
+    val anchors = rule?.let { expandOccurrences(it, anchor, excluded, window.from, window.to) }.orEmpty().ifEmpty { listOf(anchor) }
     val startOffset = start?.let { Duration.between(anchor, it) }
     return anchors.map { occurrence ->
       FetchedICalTask(
@@ -158,7 +171,7 @@ object ICalParser {
     end: Instant,
     rruleLine: String?,
     excluded: Set<Instant>,
-    now: Instant,
+    window: FetchWindow,
   ): List<FetchedICalEvent> {
     if (rruleLine == null) {
       return listOf(FetchedICalEvent(title, start, end, hasRecurrenceRule = false))
@@ -166,14 +179,13 @@ object ICalParser {
 
     val rule = parseRecurrenceRule(rruleLine)
     val duration = Duration.between(start, end)
-    val windowEnd = now.plus(RECURRENCE_WINDOW_DAYS, ChronoUnit.DAYS)
-    val occurrenceStarts = rule?.let { expandOccurrences(it, start, excluded, now, windowEnd) }.orEmpty()
+    val occurrenceStarts = rule?.let { expandOccurrences(it, start, excluded, window.from, window.to) }.orEmpty()
 
     val starts = occurrenceStarts.ifEmpty { listOf(start) }
     return starts.map { occurrenceStart -> FetchedICalEvent(title, occurrenceStart, occurrenceStart.plus(duration), hasRecurrenceRule = true) }
   }
 
-  private fun expandOccurrences(rule: RecurrenceRule, start: Instant, excluded: Set<Instant>, now: Instant, windowEnd: Instant): List<Instant> {
+  private fun expandOccurrences(rule: RecurrenceRule, start: Instant, excluded: Set<Instant>, windowStart: Instant, windowEnd: Instant): List<Instant> {
     val zone = ZoneOffset.UTC
     val startDateTime = LocalDateTime.ofInstant(start, zone)
     var baseline: Instant? = null
@@ -200,7 +212,7 @@ object ICalParser {
         emitted++
         if (candidateInstant !in excluded) {
           when {
-            candidateInstant.isBefore(now) -> baseline = candidateInstant
+            candidateInstant.isBefore(windowStart) -> baseline = candidateInstant
             !candidateInstant.isAfter(windowEnd) -> window += candidateInstant
           }
         }
@@ -288,6 +300,10 @@ object ICalParser {
   private fun valueOf(line: String): String = line.substringAfter(':').unescape()
 
   private fun String.unescape(): String = replace("\\,", ",").replace("\\;", ";").replace("\\n", "\n").replace("\\\\", "\\")
+
+  private fun defaultWindow(now: Instant) = FetchWindow(now, now.plus(RECURRENCE_WINDOW_DAYS, ChronoUnit.DAYS))
+
+  private fun isDateOnly(line: String): Boolean = !line.substringAfter(':').contains('T')
 
   private fun parseDateTime(line: String): Instant? = parseDateTimeValue(line.substringAfter(':'))
 
