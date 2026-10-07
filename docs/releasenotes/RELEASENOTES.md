@@ -1,3 +1,13 @@
+# 0.24.1 (2026.10.07)
+
+## Bugfixes / Chore
+* Termine mit Zeitzonenangabe (z. B. aus Nextcloud) werden zur richtigen Uhrzeit angezeigt, auch Serientermine über die Sommer-/Winterzeitumstellung hinweg.
+* Die Anwendung läuft in der Zeitzone Europe/Berlin, sodass "heute" und alle Uhrzeiten der deutschen Ortszeit entsprechen.
+
+
+
+---
+
 # 0.24.0 (2026.10.07)
 
 ## New Features
