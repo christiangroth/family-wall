@@ -28,8 +28,9 @@
             <ul class="list-group list-group-flush app-list-group app-project-tree" id="project-tree" data-testid="project-tree">
                 {#fragment id="project_tree"}
                 {#for project in projects}
-                <li class="list-group-item bg-transparent{#if project.isArchived} app-project-archived d-none{/if}" data-testid="project-row" data-project-id="{project.id}" data-archived="{project.isArchived}" style="padding-left: calc(1rem + {project.depth} * 1.5rem);">
+                <li class="list-group-item bg-transparent{#if project.isArchived} app-project-archived d-none{/if}" data-testid="project-row" data-project-id="{project.id}" data-archived="{project.isArchived}" data-depth="{project.depth}" style="padding-left: calc(1rem + {project.depth} * 1.5rem);">
                   <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 project-collapse-toggle d-none" data-project-id="{project.id}" data-testid="project-collapse-toggle" aria-expanded="true" title="{personal:collapseSubProjectsTitle()}" aria-label="{personal:collapseSubProjectsTitle()}"><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
                     {#if project.depth > 0}<i class="bi bi-arrow-return-right text-secondary" aria-hidden="true"></i>{/if}
                     <span class="fw-semibold{#if project.isArchived} text-secondary text-decoration-line-through{/if}" data-testid="project-name">{project.name}</span>
                     {#if project.isArchived}<span class="badge app-badge-muted" data-testid="project-archived-badge">{personal:archivedBadge()}</span>{/if}
@@ -207,9 +208,30 @@
                 }, 5000);
             }
 
+            var collapsedProjects = new Set();
+            var collapseTitle = '{personal:collapseSubProjectsTitle()}';
+            var expandTitle = '{personal:expandSubProjectsTitle()}';
+
+            // Rows are a flat, depth-ordered list: descendants of a row directly follow it with a greater depth.
             function applyArchivedVisibility() {
-                document.querySelectorAll('#project-tree .app-project-archived').forEach(function (row) {
-                    row.classList.toggle('d-none', !showArchived.checked);
+                var rows = Array.prototype.slice.call(document.querySelectorAll('#project-tree > li[data-project-id]'));
+                var hiddenBelowDepth = null;
+                rows.forEach(function (row, index) {
+                    var depth = parseInt(row.getAttribute('data-depth'), 10);
+                    if (hiddenBelowDepth !== null && depth <= hiddenBelowDepth) { hiddenBelowDepth = null; }
+                    var hiddenByAncestor = hiddenBelowDepth !== null;
+                    var archivedHidden = row.classList.contains('app-project-archived') && !showArchived.checked;
+                    row.classList.toggle('d-none', hiddenByAncestor || archivedHidden);
+                    var next = rows[index + 1];
+                    var hasChildren = !!next && parseInt(next.getAttribute('data-depth'), 10) > depth;
+                    var toggle = row.querySelector('.project-collapse-toggle');
+                    var collapsed = hasChildren && collapsedProjects.has(row.getAttribute('data-project-id'));
+                    toggle.classList.toggle('d-none', !hasChildren);
+                    toggle.setAttribute('aria-expanded', String(!collapsed));
+                    toggle.title = collapsed ? expandTitle : collapseTitle;
+                    toggle.setAttribute('aria-label', toggle.title);
+                    toggle.firstElementChild.className = 'bi ' + (collapsed ? 'bi-chevron-right' : 'bi-chevron-down');
+                    if (collapsed && hiddenBelowDepth === null) { hiddenBelowDepth = depth; }
                 });
             }
 
@@ -251,6 +273,7 @@
             }
 
             showArchived.addEventListener('change', applyArchivedVisibility);
+            applyArchivedVisibility();
 
             // create / rename
             var nameModal = document.getElementById('projectNameModal');
@@ -308,8 +331,15 @@
                 return baseUrl + '/' + encodeURIComponent(element.getAttribute('data-project-id')) + '/goals/' + encodeURIComponent(element.getAttribute('data-goal-id'));
             }
 
-            // archive / restore, delete goal
+            // archive / restore, delete goal, collapse / expand
             document.getElementById('project-tree').addEventListener('click', async function (e) {
+                var collapseToggle = e.target.closest('.project-collapse-toggle');
+                if (collapseToggle) {
+                    var id = collapseToggle.getAttribute('data-project-id');
+                    if (collapsedProjects.has(id)) { collapsedProjects.delete(id); } else { collapsedProjects.add(id); }
+                    applyArchivedVisibility();
+                    return;
+                }
                 var statusButton = e.target.closest('.project-status-button');
                 if (statusButton) {
                     var url = baseUrl + '/' + encodeURIComponent(statusButton.getAttribute('data-project-id')) + '/status';

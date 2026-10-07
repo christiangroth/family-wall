@@ -305,6 +305,12 @@ interface PersonalMessages {
   @Message
   fun projectInvalidParentError(): String
 
+  @Message
+  fun collapseSubProjectsTitle(): String
+
+  @Message
+  fun expandSubProjectsTitle(): String
+
   // -- project goals ---------------------------------------------------
 
   @Message
