@@ -64,6 +64,7 @@ The application is a private family organiser. It lets families share a calendar
   rules for the stage planning (max. projects per stage, max. goals per project). The current and next stage are shown in the personal area.
 - In the **stage planning** the user picks projects (any level) and optional stage goals for the current and the next stage, within the rules of the rhythm.
   Open project goals are offered as suggestions; past stages remain visible as history.
+- Typical **working hours** per weekday (none, one or several non-overlapping time ranges) are a personal setting; they are shown in the stage calendar.
 - See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
 
 ## Quality Goals
@@ -187,6 +188,8 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
   change never moves an already planned stage: the current stage is the planned one containing today (otherwise derived from the rhythm), the next stage follows it.
 - Deleting a project that is part of a stage starting on or before today archives its subtree instead (stage history stays consistent); future stage plans just lose
   the deleted projects.
+- `WorkingHoursService` (`WorkingHoursPort`) stores the working hours per user (MongoDB collection `working_hours`, user id as `_id`); ranges must end after
+  they start and must not overlap on the same day (at most 5 per day).
 
 **Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
 

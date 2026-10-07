@@ -531,4 +531,45 @@ interface PersonalMessages {
 
   @Message
   fun projectArchivedInsteadOfDeletedMessage(): String
+
+  // -- working hours ---------------------------------------------------
+
+  @Message
+  fun workingHoursCardTitle(): String
+
+  @Message
+  fun workingHoursCardDescription(): String
+
+  @Message
+  fun workingHoursBreadcrumbLabel(): String
+
+  @Message
+  fun workingHoursHeading(): String
+
+  @Message
+  fun workingHoursDescription(): String
+
+  @Message
+  fun workingHoursPlaceholder(): String
+
+  @Message
+  fun workingHoursFormatHint(): String
+
+  @Message
+  fun workingHoursCopyToWeekdaysTitle(): String
+
+  @Message
+  fun workingHoursSavedMessage(): String
+
+  @Message
+  fun workingHoursInvalidRangeError(): String
+
+  @Message
+  fun workingHoursOverlappingError(): String
+
+  @Message
+  fun workingHoursTooManyError(): String
+
+  @Message
+  fun workingHoursInvalidFormatError(day: String): String
 }

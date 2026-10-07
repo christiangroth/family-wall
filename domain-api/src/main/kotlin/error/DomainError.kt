@@ -123,3 +123,11 @@ enum class StagePlanningError(override val code: String) : DomainError {
   GOAL_NOT_FOUND("STAGE-011"),
   ;
 }
+
+enum class WorkingHoursError(override val code: String) : DomainError {
+  USER_NOT_FOUND("WORKING-HOURS-001"),
+  INVALID_TIME_RANGE("WORKING-HOURS-002"),
+  OVERLAPPING_TIME_RANGES("WORKING-HOURS-003"),
+  TOO_MANY_TIME_RANGES("WORKING-HOURS-004"),
+  ;
+}

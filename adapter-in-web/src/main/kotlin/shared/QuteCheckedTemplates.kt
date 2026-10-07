@@ -9,6 +9,7 @@ import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
+import de.chrgroth.familywall.adapter.`in`.web.personal.WorkingDayView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDetailView
 import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanListView
 import de.chrgroth.familywall.domain.model.config.ConfigurationStats
@@ -93,6 +94,9 @@ object PersonalTemplates {
 
   @JvmStatic
   external fun stages(planning: StagePlanningView): TemplateInstance
+
+  @JvmStatic
+  external fun `working-hours`(days: List<WorkingDayView>): TemplateInstance
 
   @JvmStatic
   external fun `stages$stage_board`(planning: StagePlanningView): TemplateInstance
