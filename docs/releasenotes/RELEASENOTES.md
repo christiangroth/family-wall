@@ -1,3 +1,12 @@
+# 0.25.1 (2026.10.07)
+
+## Bugfixes / Chore
+* Passwörter von Kalendern und Aufgabenlisten werden jetzt verschlüsselt gespeichert; bereits gespeicherte Passwörter werden beim nächsten Start automatisch verschlüsselt.
+
+
+
+---
+
 # 0.25.0 (2026.10.07)
 
 ## New Features
