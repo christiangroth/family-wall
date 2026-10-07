@@ -2,12 +2,7 @@
     {#title}{appName} – Family Wall{/title}
     {#content}
     <div class="app-page-container py-4 px-3 px-md-4">
-        <div class="d-flex align-items-center mb-4 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">Family Wall</h1>
-            <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-button" title="{family:familyCreateFamilyActionLabel()}" aria-label="{family:familyCreateFamilyActionLabel()}">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-            </button>
-        </div>
+        <h1 class="fs-4 fw-semibold mb-4">Family Wall</h1>
 
         <div id="dashboard-message" class="d-none mb-4" role="alert"></div>
 
@@ -36,36 +31,32 @@
             </div>
             {/if}
 
-            <div class="app-section-header mb-2">{family:familyYourFamiliesHeading()}</div>
-            {#if families.isEmpty && invitations.isEmpty}
-            <div class="card app-card" data-testid="no-families-empty-state">
-                <div class="card-body text-center py-4">
-                    <p class="mb-3">{family:familyNoFamiliesEmptyStateText()}</p>
-                    <button type="button" class="btn btn-app-primary" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-first-family-button" title="{family:familyCreateFamilyActionLabel()}" aria-label="{family:familyCreateFamilyActionLabel()}">
-                        {family:familyCreateFamilyActionLabel()}
-                    </button>
+            <div class="row g-4" data-testid="dashboard-tiles">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <a href="/ui/me" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-tile">
+                        <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-person-workspace me-2" aria-hidden="true"></i>{personal:personalAreaHeading()}</h2>
+                        <p class="text-secondary small mb-0">{personal:personalAreaDescription()}</p>
+                    </a>
                 </div>
-            </div>
-            {#else}
-            <div class="row g-3" data-testid="families-list">
                 {#for family in families}
                 <div class="col-12 col-md-6 col-lg-4">
-                    <a href="/ui/{family.id}/dashboard" class="text-decoration-none" data-testid="family-card">
-                        <div class="card app-card h-100">
-                            <div class="card-body">
-                                <h2 class="fs-5 mb-2" data-testid="family-name">{family.name}</h2>
-                                <div data-testid="family-member-emojis">
-                                    {#for member in family.members}
-                                    <span title="{member.username}" class="me-1">{#if member.emoji}{member.emoji}{#else}{member.username}{/if}</span>
-                                    {/for}
-                                </div>
-                            </div>
+                    <a href="/ui/{family.id}/dashboard" class="card app-card p-4 h-100 text-decoration-none" data-testid="family-tile">
+                        <h2 class="fs-6 fw-semibold mb-2" data-testid="family-name"><i class="bi bi-house-heart me-2" aria-hidden="true"></i>{family.name}</h2>
+                        <div class="small" data-testid="family-member-emojis">
+                            {#for member in family.members}
+                            <span title="{member.username}" class="me-1">{#if member.emoji}{member.emoji}{#else}{member.username}{/if}</span>
+                            {/for}
                         </div>
                     </a>
                 </div>
                 {/for}
+                <div class="col-12 col-md-6 col-lg-4">
+                    <button type="button" class="card app-card p-4 h-100 w-100 text-start" data-bs-toggle="modal" data-bs-target="#createFamilyModal" data-testid="create-family-tile" aria-label="{family:familyCreateFamilyActionLabel()}">
+                        <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-plus-lg me-2" aria-hidden="true"></i>{family:familyCreateFamilyActionLabel()}</h2>
+                        <p class="text-secondary small mb-0">{family:familyCreateFamilyTileDescription()}</p>
+                    </button>
+                </div>
             </div>
-            {/if}
             {/fragment}
         </div>
     </div>

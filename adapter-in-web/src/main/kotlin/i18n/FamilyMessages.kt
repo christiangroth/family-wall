@@ -27,10 +27,7 @@ interface FamilyMessages {
   fun familyAcceptActionLabel(): String
 
   @Message
-  fun familyYourFamiliesHeading(): String
-
-  @Message
-  fun familyNoFamiliesEmptyStateText(): String
+  fun familyCreateFamilyTileDescription(): String
 
   @Message
   fun familyDeclineInvitationModalTitle(): String

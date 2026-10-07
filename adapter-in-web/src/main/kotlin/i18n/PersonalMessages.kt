@@ -194,9 +194,6 @@ interface PersonalMessages {
   // -- personal area & projects ---------------------------------------------------
 
   @Message
-  fun personalAreaLinkTitle(): String
-
-  @Message
   fun personalAreaBreadcrumbLabel(): String
 
   @Message

@@ -15,6 +15,7 @@ import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.UUID
@@ -44,7 +45,7 @@ class FamilyPageTests {
   }
 
   @Test
-  fun `dashboard page is available and displays create family button`() {
+  fun `dashboard page is available and displays personal area and create family tiles`() {
     setUp()
 
     given()
@@ -53,7 +54,23 @@ class FamilyPageTests {
       .then()
       .statusCode(200)
       .contentType(containsString("text/html"))
-      .body(containsString("""data-testid="create-family-button""""))
+      .body(containsString("""href="/ui/me" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-tile""""))
+      .body(containsString("""data-testid="create-family-tile""""))
+      .body(containsString("""data-bs-target="#createFamilyModal""""))
+      .body(not(containsString("""data-testid="personal-area-nav-link"""")))
+  }
+
+  @Test
+  fun `dashboard families fragment contains tiles`() {
+    setUp()
+
+    given()
+      .`when`()
+      .get("/ui/dashboard/families")
+      .then()
+      .statusCode(200)
+      .body(containsString("""data-testid="personal-area-tile""""))
+      .body(containsString("""data-testid="create-family-tile""""))
   }
 
   @Test
@@ -420,7 +437,7 @@ class FamilyPageUnauthenticatedTests {
 
 @QuarkusTest
 @TestSecurity(user = "family-redirect-sole-member")
-class FamilySoleFamilyRedirectTests {
+class FamilySoleFamilyDashboardTests {
 
   @Inject
   lateinit var userRepository: UserRepositoryPort
@@ -429,7 +446,7 @@ class FamilySoleFamilyRedirectTests {
   lateinit var familyRepository: FamilyRepositoryPort
 
   @Test
-  fun `dashboard redirects to family dashboard when user has exactly one family and no invitations`() {
+  fun `dashboard shows family tile instead of redirecting when user has exactly one family`() {
     val user = userRepository.findByUsername(Username("family-redirect-sole-member"))
       ?: testUser("family-redirect-sole-member").also { userRepository.save(it) }
     val family = Family(
@@ -445,8 +462,11 @@ class FamilySoleFamilyRedirectTests {
       .`when`()
       .get("/ui/dashboard")
       .then()
-      .statusCode(303)
-      .header("Location", containsString("/ui/${family.id.value}/dashboard"))
+      .statusCode(200)
+      .body(containsString("""href="/ui/${family.id.value}/dashboard" class="card app-card p-4 h-100 text-decoration-none" data-testid="family-tile""""))
+      .body(containsString(family.name))
+      .body(containsString("""data-testid="personal-area-tile""""))
+      .body(containsString("""data-testid="create-family-tile""""))
   }
 }
 
@@ -461,7 +481,7 @@ class FamilySoleFamilyWithInvitationTests {
   lateinit var familyRepository: FamilyRepositoryPort
 
   @Test
-  fun `dashboard does not redirect when user has one family and a pending invitation`() {
+  fun `dashboard shows pending invitation and family tile when user has one family and a pending invitation`() {
     val user = userRepository.findByUsername(Username("family-redirect-sole-member-with-invite"))
       ?: testUser("family-redirect-sole-member-with-invite").also { userRepository.save(it) }
     val ownedFamily = Family(
@@ -490,6 +510,12 @@ class FamilySoleFamilyWithInvitationTests {
       .get("/ui/dashboard")
       .then()
       .statusCode(200)
+      .body(containsString("""data-testid="invitations-list""""))
+      .body(containsString("""data-testid="accept-invitation-button""""))
+      .body(containsString("""data-testid="decline-invitation-button""""))
+      .body(containsString(invitingFamily.name))
+      .body(containsString("""href="/ui/${ownedFamily.id.value}/dashboard""""))
+      .body(not(containsString("""href="/ui/${invitingFamily.id.value}/dashboard"""")))
   }
 }
 
@@ -501,7 +527,7 @@ class FamilyEmptyStateTests {
   lateinit var userRepository: UserRepositoryPort
 
   @Test
-  fun `dashboard shows create first family entry when user has no families and no invitations`() {
+  fun `dashboard shows personal area and create family tiles when user has no families and no invitations`() {
     userRepository.findByUsername(Username("family-owner-without-families")) ?: testUser("family-owner-without-families").also { userRepository.save(it) }
 
     given()
@@ -509,7 +535,9 @@ class FamilyEmptyStateTests {
       .get("/ui/dashboard")
       .then()
       .statusCode(200)
-      .body(containsString("""data-testid="no-families-empty-state""""))
-      .body(containsString("""data-testid="create-first-family-button""""))
+      .body(containsString("""data-testid="personal-area-tile""""))
+      .body(containsString("""data-testid="create-family-tile""""))
+      .body(not(containsString("""data-testid="family-tile"""")))
+      .body(not(containsString("""data-testid="invitations-list"""")))
   }
 }

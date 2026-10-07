@@ -17,8 +17,7 @@
 - Any registered user can create a family with a name; each family receives a UUID in the database.
 - The family owner can invite other users to the family, assign each member an emoji, and remove members.
 - Invited users see open invitations on their dashboard and can accept or decline them.
-- After login, users with no family are shown the top-level dashboard (`/ui/dashboard`) with the option to create one.
-- After login, users who belong to exactly one family are taken directly to the family dashboard (`/ui/{familyId}/dashboard`). The breadcrumb navigation allows jumping back to the top-level dashboard.
+- After login, users land on the top-level dashboard (`/ui/dashboard`): a tile page with the personal area, one tile per family and a tile to create a new family.
 - Family owners additionally see a link to the user-management page (`/ui/{familyId}/users`), which is only accessible to the owner.
 
 ### Appointments (Calendar)

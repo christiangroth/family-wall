@@ -26,10 +26,9 @@ The application is a private family organiser. It lets families share a calendar
 - The creator of a family becomes its **Owner**. Only the Owner may invite other users, assign member emojis, and remove members.
 - Each family member can optionally be assigned an emoji by the Owner; this emoji is used for display purposes across the application.
 - When a user is invited to a family, the invitation appears on their personal dashboard. They can **accept** or **decline**; declining deletes the invitation.
-- After login:
-  - A user who belongs to **no** family is shown the top-level dashboard (`/ui/dashboard`), which offers the option to create a new family.
-  - A user who belongs to **exactly one** family is taken directly to the family dashboard (`/ui/{familyId}/dashboard`). Breadcrumb navigation allows returning to the top-level dashboard.
-  - A user who belongs to **more than one** family is shown the top-level dashboard (`/ui/dashboard`) to pick a family.
+- After login, every user lands on the top-level dashboard (`/ui/dashboard`), regardless of the number of families (no automatic redirect into a family). It is a tile page
+  with one tile for the personal area (`/ui/me`), one tile per family (`/ui/{familyId}/dashboard`) and a tile to create a new family; pending invitations are listed above
+  the tiles and can be accepted or declined there.
 - The family Owner sees an additional link to the user-management page (`/ui/{familyId}/users`). Access to this page is restricted to the Owner.
 
 ### Appointments (Calendar)

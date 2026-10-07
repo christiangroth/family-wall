@@ -8,9 +8,9 @@ It covers **Family Management** and **Appointments (Calendar)** as defined in th
 ## Family Management
 
 Family and member management (create/delete families, invite/manage members, accept/decline
-invitations, remove members, self-service emoji) is implemented, including the post-login
-redirect logic (0 families or pending invitations → `/ui/dashboard`; exactly 1 family and no
-pending invitations → `/ui/{familyId}/dashboard`; otherwise → `/ui/dashboard` for the user to pick).
+invitations, remove members, self-service emoji) is implemented. After login every user lands on
+the tile-based main page `/ui/dashboard` (personal area, one tile per family, "create family"
+tile, pending invitations); there is no automatic redirect to a single family's dashboard.
 
 ---
 
