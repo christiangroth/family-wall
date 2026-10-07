@@ -76,7 +76,12 @@ class ProjectManagementService(
 
   override fun setProjectStatus(username: String, projectId: String, status: ProjectStatus): Either<DomainError, Project> {
     val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()
-    val project = findOwnedProject(user, projectId) ?: return ProjectError.PROJECT_NOT_FOUND.left()
+    val projects = projectRepository.findByOwnerId(user.id)
+    val project = projects.find { it.id.value == projectId } ?: return ProjectError.PROJECT_NOT_FOUND.left()
+
+    val descendants = projects.descendantIdsOf(project.id)
+    projects.filter { it.id in descendants && it.status != status }.forEach { projectRepository.save(it.copy(status = status)) }
+    logger.info { "Project status $status applied to ${project.id.value} incl. ${descendants.size} sub projects by $username" }
     return save(project.copy(status = status)).right()
   }
 

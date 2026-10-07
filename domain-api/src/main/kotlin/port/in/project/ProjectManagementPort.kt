@@ -17,6 +17,7 @@ interface ProjectManagementPort {
 
   /** [parentId] null moves the project to the root level. Moving into its own subtree is rejected. */
   fun moveProject(username: String, projectId: String, parentId: String?): Either<DomainError, Project>
+  /** Archiving and restoring always apply to the whole subtree, so no active project hides below an archived one. */
   fun setProjectStatus(username: String, projectId: String, status: ProjectStatus): Either<DomainError, Project>
 
   /**

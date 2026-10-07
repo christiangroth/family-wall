@@ -55,8 +55,8 @@ The application is a private family organiser. It lets families share a calendar
   timestamp are ignored; recurring tasks are expanded like recurring events, tasks without any date are kept as undated tasks.
 - Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
 - The **personal area** (`/ui/me`) bundles everything that belongs to a user independent of families. It contains the user's **projects**: a private hierarchy of
-  arbitrary depth (e.g. `IT > Coding > Family-Wall`). Projects can be created, renamed, moved (never into their own subtree), archived/restored and deleted together with
-  their subtree; names are single-line, at most 100 characters and unique among siblings.
+  arbitrary depth (e.g. `IT > Coding > Family-Wall`). Projects can be created, renamed, moved (never into their own subtree), archived/restored (always together with their
+  subtree) and deleted together with their subtree; names are single-line, at most 100 characters and unique among siblings.
 - Every project (on any level) has **goals**: single-line text of at most 250 characters, an optional due date and a status (open/done). The project tree shows
   the number of open goals and the next due date; overdue open goals are highlighted.
 - A **planning rhythm** per user defines recurring planning periods (*stages*), e.g. two weeks starting Monday or 10 days from a start date, plus optional

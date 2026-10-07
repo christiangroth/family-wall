@@ -137,6 +137,25 @@ class ProjectManagementServiceTests {
   }
 
   @Test
+  fun `should archive and restore the whole subtree`() {
+    val changed = mutableListOf<Project>()
+    justRun { projectRepository.save(capture(changed)) }
+
+    service.setProjectStatus("owner", it.id.value, ProjectStatus.ARCHIVED)
+
+    assertThat(changed.map { it.id }).containsExactlyInAnyOrder(it.id, coding.id, familyWall.id, server.id)
+    assertThat(changed).allMatch { it.status == ProjectStatus.ARCHIVED }
+
+    changed.clear()
+    every { projectRepository.findByOwnerId(owner.id) } returns projects.map { project -> if (project.id == music.id) project else project.copy(status = ProjectStatus.ARCHIVED) }
+
+    service.setProjectStatus("owner", coding.id.value, ProjectStatus.ACTIVE)
+
+    assertThat(changed.map { it.id }).containsExactlyInAnyOrder(coding.id, familyWall.id)
+    assertThat(changed).allMatch { it.status == ProjectStatus.ACTIVE }
+  }
+
+  @Test
   fun `should delete project together with its subtree`() {
     val deleted = slot<Collection<ProjectId>>()
     justRun { projectRepository.deleteAll(capture(deleted)) }

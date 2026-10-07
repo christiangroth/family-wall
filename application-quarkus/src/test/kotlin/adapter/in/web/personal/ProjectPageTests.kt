@@ -214,4 +214,17 @@ class ProjectPageTests {
 
     assertThat(projectRepository.findById(project.id)!!.goals).isEmpty()
   }
+
+  @Test
+  fun `archiving a project archives its whole subtree`() {
+    val owner = owner()
+    val parent = project(owner.id, "IT")
+    val child = project(owner.id, "Coding", parent.id)
+    val grandChild = project(owner.id, "Family-Wall", child.id)
+
+    given().contentType("application/x-www-form-urlencoded").formParam("status", "ARCHIVED")
+      .`when`().post("/ui/me/projects/${parent.id.value}/status").then().body(containsString(""""ok":true"""))
+
+    assertThat(listOf(parent, child, grandChild).map { projectRepository.findById(it.id)?.status }).containsOnly(ProjectStatus.ARCHIVED)
+  }
 }
