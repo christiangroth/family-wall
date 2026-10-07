@@ -1,3 +1,12 @@
+# 0.23.0 (2026.10.07)
+
+## New Features
+* Der Etappen-Kalender zeigt Etappen im Wochen-Rhythmus (oder mit 7 Tagen Länge) als Wochenraster mit Wochentags-Spalten.
+
+
+
+---
+
 # 0.22.0 (2026.10.07)
 
 ## New Features
