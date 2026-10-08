@@ -192,6 +192,13 @@
                 }
             });
 
+            board.addEventListener('change', function (e) {
+                var suggestion = e.target.closest('.stage-goal-suggestion');
+                if (!suggestion || !suggestion.value) { return; }
+                suggestion.form.querySelector('[name=text]').value = suggestion.value;
+                suggestion.value = '';
+            });
+
             board.addEventListener('click', async function (e) {
                 var removeProject = e.target.closest('.stage-remove-project');
                 var removeGoal = e.target.closest('.stage-remove-goal');

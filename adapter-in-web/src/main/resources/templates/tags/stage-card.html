@@ -22,12 +22,15 @@
         </ul>
         {#if entry.canAddGoal}
         <form class="d-flex gap-2 mt-2 stage-add-goal" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" autocomplete="off">
-            <input type="text" class="form-control form-control-sm app-form-control" name="text" maxlength="250" required list="suggestions-{card.key}-{entry.projectId}" placeholder="{personal:stageGoalPlaceholder()}" aria-label="{personal:goalTextLabel()}" data-testid="stage-goal-input">
-            <datalist id="suggestions-{card.key}-{entry.projectId}">
+            {#if entry.goalSuggestions}
+            <select class="form-select form-select-sm app-form-control w-auto stage-goal-suggestion" style="max-width: 40%" aria-label="{personal:stageGoalSuggestionLabel()}" data-testid="stage-goal-suggestion-select">
+                <option value="">{personal:stageGoalSuggestionOption()}</option>
                 {#for suggestion in entry.goalSuggestions}
-                <option value="{suggestion}"></option>
+                <option value="{suggestion}">{suggestion}</option>
                 {/for}
-            </datalist>
+            </select>
+            {/if}
+            <input type="text" class="form-control form-control-sm app-form-control" name="text" maxlength="250" required placeholder="{personal:stageGoalPlaceholder()}" aria-label="{personal:goalTextLabel()}" data-testid="stage-goal-input">
             <button type="submit" class="btn btn-app-primary btn-sm" title="{personal:addGoalButtonTitle()}" aria-label="{personal:addGoalButtonTitle()}" data-testid="stage-add-goal-button"><i class="bi bi-plus-lg" aria-hidden="true"></i></button>
         </form>
         {/if}

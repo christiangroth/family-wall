@@ -489,6 +489,12 @@ interface PersonalMessages {
   fun stageGoalPlaceholder(): String
 
   @Message
+  fun stageGoalSuggestionLabel(): String
+
+  @Message
+  fun stageGoalSuggestionOption(): String
+
+  @Message
   fun stageProjectLimitReached(): String
 
   @Message
