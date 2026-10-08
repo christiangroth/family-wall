@@ -1,3 +1,12 @@
+# 0.26.0 (2026.10.08)
+
+## New Features
+* Projektziele können bei der Etappenplanung per Auswahl als Etappenziel übernommen werden; freie Ziele sind weiterhin möglich.
+
+
+
+---
+
 # 0.25.3 (2026.10.07)
 
 ## Bugfixes / Chore
