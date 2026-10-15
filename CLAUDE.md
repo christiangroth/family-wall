@@ -58,18 +58,17 @@ Perform a systematic self-review following [docs/coding-guidelines/role-reviewer
 
 ## Green Build Requirement for PRs
 
-**Every PR must be in a known-green state before merging into `main`.** Automatic CI (`.github/workflows/gradle.yml`) may not run on every push to a PR branch (branch-scoped triggers are disabled to save CI minutes), so this requirement is primarily enforced by Claude itself — not by waiting for a CI badge:
+**Every PR must be in a known-green state before merging into `main`.** Automatic CI (`.github/workflows/gradle.yml`) runs on every push to every branch (release/deploy jobs only on `main`), and must be green on the PR branch before merging. In addition:
 
 - **Run `./gradlew build` locally before every commit and push.** This runs tests and static analysis and must pass; treat a local failure exactly like a red CI check.
 - **Never skip this local verification** to save time. There is no local equivalent of `[no ci]` — every commit must be built and tested first.
 - If the local build fails, fix the underlying issue before committing — do not work around it, disable checks, or push additional "fix" commits on top of a known-red state.
-- Automatic CI on `main` remains the final safety net after merge. If it ever goes red, treat it as a priority bug and fix it immediately.
-- If a human reviewer wants an independent CI run on a PR branch before merging, it can still be triggered manually via `workflow_dispatch` in the Actions tab.
+- If CI on `main` ever goes red after a merge, treat it as a priority bug and fix it immediately.
 - **Exception for time-limited agent sessions:** see "Running Gradle in Time-Limited Agent Sessions" below — the local build is scoped, not skipped.
 
 ## Running Gradle in Time-Limited Agent Sessions
 
-This applies whenever a single command execution is time-limited (e.g. the Claude Code GitHub Action, whose Bash tool has a hard execution ceiling of a few minutes per call). A full multi-module `./gradlew build` can exceed that ceiling and gets killed at an inconsistent point from run to run. Note that in this repository there is **no CI safety net on branch pushes** (`gradle.yml` only runs on `main`) — the local build described above IS the actual quality gate, so it cannot simply be skipped or replaced by "wait for CI".
+This applies whenever a single command execution is time-limited (e.g. the Claude Code GitHub Action, whose Bash tool has a hard execution ceiling of a few minutes per call). A full multi-module `./gradlew build` can exceed that ceiling and gets killed at an inconsistent point from run to run. Push the branch and rely on the `Java CI/CD with Gradle` workflow (runs on every branch push) as the authoritative full-build gate; poll it with `gh pr checks`.
 
 - **Never background a Gradle invocation** (no `run_in_background` / async execution). A build that keeps running after its tool call is considered "timed out" produces results that cannot be trusted or awaited.
 - **Scope each build/test run to the module(s) you actually touched**, e.g. `./gradlew :module-name:build`, rather than the whole-repo `build` — this keeps the mandatory local verification fast enough to fit the time budget while still being a real, full (compile + test + static analysis) check for the affected code.
@@ -78,7 +77,7 @@ This applies whenever a single command execution is time-limited (e.g. the Claud
 ## Task Completion
 
 A task is only complete once:
-1. The relevant module(s) you touched have a green scoped build (see above) — there is no branch CI to fall back on here.
+1. The relevant module(s) you touched have a green scoped build (see above), and branch CI is green or at least running.
 2. Changes are committed and pushed.
 3. A pull request is open via `gh pr create` — check first with `gh pr list --head <branch>` whether one already exists for the branch; if so, use `gh pr edit` instead of opening a second one.
 
