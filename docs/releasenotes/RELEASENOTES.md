@@ -1,3 +1,13 @@
+# 0.26.2 (2026.10.15)
+
+## Bugfixes / Chore
+* Database health checks and statistics are now included in the database monitoring.
+* Reduced the number of database connections used for health checks.
+
+
+
+---
+
 # 0.26.1 (2026.10.15)
 
 ## Bugfixes / Chore
