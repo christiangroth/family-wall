@@ -5,6 +5,7 @@ import io.restassured.RestAssured.given
 import jakarta.ws.rs.core.MediaType
 import org.eclipse.microprofile.config.ConfigProvider
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.startsWith
 import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 
@@ -108,6 +109,22 @@ class LoginRedirectTests {
       .then()
       .statusCode(303)
       .header("Location", containsString("/?error="))
+  }
+
+  @Test
+  fun `redirect after login keeps the https scheme set by the reverse proxy`() {
+    given()
+      .redirects().follow(false)
+      .header("X-Forwarded-Proto", "https")
+      .header("X-Forwarded-Host", "app.example")
+      .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+      .formParam("username", "unknown-user")
+      .formParam("password", "wrong-password")
+      .`when`()
+      .post("/login")
+      .then()
+      .statusCode(303)
+      .header("Location", startsWith("https://app.example/"))
   }
 
   @Test
