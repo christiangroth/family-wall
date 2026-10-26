@@ -231,6 +231,10 @@ date-times are interpreted per RFC 5545 (`Z` = UTC, `TZID` = local time in that 
 | Reverse Proxy | Traefik                 | TLS configuration managed by platform setup |
 | Database      | MongoDB                 | Only a single environments for prod         |
 
+Quarkus non-application endpoints (`/q/health`, `/q/metrics`, ...) are served on the management interface (port 9000), not on the application port
+8080. Traefik only routes port 8080, so these endpoints are not reachable from the internet. Inside the stack network, the Docker `HEALTHCHECK`
+probes `localhost:9000/q/health/live` and Grafana Alloy scrapes `quarkus:9000/q/metrics`. Port 9000 is neither exposed nor published.
+
 ## Infrastructure Level 2
 
 Secrets are never stored in deployment configuration – always provided via environment variables from a `.env` file that is not checked into Git.
@@ -260,7 +264,7 @@ Tests follow the *Test Your Boundaries* principle mapped to the hexagonal archit
 | 1 – Domain logic        | Inbound port (`*Port` in `domain-api`) | MockK mocks for all outbound ports                      | `domain-impl`             | JUnit 5 + MockK               |
 | 2 – Outbound adapters   | Outbound port interface                | None – real infra (MongoDB dev-service, external mocks) | `application-quarkus`     | `@QuarkusTest`                |
 | 3 – Inbound adapters    | HTTP endpoint / scheduler `run()`      | CDI mocks via `@InjectMock`                             | `application-quarkus`     | `@QuarkusTest` + REST Assured |
-| 4 – App wiring          | Health/metrics endpoints               | None                                                    | `application-quarkus`     | `@QuarkusTest`                |
+| 4 – App wiring          | Health/metrics (management port)       | None                                                    | `application-quarkus`     | `@QuarkusTest`                |
 | 5 – Adapter-local logic | Class under test                       | MockK mocks                                             | individual adapter module | JUnit 5 + MockK               |
 
 Layer 5 applies to adapter modules where the logic is pure (e.g. `adapter-in-starter`, `adapter-out-scheduler`).

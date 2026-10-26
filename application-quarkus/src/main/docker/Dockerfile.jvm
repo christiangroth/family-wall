@@ -94,7 +94,7 @@ ENV JAVA_OPTS_APPEND="-Dquarkus.http.host=0.0.0.0 -Djava.util.logging.manager=or
 ENV JAVA_APP_JAR="/deployments/quarkus-run.jar"
 
 # The ubi9/openjdk-25 base image is built on ubi9-minimal, which ships curl-minimal.
-HEALTHCHECK --interval=30s --timeout=3s CMD curl -f http://localhost:8080/q/health/live || exit 1
+HEALTHCHECK --interval=30s --timeout=3s CMD curl -f http://localhost:9000/q/health/live || exit 1
 
 ENTRYPOINT [ "/opt/jboss/container/java/run/run-java.sh" ]
 

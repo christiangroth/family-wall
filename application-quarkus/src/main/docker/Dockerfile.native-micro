@@ -31,6 +31,6 @@ USER 1001
 # contains glibc, libstdc++ and zlib - there is no shell, no package manager and neither
 # curl nor wget are available, so a HEALTHCHECK CMD would simply fail to execute. Health
 # monitoring for this variant must happen externally (e.g. via an orchestrator probing
-# http://<host>:8080/q/health/ready directly over the network).
+# http://<host>:9000/q/health/ready on the management port directly over the network).
 
 ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

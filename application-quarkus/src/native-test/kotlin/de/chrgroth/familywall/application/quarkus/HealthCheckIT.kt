@@ -1,12 +1,12 @@
 package de.chrgroth.familywall.application.quarkus
 
+import de.chrgroth.familywall.application.quarkus.ManagementInterface.givenManagement
 import io.quarkus.test.junit.QuarkusIntegrationTest
-import io.restassured.RestAssured.given
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
-// Runs the same q/health/* checks against the packaged artifact (native executable when invoked via the `testNative`
-// Gradle task), so a broken native build/startup is caught in CI before merge instead of surfacing in production.
+// Runs the same q/health/* checks (on the management port) against the packaged artifact (native executable when invoked
+// via the `testNative` Gradle task), so a broken native build/startup is caught in CI before merge instead of surfacing in production.
 @QuarkusIntegrationTest
 class HealthCheckIT {
 
@@ -42,7 +42,7 @@ class HealthCheckIT {
   }
 
   private fun check(type: String) =
-    given()
+    givenManagement()
       .`when`()
       .get("/q/health/$type")
       .then()
