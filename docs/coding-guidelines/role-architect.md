@@ -112,7 +112,7 @@ wired together, not maximum line coverage.
 
 See [arc42.md](../arc42/arc42.md) — section "Release Process" under Deployment View.
 
-Every non-`main` branch must include at least one release note snippet in `docs/releasenotes/snippets/` with the filename `{branch-last-segment}-{type}.md`.
+Every non-`main` branch must include at least one release note snippet in `docs/releasenotes/snippets/` with the filename `{branch-last-segment}-{type}.md`. Exception: branches that only change `monitoring/grafana/` (see CLAUDE.md).
 
 **Snippet type selection:**
 
