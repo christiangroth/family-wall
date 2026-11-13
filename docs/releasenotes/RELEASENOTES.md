@@ -1,3 +1,12 @@
+# 0.26.5 (2026.11.13)
+
+## Bugfixes / Chore
+* Internal developer tooling for local agent sessions added.
+
+
+
+---
+
 # 0.26.4 (2026.10.26)
 
 ## Bugfixes / Chore
