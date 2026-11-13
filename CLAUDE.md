@@ -74,6 +74,16 @@ This applies whenever a single command execution is time-limited (e.g. the Claud
 - **Scope each build/test run to the module(s) you actually touched**, e.g. `./gradlew :module-name:build`, rather than the whole-repo `build` — this keeps the mandatory local verification fast enough to fit the time budget while still being a real, full (compile + test + static analysis) check for the affected code.
 - If a change is broad enough that even a scoped build risks exceeding the time budget, split the work into smaller, sequential commits (build/test one module at a time) rather than attempting one large invocation.
 
+## Agent Briefing (local Windows sessions)
+
+Facts agents otherwise spend many tool calls rediscovering — read this instead of searching:
+
+- **Run Gradle via `./scripts/gradle-scoped.ps1 <tasks...>`** (e.g. `./scripts/gradle-scoped.ps1 :adapter-in-web:test`). It sets `JAVA_HOME` to the Temurin 25 JDK in `~/.jdks`, takes the GitHub Packages credentials (`GITHUB_ACTOR`/`GHCR_PAT`) from `gh auth token`, and prints one line on success or only the failures (full log in a temp file). Plain `./gradlew` fails locally without those variables.
+- **Modules:** `domain-api`, `domain-impl`, `adapter-in-web` (JAX-RS resources, Qute templates under `src/main/resources/templates`, texts in `src/main/resources/messages/*_de.properties`), `adapter-in-scheduler`, `adapter-in-starter`, `adapter-out-config`, `adapter-out-ical`, `adapter-out-mongodb`, `adapter-out-scheduler`, `adapter-out-slack`, `application-quarkus`.
+- **Native image:** classes bound untyped to Qute templates must be listed in `QuteTemplateDataConfig.kt` (`@TemplateData(target = ...)`), otherwise properties are only "not found" in native mode. Classes resolved via reflection carry `@RegisterForReflection` (e.g. `CalendarPollScheduler`).
+- **Line endings:** working copies are checked out with CRLF (`core.autocrlf`), commits are normalized to LF. Edit files with the Edit tool instead of string-replace scripts that assume `\n`.
+- **Output size:** read files with an offset/limit or `grep -n` instead of whole, and filter command output (e.g. `gh pr checks` instead of full run logs).
+
 ## Task Completion
 
 A task is only complete once:
