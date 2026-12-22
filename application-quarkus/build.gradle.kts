@@ -9,6 +9,7 @@ dependencies {
   implementation(project(":adapter-in-web"))
   implementation(project(":adapter-out-ical"))
   implementation(project(":adapter-out-mongodb"))
+  implementation(project(":adapter-out-nextcloud"))
   implementation(project(":adapter-out-scheduler"))
   implementation(project(":domain-impl"))
 

@@ -69,3 +69,7 @@ enum class StagePlanningError(override val code: String) : DomainError {
   GOAL_NOT_FOUND("STAGE-011"),
   ;
 }
+
+enum class NextcloudError(override val code: String) : DomainError {
+  USER_NOT_FOUND("NEXTCLOUD-001"), INVALID_SERVER_URL("NEXTCLOUD-002"), NOT_CONNECTED("NEXTCLOUD-003"), CALENDAR_NOT_FOUND("NEXTCLOUD-004"), REMOTE_FAILURE("NEXTCLOUD-005"),
+}

@@ -3,6 +3,7 @@ package de.chrgroth.familywall.adapter.`in`.web
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
+import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
 import de.chrgroth.familywall.domain.model.health.HealthStats
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -68,6 +69,9 @@ object PersonalTemplates {
 
   @JvmStatic
   external fun projects(projects: List<ProjectNodeView>): TemplateInstance
+
+  @JvmStatic
+  external fun connections(connection: NextcloudConnectionView?): TemplateInstance
 
   @JvmStatic
   external fun `projects$project_tree`(projects: List<ProjectNodeView>): TemplateInstance
