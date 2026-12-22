@@ -450,3 +450,4 @@ html[data-mode=port] .todocols{grid-template-columns:minmax(0,1fr)}
 #wxd .wxc{display:none}
 main.loaderr{display:block;padding:2rem;color:var(--mute);font-size:1.1rem}
 #weather[hidden],#wxd[hidden]{display:none}
+.agendahint{position:fixed;left:50%;bottom:.6rem;transform:translateX(-50%);margin:0;padding:.3rem .8rem;border-radius:.4rem;background:var(--panel-2);color:var(--mute);font-size:.85rem;z-index:5}

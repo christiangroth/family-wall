@@ -545,6 +545,9 @@ interface PersonalMessages {
   fun dashboardLoadError(): String
 
   @Message
+  fun dashboardAgendaUnavailable(): String
+
+  @Message
   fun dashboardClockAriaLabel(): String
 
   @Message

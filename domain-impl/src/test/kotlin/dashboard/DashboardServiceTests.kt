@@ -5,6 +5,12 @@ import arrow.core.right
 import de.chrgroth.familywall.domain.error.DashboardError
 import de.chrgroth.familywall.domain.error.StagePlanningError
 import de.chrgroth.familywall.domain.error.WeatherError
+import de.chrgroth.familywall.domain.error.NextcloudError
+import de.chrgroth.familywall.domain.model.calendar.Agenda
+import de.chrgroth.familywall.domain.model.calendar.AgendaDay
+import de.chrgroth.familywall.domain.model.calendar.AgendaEvent
+import de.chrgroth.familywall.domain.model.calendar.AgendaTodo
+import de.chrgroth.familywall.domain.model.calendar.AgendaTodoList
 import de.chrgroth.familywall.domain.model.dashboard.DashboardAllDayEvent
 import de.chrgroth.familywall.domain.model.dashboard.DashboardBaseline
 import de.chrgroth.familywall.domain.model.dashboard.DashboardBirthday
@@ -25,6 +31,7 @@ import de.chrgroth.familywall.domain.model.weather.WeatherForecast
 import de.chrgroth.familywall.domain.model.weather.WeatherLocation
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardFocusPort
 import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
+import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import de.chrgroth.familywall.domain.port.weather.WeatherQueryPort
 import io.mockk.every
@@ -44,9 +51,10 @@ class DashboardServiceTests {
   private val data: DashboardDataPort = mockk()
   private val weather: WeatherQueryPort = mockk()
   private val focusPort: DashboardFocusPort = mockk()
+  private val agenda: AgendaPort = mockk()
   private val zone = ZoneId.of("Europe/Berlin")
   private val clock = Clock.fixed(Instant.parse("2026-12-22T09:40:12Z"), zone)
-  private val service = DashboardService(users, data, weather, focusPort, clock)
+  private val service = DashboardService(users, data, weather, focusPort, agenda, clock)
   private val owner = User(UserId("owner-id"), Username("alice"), "hash", setOf(UserRole.USER), Instant.EPOCH)
   private val today = LocalDate.of(2026, 12, 22)
   private val now = LocalDateTime.of(2026, 12, 22, 10, 40)
@@ -98,6 +106,7 @@ class DashboardServiceTests {
     every { data.load(any(), any(), any(), any()) } answers { source(secondArg(), thirdArg()) }
     every { weather.getWeather("alice") } returns WeatherError.LOCATION_NOT_CONFIGURED.left()
     every { focusPort.getFocus("alice", today) } returns focus.right()
+    every { agenda.getAgenda("alice", any(), any()) } returns NextcloudError.NOT_CONNECTED.left()
   }
 
   @Test
@@ -121,6 +130,115 @@ class DashboardServiceTests {
     assertThat(result.days.first().date).isEqualTo(today)
     assertThat(result.now).isEqualTo(now)
     verify { data.load("alice", today, today.plusDays(28), now) }
+  }
+
+  private fun agendaEvent(day: Long, hour: Int, title: String, calendar: String = "Arbeit", private: Boolean = false, allDay: Boolean = false) = AgendaEvent(
+    today.plusDays(day).atTime(hour, 0).atZone(zone).toInstant(), today.plusDays(day).atTime(hour + 1, 0).atZone(zone).toInstant(), allDay, title,
+    "Beschreibung", "Ort", "https://example.org", calendar, null, private,
+  )
+
+  private fun agendaTodo(title: String, list: String, optional: Boolean = false, private: Boolean = false, overdue: Boolean = false) = AgendaTodo(
+    title, today.atTime(14, 0).atZone(zone).toInstant(), recurring = true, doneOnThatDay = false, overdue = overdue,
+    description = "Notiz", url = "https://example.org/todo", listName = list, optional = optional, privateItem = private,
+  )
+
+  private fun connectedAgenda(to: LocalDate, perDay: (Long) -> AgendaDay) {
+    val days = (0..java.time.temporal.ChronoUnit.DAYS.between(today, to)).map(perDay)
+    every { agenda.getAgenda("alice", today, to) } returns Agenda(today, to, days).right()
+  }
+
+  @Test
+  fun `takes events per day from the connected agenda for today, the outlook and the navigation`() {
+    connectedAgenda(today.plusDays(28)) { offset ->
+      AgendaDay(today.plusDays(offset), listOf(agendaEvent(offset, 9, "Termin $offset")), emptyList())
+    }
+
+    val result = service.getDashboard("alice", today, today.plusDays(28)).getOrNull()!!
+
+    assertThat(result.days).hasSize(29)
+    assertThat(result.days.map { it.events.single().title }).isEqualTo((0..28).map { "Termin $it" })
+    assertThat(result.days[1].events.single()).isEqualTo(
+      DashboardEvent(LocalTime.of(9, 0), LocalTime.of(10, 0), "Termin 1", "Arbeit", description = "Beschreibung", location = "Ort", url = "https://example.org"),
+    )
+    assertThat(result.days.flatMap { it.events }).doesNotContain(publicEvent)
+    assertThat(result.agendaUnavailable).isFalse()
+  }
+
+  @Test
+  fun `separates all day events and keeps the baseline of the day`() {
+    connectedAgenda(today) { AgendaDay(today, listOf(agendaEvent(0, 0, "Urlaub", allDay = true), agendaEvent(0, 8, "Daily")), emptyList()) }
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.allDay).containsExactly(DashboardAllDayEvent("Urlaub", "Arbeit"))
+    assertThat(day.events.map { it.title }).containsExactly("Daily")
+    assertThat(day.baseline).isEqualTo(DashboardBaseline(20, 15, 25))
+  }
+
+  @Test
+  fun `maps todo lists per day and collapses optional lists`() {
+    connectedAgenda(today) {
+      AgendaDay(today, emptyList(), listOf(
+        AgendaTodoList("Haushalt", false, listOf(agendaTodo("Müll rausbringen", "Haushalt", overdue = true))),
+        AgendaTodoList("Spaß", true, listOf(agendaTodo("Brettspiel", "Spaß", optional = true))),
+      ))
+    }
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.todoLists.map { it.name to it.collapsed }).containsExactly("Haushalt" to false, "Spaß" to true)
+    assertThat(day.todoLists.first().todos.single()).isEqualTo(
+      DashboardTodo("Müll rausbringen", LocalTime.of(14, 0), recurring = "wiederkehrend", overdue = "überfällig", description = "Notiz", url = "https://example.org/todo"),
+    )
+    assertThat(day.todoCount).isEqualTo(1)
+  }
+
+  @Test
+  fun `strips private agenda items down to time, calendar or list and the private flag`() {
+    connectedAgenda(today) {
+      AgendaDay(
+        today,
+        listOf(agendaEvent(0, 10, "Arzt", calendar = "Privat", private = true), agendaEvent(0, 0, "Geheim", calendar = "Privat", private = true, allDay = true)),
+        listOf(AgendaTodoList("Privat", false, listOf(agendaTodo("Geschenk", "Privat", private = true, overdue = true)))),
+      )
+    }
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.events.single()).isEqualTo(DashboardEvent(LocalTime.of(10, 0), LocalTime.of(11, 0), null, "Privat", private = true))
+    assertThat(day.allDay.single()).isEqualTo(DashboardAllDayEvent(null, "Privat", private = true))
+    assertThat(day.todoLists.single()).isEqualTo(DashboardTodoList("Privat", false, listOf(DashboardTodo(null, LocalTime.of(14, 0), private = true))))
+  }
+
+  @Test
+  fun `keeps the sample agenda without a nextcloud connection`() {
+    val result = service.getDashboard("alice", today, today).getOrNull()!!
+
+    assertThat(result.days.single().events).contains(publicEvent)
+    assertThat(result.agendaUnavailable).isFalse()
+  }
+
+  @Test
+  fun `shows empty days with a hint flag when the agenda fails, keeping the rest of the dashboard`() {
+    every { agenda.getAgenda("alice", today, today.plusDays(2)) } returns NextcloudError.REMOTE_FAILURE.left()
+
+    val result = service.getDashboard("alice", today, today.plusDays(2)).getOrNull()!!
+
+    assertThat(result.agendaUnavailable).isTrue()
+    assertThat(result.days.map { it.date }).containsExactly(today, today.plusDays(1), today.plusDays(2))
+    assertThat(result.days).allSatisfy { assertThat(it.events + it.allDay + it.todoLists).isEmpty() }
+    assertThat(result.focus).isEqualTo(focus)
+    assertThat(result.birthdays).isNotEmpty()
+  }
+
+  @Test
+  fun `treats an exception of the agenda like a failed fetch`() {
+    every { agenda.getAgenda("alice", today, today) } throws IllegalStateException("boom")
+
+    val result = service.getDashboard("alice", today, today).getOrNull()!!
+
+    assertThat(result.agendaUnavailable).isTrue()
+    assertThat(result.days.single().events).isEmpty()
   }
 
   @Test
@@ -154,7 +272,7 @@ class DashboardServiceTests {
 
     assertThat(lists.first().name).isEqualTo("Haushalt")
     assertThat(lists.first().todos.first()).isEqualTo(publicTodo)
-    assertThat(lists.first().todos.last()).isEqualTo(DashboardTodo(null, LocalTime.of(17, 0), done = true, private = true))
+    assertThat(lists.first().todos.last()).isEqualTo(DashboardTodo(null, LocalTime.of(17, 0), private = true))
   }
 
   @Test

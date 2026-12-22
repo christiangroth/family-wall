@@ -28,7 +28,7 @@ data class DashboardAllDayEvent(val title: String?, val calendar: String, val pr
   fun stripped(): DashboardAllDayEvent = if (private) copy(title = null) else this
 }
 
-/** A TODO due on a day. Private entries keep only their planned time and done flag, see [DashboardTodo.stripped]. */
+/** A TODO due on a day. Private entries keep only their planned time and the private flag, see [DashboardTodo.stripped]. */
 data class DashboardTodo(
   val title: String?,
   val due: LocalTime? = null,
@@ -40,7 +40,7 @@ data class DashboardTodo(
   val description: String? = null,
   val url: String? = null,
 ) {
-  fun stripped(): DashboardTodo = if (private) DashboardTodo(title = null, due = due, done = done, private = true) else this
+  fun stripped(): DashboardTodo = if (private) DashboardTodo(title = null, due = due, private = true) else this
 }
 
 /** A TODO list; collapsed lists are optional ("fun") lists shown with their count only and excluded from the load. */
@@ -103,4 +103,5 @@ data class DashboardSnapshot(
   val focus: DashboardFocus?,
   val birthdays: List<DashboardBirthday>,
   val systems: List<DashboardSystem>,
+  val agendaUnavailable: Boolean = false,
 )

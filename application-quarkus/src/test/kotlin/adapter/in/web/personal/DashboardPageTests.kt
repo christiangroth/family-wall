@@ -4,6 +4,13 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 import de.chrgroth.familywall.domain.error.WeatherError
+import de.chrgroth.familywall.domain.error.NextcloudError
+import de.chrgroth.familywall.domain.model.calendar.Agenda
+import de.chrgroth.familywall.domain.model.calendar.AgendaDay
+import de.chrgroth.familywall.domain.model.calendar.AgendaEvent
+import de.chrgroth.familywall.domain.model.calendar.AgendaTodo
+import de.chrgroth.familywall.domain.model.calendar.AgendaTodoList
+import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -28,9 +35,15 @@ import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.`when`
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+
+/** Registers a Mockito `any` matcher for a non-null Kotlin parameter (the matcher itself returns null). */
+private fun anyDate(): LocalDate = any(LocalDate::class.java) ?: LocalDate.MIN
 
 private val testUser = User(UserId("test-user-id"), Username("test-user"), "hash", setOf(UserRole.USER), Instant.EPOCH)
 
@@ -43,10 +56,14 @@ class DashboardPageTests {
   @InjectMock
   lateinit var weather: WeatherQueryPort
 
+  @InjectMock
+  lateinit var agenda: AgendaPort
+
   @BeforeEach
   fun setUp() {
     `when`(users.findByUsername(Username("test-user"))).thenReturn(testUser)
     `when`(weather.getWeather("test-user")).thenReturn(WeatherError.LOCATION_NOT_CONFIGURED.left())
+    `when`(agenda.getAgenda(anyString(), anyDate(), anyDate())).thenReturn(NextcloudError.NOT_CONNECTED.left())
   }
 
   @Test
@@ -61,6 +78,7 @@ class DashboardPageTests {
         containsString("/dashboard/theme.js"),
         containsString("aria-label=\"Termine heute\""),
         containsString("id=\"load\""),
+        containsString("data-agenda-unavailable=\"Termine und TODOs aus Nextcloud konnten gerade nicht geladen werden.\""),
         containsString("id=\"wxd\""),
       )
   }
@@ -103,6 +121,72 @@ class DashboardPageTests {
       .body("birthdays[0].inDays", equalTo(5))
       .body("systems.name", not(hasItem("Alerts")))
       .body("systems.status", hasItem("warn"))
+  }
+
+  private fun at(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(ZoneId.systemDefault()).toInstant()
+
+  private fun connectedAgenda(perDay: (LocalDate) -> AgendaDay) {
+    val today = LocalDate.now()
+    val to = today.plusDays(28)
+    `when`(agenda.getAgenda("test-user", today, to)).thenReturn(Agenda(today, to, (0L..28L).map { perDay(today.plusDays(it)) }).right())
+  }
+
+  @Test
+  fun `api uses agenda data for today, the three day outlook and the navigation`() {
+    val today = LocalDate.now()
+    connectedAgenda { day ->
+      val events = when (day) {
+        today -> listOf(AgendaEvent(at(day, 9), at(day, 10), false, "Arzt", "geheim", "Praxis", null, "Privat", null, true))
+        today.plusDays(1) -> listOf(AgendaEvent(at(day, 10), at(day, 11), false, "Nextcloud-Termin", null, null, null, "Arbeit", null, false))
+        else -> emptyList()
+      }
+      val todos = if (day == today) {
+        listOf(
+          AgendaTodoList("Haushalt", false, listOf(AgendaTodo("Müll", at(day, 18), false, false, false, null, null, "Haushalt", false, false))),
+          AgendaTodoList("Spaß", true, listOf(AgendaTodo("Brettspiel", null, false, false, false, null, null, "Spaß", true, false))),
+        )
+      } else {
+        emptyList()
+      }
+      AgendaDay(day, events, todos)
+    }
+
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("agendaUnavailable", equalTo(false))
+      .body("eventsToday", hasSize<Any>(1))
+      .body("eventsToday[0].start", equalTo("09:00"))
+      .body("eventsToday[0].calendar", equalTo("Privat"))
+      .body("eventsToday[0].private", equalTo(true))
+      .body("eventsToday[0].title", nullValue())
+      .body("eventsToday[0].location", nullValue())
+      .body("todoLists.name", equalTo(listOf("Haushalt", "Spaß")))
+      .body("todoLists.collapsed", equalTo(listOf(false, true)))
+      .body("outlook[0].events[0].title", equalTo("Nextcloud-Termin"))
+      .body("days", hasSize<Any>(28))
+      .body("days[0].events[0].title", equalTo("Nextcloud-Termin"))
+      .body(not(containsString("Arzt")), not(containsString("Praxis")), not(containsString("Routinen")))
+  }
+
+  @Test
+  fun `api renders the dashboard with a hint flag when the agenda fails`() {
+    `when`(agenda.getAgenda(anyString(), anyDate(), anyDate())).thenReturn(NextcloudError.REMOTE_FAILURE.left())
+
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("agendaUnavailable", equalTo(true))
+      .body("eventsToday", hasSize<Any>(0))
+      .body("todoLists", hasSize<Any>(0))
+      .body("days", hasSize<Any>(28))
+      .body("weather.location", equalTo("Zuhause (Beispiel)"))
+      .body("birthdays[0].inDays", equalTo(5))
+  }
+
+  @Test
+  fun `api has no hint flag without nextcloud connection`() {
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("agendaUnavailable", equalTo(false))
   }
 
   @Test
