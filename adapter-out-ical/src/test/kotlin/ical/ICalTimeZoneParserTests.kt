@@ -1,6 +1,6 @@
 package de.chrgroth.familywall.adapter.out.ical
 
-import de.chrgroth.familywall.domain.port.out.calendar.FetchWindow
+import de.chrgroth.familywall.domain.model.calendar.FetchWindow
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant

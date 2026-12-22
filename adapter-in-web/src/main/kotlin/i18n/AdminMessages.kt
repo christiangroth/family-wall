@@ -16,12 +16,6 @@ interface AdminMessages {
   @Message
   fun adminUsersTileLabel(): String
 
-  @Message
-  fun adminFamilyWallTileAriaLabel(): String
-
-  @Message
-  fun adminFamilyWallTileSubtitle(): String
-
   // users.html - page header and table
   @Message
   fun adminUserManagementTitle(): String

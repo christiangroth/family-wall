@@ -41,7 +41,6 @@
             --color-badge-muted-bg: #555555;
             --color-row-hover-overlay: rgba(255, 255, 255, 0.04);
             --color-table-stripe-overlay: rgba(255, 255, 255, 0.05);
-            --color-plan-grid-bg: rgba(255, 255, 255, 0.02);
             --color-diff-added-bg: #1a4a1a;
             --color-diff-added-text: #4ade80;
             --color-diff-added-border: #166534;
@@ -68,7 +67,6 @@
             --color-badge-muted-bg: #6c757d;
             --color-row-hover-overlay: rgba(0, 0, 0, 0.04);
             --color-table-stripe-overlay: rgba(0, 0, 0, 0.035);
-            --color-plan-grid-bg: rgba(0, 0, 0, 0.02);
             --color-diff-added-bg: #d1e7dd;
             --color-diff-added-text: #0f5132;
             --color-diff-added-border: #a3cfbb;
@@ -463,76 +461,6 @@
             background-color: var(--color-bg-card);
             border-color: var(--color-border) var(--color-border) var(--color-bg-card);
         }
-        /* Freestyle plan day grid – real calendar-style time axis with overlap-aware event columns */
-        .plan-grid-table {
-            table-layout: fixed;
-        }
-        .plan-grid-table th,
-        .plan-grid-table td {
-            width: auto;
-        }
-        .plan-time-axis-header,
-        .plan-time-axis {
-            width: 3.75rem;
-        }
-        .plan-day-cell {
-            min-width: 140px;
-        }
-        .plan-time-axis-row {
-            display: flex;
-            align-items: flex-start;
-            gap: 0.25rem;
-        }
-        .plan-week-number {
-            flex: 0 0 auto;
-            font-size: 0.7rem;
-            white-space: nowrap;
-        }
-        .plan-time-axis-inner {
-            position: relative;
-            flex: 1 1 auto;
-        }
-        .plan-time-mark {
-            position: absolute;
-            left: 0;
-            right: 0.25rem;
-            transform: translateY(-0.5em);
-            font-size: 0.7rem;
-            color: var(--color-text-muted);
-            text-align: right;
-            white-space: nowrap;
-        }
-        .plan-day-grid {
-            position: relative;
-            border-left: 1px solid var(--color-border);
-            background-color: var(--color-plan-grid-bg);
-            cursor: pointer;
-        }
-        .plan-grid-line {
-            position: absolute;
-            left: 0;
-            right: 0;
-            border-top: 1px solid var(--color-border);
-        }
-        .plan-event {
-            position: absolute;
-            overflow: hidden;
-            background-color: var(--color-bg-card);
-            border: 1px solid var(--color-border);
-            border-radius: 4px;
-            padding: 2px 4px;
-            font-size: 0.75rem;
-            line-height: 1.15;
-            cursor: pointer;
-            box-sizing: border-box;
-            min-height: 1.25rem;
-        }
-        .plan-event:hover,
-        .plan-event:focus {
-            z-index: 5;
-            box-shadow: 0 0 0 1px var(--color-action);
-            outline: none;
-        }
     </style>
 </head>
 <body>
@@ -561,9 +489,6 @@
             </symbol>
             <symbol id="icon-nav-health" viewBox="0 0 16 16">
                 <path d="M6 2a.5.5 0 0 1 .47.33L10 12.036l1.53-4.208A.5.5 0 0 1 12 7.5h3.5a.5.5 0 0 1 0 1h-3.15l-1.88 5.17a.5.5 0 0 1-.94 0L6 3.964 4.47 8.171A.5.5 0 0 1 4 8.5H.5a.5.5 0 0 1 0-1h3.15l1.88-5.17A.5.5 0 0 1 6 2"/>
-            </symbol>
-            <symbol id="icon-nav-config" viewBox="0 0 16 16">
-                <path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492M5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.377l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115z"/>
             </symbol>
             <symbol id="icon-nav-grafana" viewBox="-181.1 -67 264.2 318">
                 <polygon points="-127.3,-58.2 -127.5,-59.1 -128.3,-58.9"/><polygon points="-108.3,219.3 -130.7,223.8 -126.2,246.3 -103.8,241.8"/><polygon points="-27.8,190 71.3,170.1 66.8,147.7 -32.3,167.5"/><polygon points="-67.5,174.6 -63,197 -40.5,192.5 -45,170.1"/><polygon points="-68.6,234.7 -73.1,212.3 -95.6,216.8 -91.1,239.2"/><polygon points="-133.3,211.1 -110.8,206.6 -115.3,184.2 -137.8,188.7"/><polygon points="73.8,182.8 -25.3,202.7 -20.8,225.1 78.3,205.3"/><polygon points="-60.4,209.7 -55.9,232.2 -33.5,227.7 -38,205.2"/><polygon points="-98.1,204.1 -75.7,199.6 -80.2,177.1 -102.6,181.6"/><polygon points="-140.3,176 -130.8,174.1 -166.8,-5.6 -176.3,-3.7"/><polygon points="-127.3,173.4 -117.8,171.5 -156.4,-21.4 -165.9,-19.5"/><polygon points="-105,168.9 -95.5,167 -139.7,-53.3 -149.2,-51.4"/><polygon points="-92,166.3 -82.5,164.4 -123,-37.9 -132.5,-36"/><polygon points="-70,161.9 -60.5,160 -93.7,-5.7 -103.2,-3.8"/><polygon points="-57,159.3 -47.5,157.4 -81.9,-14.6 -91.4,-12.7"/>
@@ -611,14 +536,11 @@
             <button type="button" class="nav-link text-white dropdown-toggle bg-transparent border-0 p-0" data-bs-toggle="dropdown" aria-expanded="false" data-testid="technical-menu" title="{msg:technicalMenuTitle()}"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16"><use href="#icon-nav-tools"/></svg></button>
             <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
                 <li><a href="/health" class="dropdown-item" data-testid="health-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-health"/></svg>{msg:navHealth()}</a></li>
-                <li><a href="/config" class="dropdown-item" data-testid="config-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-config"/></svg>{msg:navConfig()}</a></li>
-                <li><a href="/logs" class="dropdown-item" data-testid="logs-ui-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-tools"/></svg>{msg:navLogsUi()}</a></li>
                 {#if grafanaCloudStackUrl}
                 <li><a href="{grafanaCloudStackUrl}/d/q-family-wall-logs/quarkus-logs" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="grafana-logs-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="-181.1 -67 264.2 318"><use href="#icon-nav-grafana"/></svg>{msg:navLogs()}</a></li>
                 <li><a href="{grafanaCloudStackUrl}/d/q-family-wall-overview/overview" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="grafana-overview-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="-181.1 -67 264.2 318"><use href="#icon-nav-grafana"/></svg>{msg:navOverview()}</a></li>
                 <li><a href="{grafanaCloudStackUrl}/d/q-family-wall-technical/technical-overview" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="grafana-technical-overview-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="-181.1 -67 264.2 318"><use href="#icon-nav-grafana"/></svg>{msg:navTechnical()}</a></li>
                 {/if}
-                <li><a href="/mongodb-viewer" class="dropdown-item" data-testid="mongodb-viewer-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-mongodb"/></svg>{msg:navViewer()}</a></li>
                 <li><a href="https://cloud.mongodb.com" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="mongodb-atlas-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-mongodb"/></svg>{msg:navAtlas()}</a></li>
                 <li><a href="/docs/arc42/arc42.md" class="dropdown-item" data-testid="docs-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-docs"/></svg>{msg:navDocs()}</a></li>
                 <li><a href="/docs/releasenotes/RELEASENOTES.md" class="dropdown-item" data-testid="release-notes-link"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16"><use href="#icon-nav-docs"/></svg>{msg:navReleaseNotes()}</a></li>

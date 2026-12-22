@@ -4,17 +4,15 @@
 
 ## Requirements Overview
 
-The application is a private family organiser. It lets families share a calendar view based on iCal feeds.
-
-> **Planned change:** Family Wall is being rebuilt into a personal day dashboard. It will act as a login shell and connection configuration on top of Nextcloud (appointments, TODOs, birthdays) and Grafana Cloud (system status). Family management, family calendars and iCal polling will be removed. See [docs/concepts/personal-dashboard](https://github.com/christiangroth/family-wall/blob/main/docs/concepts/personal-dashboard/README.md) and the issue series "Persönliches Dashboard (1/15)…(15/15)". This document will be updated as the rebuild progresses.
+The application provides login, user administration, project and goal management, and personal stage planning. See the [personal dashboard concept](https://github.com/christiangroth/family-wall/blob/main/docs/concepts/personal-dashboard/README.md) for the broader direction.
 
 ### Roles
 
 | Role       | Description                                                               |
 |------------|---------------------------------------------------------------------------|
 | Admin      | App administrator. Manages users.                                         |
-| User       | Registered family member. Can create/join families and manage calendars.  |
-| Monitoring | Access to the Tools menu (health, config, logs, metrics, MongoDB viewer). |
+| User       | Registered user. Manages personal projects, goals, and stage planning. |
+| Monitoring | Access to the Tools menu (reduced `/health` page, external Grafana/Atlas links, docs). |
 
 ### User Management
 
@@ -22,56 +20,11 @@ The application is a private family organiser. It lets families share a calendar
 - An Admin can: register users, delete accounts, block/unblock accounts, reset passwords.
 - Every account has a unique username, a bcrypt password hash, and one or more roles.
 
-### Family Management
+### Personal Planning
 
-- Any registered user can create a family. A family has a human-readable name and a UUID as its database identifier.
-- The creator of a family becomes its **Owner**. Only the Owner may invite other users, assign member emojis, and remove members.
-- Each family member can optionally be assigned an emoji by the Owner; this emoji is used for display purposes across the application.
-- When a user is invited to a family, the invitation appears on their personal dashboard. They can **accept** or **decline**; declining deletes the invitation.
-- After login, every user lands on the top-level dashboard (`/ui/dashboard`), regardless of the number of families (no automatic redirect into a family). It is a tile page
-  with one tile for the personal area (`/ui/me`), one tile per family (`/ui/{familyId}/dashboard`) and a tile to create a new family; pending invitations are listed above
-  the tiles and can be accepted or declined there.
-- The family Owner sees an additional link to the user-management page (`/ui/{familyId}/users`). Access to this page is restricted to the Owner.
-
-### Appointments (Calendar)
-
-- Family calendars are **references to personal calendars** of active family members (see Personal Settings). A member links one of their own personal calendars to the
-  family; name, URL and credentials stay with the personal calendar, the family may override the colour.
-- Per reference, **visibility filters** (regex on the title, include or exclude) decide which events flow into the family at all: without include filters everything is
-  included, exclude filters always win.
-- Only the owner of the personal calendar can unlink it from a family; visibility filters and filter rules can be edited by every active member. When the owner leaves the
-  family or deletes the personal calendar, the reference is removed.
-- Calendars are **read-only**. Every referenced personal calendar is polled every 15 minutes, fetched once and distributed to all referencing families; events older than 14 days
-  are automatically deleted from the database.
-- Per calendar, **filter rules** can be defined. A filter rule is a regex applied to the event title. When a rule matches, the associated family member is assigned to that event. Multiple rules can match the same event, resulting in multiple member assignments.
-- The family dashboard renders a calendar view:
-  - **Default (a):** All events are shown when the user has no assigned events.
-  - **Filtered (b):** Only the user's own assigned events are shown. This mode can be toggled when assignments exist.
-- The calendar always displays **today + next 2 days** by default. The user can switch to **today only** or **today + next 6 days**.
-
-### Personal Settings
-
-- Every user can link their own iCal calendars (e.g. Nextcloud `?export` URLs) once as a **personal setting**, independent of any family: name, URL, colour and optional
-  Basic Auth credentials. A connection test is available, using the stored password when an existing calendar is tested with a blank password field.
-- In the same way, users can link their **task lists** (iCal VTODO, e.g. Nextcloud Tasks). Only open tasks count: tasks with status COMPLETED/CANCELLED or a completion
-  timestamp are ignored; recurring tasks are expanded like recurring events, tasks without any date are kept as undated tasks.
-- Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
-- Calendar passwords are stored encrypted (AES-GCM), never in plain text; they are only decrypted right before a calendar is fetched.
-- The **personal area** (`/ui/me`) bundles everything that belongs to a user independent of families. It contains the user's **projects**: a private hierarchy of
-  arbitrary depth (e.g. `IT > Coding > Family-Wall`). Projects can be created, renamed, moved (never into their own subtree), archived/restored (always together with their
-  subtree) and deleted together with their subtree; names are single-line, at most 100 characters and unique among siblings.
-- Every project (on any level) has **goals**: single-line text of at most 250 characters, an optional due date and a status (open/done). The project tree shows
-  the number of open goals and the next due date; overdue open goals are highlighted.
-- A **planning rhythm** per user defines recurring planning periods (*stages*), e.g. two weeks starting Monday or 10 days from a start date, plus optional
-  rules for the stage planning (max. projects per stage, max. goals per project). The rhythm is configured on a sub page of the stage planning
-  (`/ui/me/stages/rhythm`); the current stage is shown on the stage planning tile of the personal area.
-- In the **stage planning** the user picks projects (any level) and optional stage goals for the current and the next stage, within the rules of the rhythm.
-  Open project goals are offered as suggestions; past stages remain visible as history.
-- Typical **working hours** per weekday (none, one or several non-overlapping time ranges) are a personal setting; they are shown in the stage calendar.
-- The **stage calendar** on the stage planning page is a read-only view of the current or next stage: all events and due tasks of the personal calendars and
-  task lists (recurrences expanded over the whole stage), undated tasks separately, and the working hours. "Reload" fetches all sources again.
-  Stages of whole weeks (week rhythms, 7 day rhythms) are laid out as a week grid starting with the stage's first weekday, all others as auto-wrapping day tiles.
-- See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
+- Users organize projects and goals, configure a planning rhythm, and plan projects and goals for the current and next stage.
+- Past stages remain available as planning history.
+- See the [personal dashboard concept](../concepts/personal-dashboard/README.md) for the broader direction.
 
 ## Quality Goals
 
@@ -95,14 +48,14 @@ The application is a private family organiser. It lets families share a calendar
 
 ## Business Context
 
-Family Wall is a private, invite-only family organiser. Families manage their shared calendar by connecting iCal feeds and optionally assigning events to individual family members.
+Family Wall is a personal dashboard shell. Users manage their own focus planning and personal calendar sources.
 
 **External actors:**
 
 | Actor | Interaction                                                                               |
 |-------|-------------------------------------------------------------------------------------------|
 | Admin | Registers, blocks, resets passwords for, and deletes user accounts                        |
-| User  | Creates or joins families; manages iCal calendars; views and filters the shared calendar  |
+| User  | Manages personal focus planning and iCal calendar sources  |
 
 ## Technical Context
 
@@ -141,13 +94,10 @@ Base package: `de.chrgroth.familywall`
 | `domain-api`            | –         | Ports (interfaces) and domain model only – zero infrastructure                        |
 | `domain-impl`           | –         | Business logic implementing the inbound port interfaces                               |
 | `adapter-in-starter`    | inbound   | One-time startup beans (starters) for data migrations and one-time bugfixes           |
-| `adapter-in-scheduler`  | inbound   | Quarkus scheduler implementation / cronjobs                                           |
-| `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, SSE adapters, cookie auth mechanism               |
-| `adapter-out-config`    | outbound  | Reads Quarkus/MicroProfile config and environment variables for health/config display |
+| `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, cookie auth mechanism                             |
 | `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth, redirects and TZID   |
-| `adapter-out-mongodb`   | outbound  | MongoDB persistence: user repository, family calendars/events, MongoDB viewer, stats   |
+| `adapter-out-mongodb`   | outbound  | MongoDB persistence: users, personal calendars, planning data, readiness health check |
 | `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display                           |
-| `adapter-out-slack`     | outbound  | Slack notification adapter                                                            |
 | `application-quarkus`   | –         | Wiring only: CDI, configuration, integration tests                                    |
 
 ### External Dependencies
@@ -159,22 +109,6 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
 - `adapter-out-persistence-mongodb` – MongoDB persistence for starter execution state
 
 ## Level 2
-
-**Calendar module** (`CalendarManagementPort` / `CalendarManagementService`):
-
-- Outbound ports: `FamilyCalendarRepositoryPort`, `PersonalCalendarRepositoryPort` and `CalendarEventRepositoryPort` (MongoDB, `adapter-out-mongodb`), `ICalFetchPort`
-  (`adapter-out-ical`), `CalendarRefreshPort` (SSE push, `adapter-in-web`).
-- `FamilyCalendar` is a reference from a family to a `PersonalCalendar` (colour override, visibility filters, filter rules); `CalendarEvent` is read-only and only ever written
-  by polling – there is no create/edit/delete for individual events. Events are stored per family reference.
-- Linking or editing a reference triggers an immediate best-effort poll of the personal calendar so events are up to date without waiting for the next scheduled run; poll
-  failures are logged but never block the mutation itself.
-- Changes in other aggregates are delivered as synchronous CDI domain events (`model/event`): a changed personal calendar is re-polled, a deleted personal calendar, a removed
-  family member (their own calendars only) and a deleted family remove the affected references and their events.
-- The starter `FamilyCalendarReferenceMigrationStarter` migrated family calendars of the pre-reference shape once (#96): each became a personal calendar of the family owner
-  (reusing one with identical URL and credentials) plus a reference with the same id, so already polled events stayed valid.
-- `webcal://` feed URLs (used by Google Calendar and Apple/iCloud secret links) are normalized to `https://` before fetching; the HTTP client follows redirects, since both
-  providers may redirect the ICS request.
-- Any change to a family's events (poll, calendar add/edit/delete) calls `CalendarRefreshPort.notifyEventsChanged`, which pushes a live update to that family's dashboard via SSE.
 
 **Project module** (`ProjectManagementPort` / `ProjectManagementService`):
 
@@ -194,25 +128,6 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
   change never moves an already planned stage: the current stage is the planned one containing today (otherwise derived from the rhythm), the next stage follows it.
 - Deleting a project that is part of a stage starting on or before today archives its subtree instead (stage history stays consistent); future stage plans just lose
   the deleted projects.
-- `WorkingHoursService` (`WorkingHoursPort`) stores the working hours per user (MongoDB collection `working_hours`, user id as `_id`); ranges must end after
-  they start and must not overlap on the same day (at most 5 per day).
-- `StageCalendarService` (`StageCalendarPort`) builds the stage calendar **on demand**, not from the polled family events: stages can lie further in the future
-  than the polling window and event retention cover. It fetches every personal source live via `ICalFetchPort` with a `FetchWindow` around the stage (the parser
-  expands recurrences within that window), places entries on the days of the stage in the server's time zone (multi-day entries on every covered day) and reports
-  unreachable sources instead of failing. There is no cache; reloading simply requests the calendar again.
-
-**Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
-
-- Outbound ports: `PersonalCalendarRepositoryPort` (MongoDB collection `personal_calendar`) and `ICalFetchPort` (`fetch` for VEVENTs, `fetchTasks` for VTODOs; connection
-  test only, no polling yet).
-- `PersonalCalendar.kind` distinguishes calendars (`EVENTS`) from task lists (`TASKS`); the kind is fixed when the source is added.
-- `PersonalCalendar` belongs to exactly one user (`ownerId`); calendars of other users are reported as not found, so their existence is not disclosed.
-- A blank password with an unchanged auth username keeps the stored password on update and connection test.
-- Passwords are encrypted in the domain via `TokenEncryptionPort` (AES-GCM, key `APP_TOKEN_ENCRYPTION_KEY`, same as for session cookies) before a personal calendar is
-  saved: `PersonalCalendar.authCredentials` holds a `StoredPassword.Encrypted`; `CalendarCredentialEncryption` decrypts it into `CalendarAuthCredentials` right before
-  `ICalFetchPort` is called (polling, stage calendar, connection test). The MongoDB document only contains `authCredentials.encryptedPassword`.
-- Documents written before encryption still carry a plain `authCredentials.password`; they are read as `StoredPassword.LegacyPlaintext` and keep working until the starter
-  `CalendarPasswordEncryptionStarter` (`PersonalCalendarCredentialMigrationPort`) has encrypted them once. Saving such a calendar encrypts its password as well.
 
 # Runtime View
 
@@ -294,23 +209,20 @@ All domain failures are represented as typed `DomainError` values wrapped in Arr
 - Web adapters translate `Either.Left<DomainError>` to HTTP error responses (redirect with `?error=<code>`).
 - Error codes follow the convention `<AREA>-<NNN>` (e.g. `LOGIN-001`). Codes are stable once published.
 
-## Server-Sent Events (SSE) and Live Updates
+## Health Page
 
-SSE adapters (e.g. `HealthSseAdapter`, `CalendarSseAdapter`) hold per-key (per-user or per-family) lists of `MultiEmitter`s and implement an outbound notification port. When the
-domain calls the port, the adapter emits a named string event to every connected emitter for that key. The matching resource exposes a `GET` endpoint producing
-`MediaType.SERVER_SENT_EVENTS` that returns the adapter's `Multi<String>` stream for the caller's key. The frontend connects via `connectSse(url, onMessage)` and reacts to named
-events by re-fetching and swapping the affected fragment (`fadeUpdate`).
+The `/health` page (roles `ADMIN`, `MONITORING`) is reduced to essential runtime status: overall status, build version, database connectivity, starter completion status,
+and an overview of scheduled jobs. Logs, metrics, and database inspection are handled externally via Grafana Cloud and MongoDB Atlas.
 
 ## Scheduler Jobs
 
-| Job                                | Schedule           | Module                 | Responsibility                                                                |
-|-------------------------------------|--------------------|------------------------|--------------------------------------------------------------------------------|
-| `CalendarPollScheduler.pollAllCalendars` | every 15 minutes (`0 */15 * * * ?`) | `adapter-in-scheduler` | Polls every family calendar's iCal feed, re-derives events and member assignments via filter rules, and prunes events older than 14 days. Failures for one calendar do not stop polling of the others. |
+Scheduler metadata is exposed on `/health`; no calendar polling job is used.
 
 ## Starters
 
 One-time startup beans for data migrations, schema changes, and one-time bugfixes. Each starter executes exactly once in `NORMAL` (prod) mode; failed starters are retried on the
-next application start. The Quarkus scheduler is blocked until all starters succeed.
+next application start. The Quarkus scheduler is blocked until all starters succeed. `DropLegacyCollectionsStarter` drops the removed legacy collections
+(`family`, `family_calendar`, `calendar_event`, `freestyle_plan`, `personal_calendar`, `working_hours`) if they exist.
 
 ## Frontend Approach
 

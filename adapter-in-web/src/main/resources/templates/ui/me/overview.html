@@ -4,7 +4,7 @@
     <div class="app-page-container py-4 px-3 px-md-4">
         <nav aria-label="breadcrumb" class="page-breadcrumb">
             <ol class="breadcrumb">
-                {#breadcrumb-home homeUrl="/ui/dashboard" homeLabel="Family Wall" /}
+                {#breadcrumb-home homeUrl="/ui/me" homeLabel="Family Wall" /}
                 <li class="breadcrumb-item active" aria-current="page">{personal:personalAreaBreadcrumbLabel()}</li>
             </ol>
         </nav>
@@ -28,18 +28,6 @@
                     {#else}
                     <p class="small mb-0 text-secondary">{personal:planningCardNotConfigured()}</p>
                     {/if}
-                </a>
-            </div>
-            <div class="col-12 col-md-6">
-                <a href="/ui/me/working-hours" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-working-hours-card">
-                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-briefcase me-2" aria-hidden="true"></i>{personal:workingHoursCardTitle()}</h2>
-                    <p class="text-secondary small mb-0">{personal:workingHoursCardDescription()}</p>
-                </a>
-            </div>
-            <div class="col-12 col-md-6">
-                <a href="/ui/me/calendars" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-calendars-card">
-                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{personal:personalCalendarsHeading()}</h2>
-                    <p class="text-secondary small mb-0">{personal:sourcesCardDescription()}</p>
                 </a>
             </div>
         </div>

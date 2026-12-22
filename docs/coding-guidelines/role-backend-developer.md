@@ -128,7 +128,6 @@ adapter-in-web/
 Apply the same pattern to other adapter modules:
 
 - `adapter-out-mongodb/` → organize repositories by aggregate (user, order, etc.)
-- `adapter-out-slack/` → organize by notification domain
 - `adapter-in-starter/` → organize by initialization domain
 
 ## Port Design

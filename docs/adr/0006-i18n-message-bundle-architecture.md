@@ -41,7 +41,7 @@ pseudo-locale**, mirroring template-app's bundle split and other-app's pseudo-lo
 convention.
 
 * One `@MessageBundle` per business area: `msg` (unqualified default — shared layout/login/error/tags),
-  `family`, `calendar`, `plan`, `admin`, `monitoring`, `user` (profile + login errors).
+  `calendar`, `plan`, `admin`, `monitoring`, `user` (profile + login errors).
 * Each bundle has one German properties file (`messages/<qualifier>_de.properties`); `@Message` methods
   carry no default text — the German string is the sole source of truth.
 * A Gradle task (`generatePseudoLocaleMessages` in `adapter-in-web/build.gradle.kts`) regenerates a

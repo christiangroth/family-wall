@@ -2,7 +2,6 @@ package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.adapter.`in`.web.i18n.UserMessages
 import de.chrgroth.familywall.domain.error.LoginError
-import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.port.`in`.user.LoginServicePort
 import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import io.quarkus.security.identity.SecurityIdentity
@@ -54,7 +53,7 @@ class LoginResource {
   @Produces(MediaType.TEXT_HTML)
   fun index(@QueryParam("error") error: String?): Response = httpResponseMetrics.timed("page.user.login") {
     if (!securityIdentity.isAnonymous) {
-      return@timed Response.temporaryRedirect(URI.create(dashboardUri(securityIdentity))).build()
+      return@timed Response.temporaryRedirect(URI.create("/ui/me")).build()
     }
     Response.ok(Templates.login(error?.let { errorMessage(it) }, csrfContext.token)).build()
   }
@@ -86,11 +85,7 @@ class LoginResource {
           .httpOnly(true)
           .maxAge(CookieAuthMechanism.COOKIE_MAX_AGE_SECONDS)
           .build()
-        val redirectUri = when {
-          user.roles.contains(UserRole.ADMIN) -> "/ui/admin/dashboard"
-          else -> "/ui/dashboard"
-        }
-        Response.seeOther(URI.create(redirectUri))
+        Response.seeOther(URI.create("/ui/me"))
           .cookie(cookie)
           .build()
       },
@@ -110,14 +105,6 @@ class LoginResource {
     Response.temporaryRedirect(URI.create("/"))
       .cookie(expiredCookie)
       .build()
-  }
-
-  private fun dashboardUri(identity: SecurityIdentity): String {
-    val roles = identity.roles
-    return when {
-      roles.contains(UserRole.ADMIN.name) -> "/ui/admin/dashboard"
-      else -> "/ui/dashboard"
-    }
   }
 
   private fun errorMessage(code: String): String = when (code) {

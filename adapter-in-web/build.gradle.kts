@@ -29,7 +29,7 @@ kotlin {
 
 // Bundle qualifiers to pseudo-localize, matching the `messages/<qualifier>_de.properties` files (see
 // the @MessageBundle interfaces under src/main/kotlin/i18n).
-val pseudoLocaleBundleQualifiers = listOf("msg", "family", "calendar", "plan", "admin", "monitoring", "user")
+val pseudoLocaleBundleQualifiers = listOf("msg", "calendar", "plan", "admin", "monitoring", "user")
 val pseudoLocaleOutputDir = layout.buildDirectory.dir("generated/resources/pseudoLocale")
 
 sourceSets {

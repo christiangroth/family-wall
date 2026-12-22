@@ -11,6 +11,33 @@ interface MonitoringMessages {
   fun monitoringSystemHealthTitle(): String
 
   @Message
+  fun monitoringStatusSectionTitle(): String
+
+  @Message
+  fun monitoringOverallStatusLabel(): String
+
+  @Message
+  fun monitoringVersionLabel(): String
+
+  @Message
+  fun monitoringDatabaseStatusLabel(): String
+
+  @Message
+  fun monitoringStartersStatusLabel(): String
+
+  @Message
+  fun monitoringStatusUp(): String
+
+  @Message
+  fun monitoringStatusDown(): String
+
+  @Message
+  fun monitoringStartersCompleted(): String
+
+  @Message
+  fun monitoringStartersPending(): String
+
+  @Message
   fun monitoringCronjobsStateTitle(): String
 
   @Message
@@ -26,163 +53,7 @@ interface MonitoringMessages {
   fun monitoringNextHeader(): String
 
   @Message
-  fun monitoringMongoDbTitle(): String
-
-  @Message
-  fun monitoringCollectionsLabel(): String
-
-  @Message
-  fun monitoringCollectionHeader(): String
-
-  @Message
-  fun monitoringCountHeader(): String
-
-  @Message
-  fun monitoringSizeHeader(): String
-
-  @Message
-  fun monitoringTotalLabel(): String
-
-  @Message
-  fun monitoringQueriesLast24hLabel(): String
-
-  @Message
-  fun monitoringQueryHeader(): String
-
-  @Message
-  fun monitoringExecutionsHeader(): String
-
-  @Message
-  fun monitoringHttpTitle(): String
-
-  @Message
-  fun monitoringResponsesLast24hLabel(): String
-
-  @Message
-  fun monitoringOperationHeader(): String
-
-  @Message
-  fun monitoringNowLabel(): String
-
-  // config.html
-  @Message
-  fun monitoringConfigurationTitle(): String
-
-  @Message
-  fun monitoringEnvironmentLabel(): String
-
-  @Message
-  fun monitoringKeyHeader(): String
-
-  @Message
-  fun monitoringValueHeader(): String
-
-  @Message
-  fun monitoringConfigLabel(): String
-
-  // logs.html
-  @Message
-  fun monitoringLogsTitle(): String
-
-  @Message
-  fun monitoringLogsSubtitle(): String
-
-  @Message
-  fun monitoringChronologicalLabel(): String
-
-  @Message
-  fun monitoringGroupedLabel(): String
-
-  @Message
-  fun monitoringNoLogsMessage(): String
-
-  @Message
-  fun monitoringLogGroupEntriesLabel(count: Int): String
-
-  @Message
-  fun monitoringTimestampHeader(): String
-
-  @Message
-  fun monitoringMessageHeader(): String
-
-  @Message
-  fun monitoringStacktraceHeader(): String
-
-  @Message
-  fun monitoringLevelHeader(): String
-
-  @Message
-  fun monitoringClassHeader(): String
-
-  @Message
-  fun monitoringShowLabel(): String
-
-  // mongodb-viewer.html
-  @Message
-  fun monitoringMongoDbViewerTitle(): String
-
-  @Message
-  fun monitoringSelectCollectionPlaceholder(): String
-
-  @Message
-  fun monitoringNoDocumentsForSchemaMessage(): String
-
-  @Message
-  fun monitoringFiltersTitle(): String
-
-  @Message
-  fun monitoringContainsBadge(): String
-
-  @Message
-  fun monitoringContainsPlaceholder(): String
-
-  @Message
-  fun monitoringIdBadge(): String
-
-  @Message
-  fun monitoringEqualsPlaceholder(): String
-
-  @Message
-  fun monitoringInPlaceholder(): String
-
-  @Message
-  fun monitoringNotInPlaceholder(): String
-
-  @Message
-  fun monitoringSortTitle(): String
-
-  @Message
-  fun monitoringNoSortOption(): String
-
-  @Message
-  fun monitoringAscLabel(): String
-
-  @Message
-  fun monitoringDescLabel(): String
-
-  @Message
-  fun monitoringApplyFiltersButton(): String
-
-  @Message
-  fun monitoringResultsTitle(): String
-
-  @Message
-  fun monitoringDocumentsTotalLabel(count: Long): String
-
-  @Message
-  fun monitoringPerPageLabel(): String
-
-  @Message
-  fun monitoringNoDocumentsMatchMessage(): String
-
-  @Message
-  fun monitoringPageLabel(page: Int, totalPages: Int): String
-
-  @Message
-  fun monitoringPrevButton(): String
-
-  @Message
-  fun monitoringNextButton(): String
+  fun monitoringNoCronjobsMessage(): String
 
   // release-notes.html / ReleaseNotesResource
   @Message

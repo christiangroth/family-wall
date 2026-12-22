@@ -58,7 +58,7 @@ class ProjectPageTests {
       .statusCode(200)
 
   @Test
-  fun `personal area overview links projects and calendars`() {
+  fun `personal area overview links projects and stages`() {
     owner()
 
     given()
@@ -67,7 +67,7 @@ class ProjectPageTests {
       .then()
       .statusCode(200)
       .body(containsString("""href="/ui/me/projects""""))
-      .body(containsString("""href="/ui/me/calendars""""))
+      .body(containsString("""href="/ui/me/stages""""))
   }
 
   @Test

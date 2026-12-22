@@ -2,7 +2,9 @@ package de.chrgroth.familywall.adapter.out.mongodb
 
 import com.mongodb.MongoException
 import com.mongodb.client.MongoClient
+import de.chrgroth.familywall.domain.port.out.health.DatabaseStatusPort
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.enterprise.inject.Default
 import org.bson.Document
 import org.eclipse.microprofile.health.HealthCheck
 import org.eclipse.microprofile.health.HealthCheckResponse
@@ -12,12 +14,13 @@ import org.eclipse.microprofile.health.Readiness
 // second (reactive) MongoDB client used only for pings. This one reuses the regular client and records its ping in
 // mongodb.query like all other MongoDB operations.
 @Readiness
+@Default
 @ApplicationScoped
 @Suppress("Unused")
 class MongoHealthCheck(
   private val mongoClient: MongoClient,
   private val mongoQueryMetrics: MongoQueryMetrics,
-) : HealthCheck {
+) : HealthCheck, DatabaseStatusPort {
 
   override fun call(): HealthCheckResponse {
     val builder = HealthCheckResponse.named(NAME)
@@ -28,6 +31,8 @@ class MongoHealthCheck(
       builder.down().withData("error", e.message ?: e.javaClass.simpleName).build()
     }
   }
+
+  override fun isDatabaseUp(): Boolean = call().status == HealthCheckResponse.Status.UP
 
   companion object {
     const val NAME = "MongoDB connection health check"

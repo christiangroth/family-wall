@@ -118,7 +118,6 @@ These rules apply to all pages and modals:
 
 ### Button Alignment / Order
 
-One rule applies everywhere a row of action buttons appears – **page-level bottom rows, modal footers, and inline action pairs shown on a page (e.g. invitations)**. There is no
 separate "page" vs. "modal" rule anymore; keep the same left-to-right order in both places:
 
 **Left → right: Cancel/Back, then destructive (red), then constructive (blue).**
@@ -128,7 +127,6 @@ separate "page" vs. "modal" rule anymore; keep the same left-to-right order in b
 - Constructive/positive actions (Save, Submit, Accept) are always the **rightmost** button.
 - When only two of the three categories are present (e.g. a modal with just Cancel + Save, or an inline Decline/Accept pair with no Cancel), keep their relative order from the
   rule above – e.g. Decline (destructive) left, Accept (constructive) right.
-- This also applies to accept/decline-style action pairs shown inline on a page (not in a modal), such as invitation actions: Decline is always positioned like the destructive
   slot (left of Accept), Accept like the constructive slot (right).
 
 ### Implementation Pattern
@@ -205,7 +203,6 @@ Each page with a depth greater than 1 must include a Bootstrap breadcrumb immedi
 
 | User role | Root                      | Level 1               | Level 2          | Level 3                |
 |-----------|---------------------------|-----------------------|------------------|------------------------|
-| User      | `/ui/dashboard`           | App detail, App Store | App Store detail | –                      |
 | Developer | `/ui/developer/dashboard` | App overview          | Version editor   | Entity / Report editor |
 | Admin     | `/ui/admin/dashboard`     | Users                 | –                | –                      |
 
@@ -317,9 +314,7 @@ edit modal's Cancel/Save pair:
 
 ### Modal rules
 
-- **Never use the native browser `confirm()` or `alert()` dialog.** Every confirmation – including non-destructive ones such as accepting or declining an invitation, or leaving a
   family – uses a Bootstrap confirmation modal (see "Confirmation (destructive action) modal" above), so the dark theme and styling stay consistent. Both sides of a binary
-  choice (accept/decline, join/leave) get the same confirmation treatment – don't confirm only the negative or only the destructive option.
 - Always use `app-modal-content` on `<div class="modal-content">`.
 - Always use `btn-close-white` on the close button so it is visible on dark backgrounds.
 - Forms inside modals must be reset and submit buttons re-enabled in the `hidden.bs.modal` event handler.
@@ -379,7 +374,6 @@ button competing for space in a row of other controls should be icon-only, not i
 
 - Use icon-only buttons (no visible label) for repeated header-row actions such as "create", "add" and "invite" – keep the `+` icon, drop the text.
 - Always add `title` and `aria-label` with the full German action description on icon-only buttons (see Accessibility rules).
-- Modal footer buttons and binary-choice action pairs shown inline on a page (e.g. "Annehmen" / "Ablehnen" on an invitation) are icon-only too – a checkmark for the
   constructive/accept side, an X for the destructive/decline side. The `title`/`aria-label` carries the readable consequence, not visible text.
 - Status/role badges (e.g. a member's "owner" or "active" state) follow the same idea: prefer an icon with `title`/`aria-label` over a text label when the badge is repeated per
   row in a table.
@@ -463,7 +457,6 @@ btn.addEventListener('click', function () {
 // Live-update a fragment via SSE
 connectSse('/dashboard/events', function (event) {
   if (event.data === 'refresh-playback-data') {
-    fadeUpdate('playback-container', '/ui/dashboard/playback');
   }
 });
 ```

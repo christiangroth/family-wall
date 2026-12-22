@@ -21,7 +21,7 @@ import jakarta.ws.rs.Produces
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 
-// Every JSON mutation endpoint across the app (admin/calendar/family/plan resources) returns this wrapped in a
+// JSON mutation endpoints return this wrapped in a
 // generic `Response`, not as the declared method return type - Quarkus's build-time Jackson scan (which registers
 // reflection metadata for JSON bodies by statically inspecting resource method signatures) can't see through that to
 // find ApiResult, so without explicit registration Jackson silently serializes it as an empty JSON object `{}` in

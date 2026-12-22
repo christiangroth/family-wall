@@ -31,12 +31,6 @@ interface MsgMessages {
   fun navHealth(): String
 
   @Message
-  fun navConfig(): String
-
-  @Message
-  fun navLogsUi(): String
-
-  @Message
   fun navLogs(): String
 
   @Message
@@ -44,9 +38,6 @@ interface MsgMessages {
 
   @Message
   fun navTechnical(): String
-
-  @Message
-  fun navViewer(): String
 
   @Message
   fun navAtlas(): String

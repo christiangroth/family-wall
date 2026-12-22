@@ -12,7 +12,7 @@ domain.
 ## Decision Drivers
 
 * Testability of domain logic without infrastructure dependencies
-* Clear separation between external APIs, MongoDB, Slack, and domain logic
+* Clear separation between external APIs, MongoDB, and domain logic
 * Ability to swap or mock infrastructure components
 
 ## Considered Options

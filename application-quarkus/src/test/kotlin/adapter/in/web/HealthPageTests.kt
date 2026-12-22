@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test
 class HealthPageTests {
 
   @Test
-  fun `health page is available and displays system health heading`() {
+  fun `health page is available and displays essential status cards`() {
     given()
       .`when`()
       .get("/health")
@@ -20,280 +20,76 @@ class HealthPageTests {
       .statusCode(200)
       .contentType(containsString("text/html"))
       .body(containsString("Systemstatus"))
+      .body(containsString("""data-testid="health-overall-status""""))
+      .body(containsString("""data-testid="health-version-info""""))
+      .body(containsString("""data-testid="health-database-status""""))
+      .body(containsString("""data-testid="health-starters-status""""))
   }
 
   @Test
-  fun `health page displays health section with cronjobs and mongodb sub-headings`() {
+  fun `health page displays cronjobs section and omits removed monitoring sections`() {
     given()
       .`when`()
       .get("/health")
       .then()
       .statusCode(200)
       .body(containsString("""id="health-section""""))
-      .body(containsString("Cronjobs &amp; Status"))
-      .body(containsString("MongoDB"))
-      .body(containsString("Collections"))
-      .body(containsString("Abfragen (letzte 24 Std.)"))
+      .body(containsString("Cronjobs"))
+      .body(not(containsString("""id="snippet-mongodb-collections"""")))
+      .body(not(containsString("""id="snippet-mongodb-queries"""")))
+      .body(not(containsString("""id="snippet-http-responses"""")))
+      .body(not(containsString("/health/events")))
   }
 
   @Test
-  fun `health page displays http sub-heading and snippet`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("HTTP"))
-      .body(containsString("Antworten (letzte 24 Std.)"))
-      .body(containsString("""id="snippet-http-responses""""))
-  }
-
-  @Test
-  fun `health snippet endpoint for http responses is available`() {
-    given()
-      .`when`()
-      .get("/health/snippets/http-responses")
-      .then()
-      .statusCode(200)
-      .contentType(containsString("text/html"))
-      .body(containsString("Antworten (letzte 24 Std.)"))
-      .body(containsString("""data-testid="http-responses-table""""))
-  }
-
-  @Test
-  fun `health page http responses table lists the health page view operation itself`() {
-    given().`when`().get("/health").then().statusCode(200)
-
-    given()
-      .`when`()
-      .get("/health/snippets/http-responses")
-      .then()
-      .statusCode(200)
-      .body(containsString("page.health.view"))
-  }
-
-  @Test
-  fun `health page contains sse connection setup with reconnect interval`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("sse-utils.js"))
-      .body(containsString("connectSse"))
-      .body(containsString("/health/events"))
-  }
-
-  @Test
-  fun `health page uses specific sse events with fade updates instead of full reload`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("fadeUpdate"))
-  }
-
-  @Test
-  fun `health page contains health link in navbar`() {
+  fun `health page contains expected technical menu links without removed pages`() {
     given()
       .`when`()
       .get("/health")
       .then()
       .statusCode(200)
       .body(containsString("""data-testid="health-link""""))
-  }
-
-  @Test
-  fun `health page contains grafana logs link in navbar`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
       .body(containsString("""data-testid="grafana-logs-link""""))
       .body(containsString("https://grafana.example.org/d/q-family-wall-logs/quarkus-logs"))
-  }
-
-  @Test
-  fun `health page contains grafana overview link in navbar`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
       .body(containsString("""data-testid="grafana-overview-link""""))
       .body(containsString("https://grafana.example.org/d/q-family-wall-overview/overview"))
-  }
-
-  @Test
-  fun `health page contains grafana technical overview link in navbar`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
       .body(containsString("""data-testid="grafana-technical-overview-link""""))
       .body(containsString("https://grafana.example.org/d/q-family-wall-technical/technical-overview"))
-  }
-
-  @Test
-  fun `health page contains mongodb atlas link in navbar`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
       .body(containsString("""data-testid="mongodb-atlas-link""""))
       .body(containsString("https://cloud.mongodb.com"))
+      .body(not(containsString("""data-testid="config-link"""")))
+      .body(not(containsString("""data-testid="logs-ui-link"""")))
+      .body(not(containsString("""data-testid="mongodb-viewer-link"""")))
   }
 
   @Test
-  fun `health snippet endpoint for mongodb collections is available`() {
+  @TestSecurity(user = "monitoring-user", roles = ["MONITORING"])
+  fun `monitoring role can access health page`() {
     given()
       .`when`()
-      .get("/health/snippets/mongodb-collections")
+      .get("/health")
       .then()
       .statusCode(200)
       .contentType(containsString("text/html"))
-      .body(containsString("Collections"))
-      .body(containsString("""data-testid="mongodb-collections-table""""))
-      .body(containsString("Größe"))
   }
 
   @Test
-  fun `health snippet endpoint for mongodb queries is available`() {
-    given()
-      .`when`()
-      .get("/health/snippets/mongodb-queries")
-      .then()
-      .statusCode(200)
-      .contentType(containsString("text/html"))
-      .body(containsString("Abfragen (letzte 24 Std.)"))
-      .body(containsString("""data-testid="mongodb-queries-table""""))
-  }
-
-  @Test
-  fun `health page displays cronjobs section with table`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("Cronjobs"))
-      .body(containsString("""data-testid="cronjobs-table""""))
-      .body(containsString("Cron"))
-      .body(containsString("Nächste"))
-  }
-
-  @Test
-  fun `health page contains cronjob countdown javascript`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("formatCountdown"))
-      .body(containsString("updateCronjobCountdowns"))
-      .body(containsString("sortCronjobTable"))
-      .body(containsString("data-next-execution"))
-      .body(containsString("cronjob-countdown"))
-      .body(containsString("cronjob-pulse"))
-      .body(containsString("cronjob-pulse-green"))
-  }
-
-  @Test
-  fun `health snippet endpoint for cronjobs is available`() {
-    given()
-      .`when`()
-      .get("/health/snippets/cronjobs")
-      .then()
-      .statusCode(200)
-      .contentType(containsString("text/html"))
-      .body(containsString("""data-testid="cronjobs-table""""))
-  }
-
-  @Test
-  fun `health page cronjob sort only reorders dom when order changes`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("hasChanged"))
-      .body(containsString("newOrder.forEach"))
-  }
-
-  @Test
-  fun `health page cronjob pulse animation refreshes table from server after completion`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("fadeUpdate('snippet-cronjobs', '/health/snippets/cronjobs'"))
-  }
-
-  @Test
-  fun `health page cronjob sort excludes pulsing rows from reordering`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("pulsingRows"))
-      .body(containsString("sortableRows"))
-      .body(containsString("pulsingRows.concat(sortableRows)"))
-  }
-
-  @Test
-  fun `health page mongodb collections size column shows kb after value`() {
-    given()
-      .`when`()
-      .get("/health/snippets/mongodb-collections")
-      .then()
-      .statusCode(200)
-      .body(containsString(" kb</td>"))
-  }
-
-  @Test
-  fun `health page mongodb queries table shows combined slow and total executions column`() {
-    given()
-      .`when`()
-      .get("/health/snippets/mongodb-queries")
-      .then()
-      .statusCode(200)
-      .body(containsString("""data-testid="mongodb-queries-table""""))
-      .body(containsString("Ausführungen"))
-  }
-
-  @Test
-  fun `health page contains config link in navbar`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("""data-testid="config-link""""))
-  }
-
-  @Test
-  fun `health page contains logs ui link in navbar`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("""data-testid="logs-ui-link""""))
-  }
-
-  @Test
-  fun `health page navbar sse connection refreshes widgets on open`() {
-    given()
-      .`when`()
-      .get("/health")
-      .then()
-      .statusCode(200)
-      .body(containsString("connectSse('/health/events'"))
+  fun `removed monitoring endpoints return 404`() {
+    listOf(
+      "/config",
+      "/logs",
+      "/mongodb-viewer",
+      "/health/events",
+      "/health/snippets/cronjobs",
+      "/health/snippets/mongodb-collections",
+      "/health/snippets/mongodb-queries",
+      "/health/snippets/http-responses",
+    ).forEach { path ->
+      given()
+        .`when`()
+        .get(path)
+        .then()
+        .statusCode(404)
+    }
   }
 }
