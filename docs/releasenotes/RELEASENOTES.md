@@ -1,3 +1,12 @@
+# 0.30.0 (2026.12.22)
+
+## New Features
+* Das Dashboard zeigt jetzt die echten Termine und TODOs aus Nextcloud.
+
+
+
+---
+
 # 0.29.0 (2026.12.22)
 
 ## New Features
