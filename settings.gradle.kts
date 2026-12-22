@@ -37,6 +37,7 @@ include("adapter-out-ical")
 include("adapter-out-mongodb")
 include("adapter-out-nextcloud")
 include("adapter-out-grafana")
+include("adapter-out-sample")
 include("adapter-out-scheduler")
 include("adapter-out-weather")
 

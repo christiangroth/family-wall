@@ -55,6 +55,9 @@ object ProfileTemplates {
 object PersonalTemplates {
 
   @JvmStatic
+  external fun dashboard(): TemplateInstance
+
+  @JvmStatic
   external fun overview(planning: PlanningView): TemplateInstance
 
   @JvmStatic
