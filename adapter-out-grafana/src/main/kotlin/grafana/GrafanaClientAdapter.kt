@@ -31,8 +31,15 @@ class GrafanaClientAdapter(private val mapper: ObjectMapper) : GrafanaClientPort
   }
 
   override fun values(stackUrl: String, datasourceUid: String, token: String, query: String): arrow.core.Either<DomainError, Map<String, Double>> = attempt {
-    val result = mapper.readTree(proxyQuery(stackUrl, datasourceUid, token, query)).path("data").path("result")
-    result.associate { item -> item.path("metric").toString() to item.path("value").get(1).asDouble() }
+    parseQueryValues(proxyQuery(stackUrl, datasourceUid, token, query))
+  }
+
+  internal fun parseQueryValues(json: String): Map<String, Double> {
+    val result = mapper.readTree(json).path("data").path("result")
+    return result.mapNotNull { item ->
+      val value = item.path("value").takeIf { it.isArray && it.size() > 1 }?.get(1)?.asDouble()
+      value?.let { item.path("metric").toString() to it }
+    }.toMap()
   }
 
   private fun proxyQuery(stackUrl: String, uid: String, token: String, query: String) = get(
