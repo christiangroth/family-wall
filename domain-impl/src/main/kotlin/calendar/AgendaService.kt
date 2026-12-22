@@ -1,0 +1,79 @@
+package de.chrgroth.familywall.domain.calendar
+
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
+import de.chrgroth.familywall.domain.error.DomainError
+import de.chrgroth.familywall.domain.error.NextcloudError
+import de.chrgroth.familywall.domain.model.calendar.*
+import de.chrgroth.familywall.domain.model.nextcloud.*
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
+import de.chrgroth.familywall.domain.port.nextcloud.NextcloudRepositoryPort
+import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
+import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
+import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import jakarta.enterprise.context.ApplicationScoped
+import java.time.LocalDate
+import java.time.ZoneId
+
+@ApplicationScoped
+class AgendaService(
+  private val users: UserRepositoryPort,
+  private val connections: NextcloudRepositoryPort,
+  private val calendars: CalendarObjectsPort,
+) : AgendaPort {
+  override fun getAgenda(username: String, from: LocalDate, to: LocalDate): Either<DomainError, Agenda> {
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    if (from.isAfter(to) || from.isBefore(today) || to.isAfter(today.plusDays(MAX_DAYS_AHEAD))) return NextcloudError.INVALID_AGENDA_RANGE.left()
+    val user = users.findByUsername(Username(username)) ?: return NextcloudError.USER_NOT_FOUND.left()
+    val connection = connections.find(user.id) ?: return NextcloudError.NOT_CONNECTED.left()
+    val range = FetchWindow(from.atStartOfDay(zone).toInstant(), to.plusDays(1).atStartOfDay(zone).toInstant())
+    val assignments = connection.calendars.filter { it.role in INCLUDED_ROLES }
+    val fetched = mutableMapOf<CalendarAssignment, List<CalendarObject>>()
+    assignments.forEach { assignment ->
+      val kind = if (assignment.role == CalendarRole.EVENTS) CalendarObjectKind.VEVENT else CalendarObjectKind.VTODO
+      when (val result = calendars.fetch(connection, assignment.calendar.uri, kind, range)) {
+        is Either.Left -> return result
+        is Either.Right -> fetched[assignment] = result.value
+      }
+    }
+    val days = (0..from.until(to).days).map { offset ->
+      val date = from.plusDays(offset.toLong())
+      val events = mutableListOf<AgendaEvent>()
+      val todos = mutableListOf<AgendaTodoList>()
+      fetched.forEach { (assignment, objects) ->
+        val privateCalendar = assignment.alwaysPrivate
+        when (assignment.role) {
+          CalendarRole.EVENTS -> objects.filterIsInstance<CalendarObject.Event>().map { it.value }
+            .filter { it.start < date.plusDays(1).atStartOfDay(zone).toInstant() && it.end > date.atStartOfDay(zone).toInstant() }
+            .forEach { event ->
+              val privateItem = privateCalendar || event.isPrivate
+              events += AgendaEvent(event.start, event.end, event.isAllDay, event.title.takeUnless { privateItem }, event.description.takeUnless { privateItem }, event.location.takeUnless { privateItem }, event.url.takeUnless { privateItem }, assignment.calendar.name, assignment.calendar.color, privateItem)
+            }
+          CalendarRole.TODOS, CalendarRole.TODOS_OPTIONAL -> {
+            val optional = assignment.role == CalendarRole.TODOS_OPTIONAL
+            val items = objects.filterIsInstance<CalendarObject.Task>().map { it.value }
+              .filter { task -> task.due != null || task.start != null || task.completed?.atZone(zone)?.toLocalDate() == date }
+              .filter { task -> task.due?.atZone(zone)?.toLocalDate() == date || (task.due == null && task.start?.atZone(zone)?.toLocalDate() == date) || task.completed?.atZone(zone)?.toLocalDate() == date || (date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null) }
+              .map { task ->
+                val privateItem = privateCalendar || task.isPrivate
+                AgendaTodo(task.title.takeUnless { privateItem }, task.due ?: task.start, task.hasRecurrenceRule, task.completed?.atZone(zone)?.toLocalDate() == date, date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null, task.description.takeUnless { privateItem }, task.url.takeUnless { privateItem }, assignment.calendar.name, optional, privateItem)
+              }
+            if (items.isNotEmpty()) todos += AgendaTodoList(assignment.calendar.name, optional, items)
+          }
+          else -> Unit
+        }
+      }
+      AgendaDay(date, events, todos)
+    }
+    return Agenda(from, to, days).right()
+  }
+
+  private companion object {
+    const val MAX_DAYS_AHEAD = 28L
+    val INCLUDED_ROLES = setOf(CalendarRole.EVENTS, CalendarRole.TODOS, CalendarRole.TODOS_OPTIONAL)
+  }
+}

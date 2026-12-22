@@ -85,6 +85,10 @@ object ICalParser {
     var end: ICalDateTime? = null
     var rruleLine: String? = null
     var exdateLines = mutableListOf<ContentLine>()
+    var description: String? = null
+    var location: String? = null
+    var url: String? = null
+    var privateClass = false
     var inEvent = false
 
     unfoldLines(icalContent).forEach { line ->
@@ -96,6 +100,10 @@ object ICalParser {
           end = null
           rruleLine = null
           exdateLines = mutableListOf()
+          description = null
+          location = null
+          url = null
+          privateClass = false
         }
 
         line == "END:VEVENT" -> {
@@ -106,7 +114,7 @@ object ICalParser {
           if (resolvedTitle != null && resolvedStart != null && resolvedEnd != null) {
             val excluded = excludedInstants(exdateLines, resolvedStart.zone)
             events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd.toInstant(), rruleLine, excluded, effectiveWindow)
-              .map { it.copy(isAllDay = resolvedStart.isDate) }
+              .map { it.copy(isAllDay = resolvedStart.isDate, description = description, location = location, url = url, isPrivate = privateClass) }
           }
         }
 
@@ -115,6 +123,10 @@ object ICalParser {
         inEvent && line.startsWith("DTEND") -> end = parseDateTime(line, defaultZone)
         inEvent && line.startsWith("RRULE") -> rruleLine = line
         inEvent && line.startsWith("EXDATE") -> exdateLines += parseContentLine(line)
+        inEvent && line.startsWith("DESCRIPTION") -> description = valueOf(line)
+        inEvent && line.startsWith("LOCATION") -> location = valueOf(line)
+        inEvent && line.startsWith("URL") -> url = valueOf(line)
+        inEvent && line.startsWith("CLASS") -> privateClass = valueOf(line).uppercase() in setOf("PRIVATE", "CONFIDENTIAL")
       }
     }
 
@@ -134,7 +146,12 @@ object ICalParser {
     var due: ICalDateTime? = null
     var rruleLine: String? = null
     var exdateLines = mutableListOf<ContentLine>()
-    var isClosed = false
+    var isCancelled = false
+    var isCompletedStatus = false
+    var description: String? = null
+    var url: String? = null
+    var privateClass = false
+    var completed: Instant? = null
     var inTodo = false
 
     unfoldLines(icalContent).forEach { line ->
@@ -146,23 +163,41 @@ object ICalParser {
           due = null
           rruleLine = null
           exdateLines = mutableListOf()
-          isClosed = false
+          isCancelled = false
+          isCompletedStatus = false
+          description = null
+          url = null
+          privateClass = false
+          completed = null
         }
 
         line == "END:VTODO" -> {
           inTodo = false
           val resolvedTitle = title
-          if (resolvedTitle != null && !isClosed) {
+          if (resolvedTitle != null && !isCancelled && (!isCompletedStatus || completed != null)) {
             val isAllDay = due?.isDate ?: false
-            tasks += taskOccurrences(resolvedTitle, start, due, rruleLine, exdateLines, effectiveWindow).map { it.copy(isAllDay = isAllDay) }
+            val occurrences = if (isCompletedStatus || completed != null) {
+              listOf(FetchedICalTask(resolvedTitle, start?.toInstant(), due?.toInstant(), rruleLine != null, isAllDay, description, url, privateClass, completed))
+            } else taskOccurrences(resolvedTitle, start, due, rruleLine, exdateLines, effectiveWindow)
+            tasks += occurrences.map { it.copy(isAllDay = isAllDay, description = description, url = url, isPrivate = privateClass, completed = completed) }
           }
         }
 
         inTodo && line.startsWith("SUMMARY") -> title = valueOf(line)
         inTodo && line.startsWith("DTSTART") -> start = parseDateTime(line, defaultZone)
         inTodo && line.startsWith("DUE") -> due = parseDateTime(line, defaultZone)
-        inTodo && line.startsWith("STATUS") -> isClosed = isClosed || valueOf(line) in CLOSED_TASK_STATUSES
-        inTodo && line.startsWith("COMPLETED") -> isClosed = true
+        inTodo && line.startsWith("STATUS") -> {
+          val status = valueOf(line)
+          isCancelled = isCancelled || status == "CANCELLED"
+          isCompletedStatus = isCompletedStatus || status == "COMPLETED"
+        }
+        inTodo && line.startsWith("COMPLETED") -> {
+          isCompletedStatus = true
+          completed = parseDateTime(line, defaultZone)?.toInstant()
+        }
+        inTodo && line.startsWith("DESCRIPTION") -> description = valueOf(line)
+        inTodo && line.startsWith("URL") -> url = valueOf(line)
+        inTodo && line.startsWith("CLASS") -> privateClass = valueOf(line).uppercase() in setOf("PRIVATE", "CONFIDENTIAL")
         inTodo && line.startsWith("RRULE") -> rruleLine = line
         inTodo && line.startsWith("EXDATE") -> exdateLines += parseContentLine(line)
       }

@@ -8,6 +8,10 @@ data class FetchedICalEvent(
   val end: Instant,
   val hasRecurrenceRule: Boolean = false,
   val isAllDay: Boolean = false,
+  val description: String? = null,
+  val location: String? = null,
+  val url: String? = null,
+  val isPrivate: Boolean = false,
 )
 
 /** An open VTODO. Tasks without [due] and [start] are undated. */
@@ -17,6 +21,10 @@ data class FetchedICalTask(
   val due: Instant?,
   val hasRecurrenceRule: Boolean = false,
   val isAllDay: Boolean = false,
+  val description: String? = null,
+  val url: String? = null,
+  val isPrivate: Boolean = false,
+  val completed: Instant? = null,
 )
 
 data class FetchWindow(val from: Instant, val to: Instant)

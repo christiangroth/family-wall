@@ -1,0 +1,16 @@
+package de.chrgroth.familywall.domain.model.calendar
+
+import java.time.Instant
+import java.time.LocalDate
+
+data class Agenda(val from: LocalDate, val to: LocalDate, val days: List<AgendaDay>)
+data class AgendaDay(val date: LocalDate, val events: List<AgendaEvent>, val todoLists: List<AgendaTodoList>)
+data class AgendaEvent(
+  val start: Instant, val end: Instant, val allDay: Boolean, val title: String?, val description: String?,
+  val location: String?, val url: String?, val calendarName: String, val calendarColor: String?, val privateItem: Boolean,
+)
+data class AgendaTodoList(val name: String, val optional: Boolean, val todos: List<AgendaTodo>)
+data class AgendaTodo(
+  val title: String?, val due: Instant?, val recurring: Boolean, val doneOnThatDay: Boolean, val overdue: Boolean,
+  val description: String?, val url: String?, val listName: String, val optional: Boolean, val privateItem: Boolean,
+)

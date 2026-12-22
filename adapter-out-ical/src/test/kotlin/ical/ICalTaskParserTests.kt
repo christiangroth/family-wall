@@ -46,7 +46,7 @@ class ICalTaskParserTests {
   }
 
   @Test
-  fun `parseTasks skips completed and cancelled tasks`() {
+  fun `parseTasks returns dated completions for done-day semantics and skips undated completed and cancelled tasks`() {
     val ical = """
       BEGIN:VTODO
       SUMMARY:Erledigt per Status
@@ -68,7 +68,8 @@ class ICalTaskParserTests {
 
     val tasks = ICalParser.parseTasks(ical, now)
 
-    assertThat(tasks.map { it.title }).containsExactly("Offen")
+    assertThat(tasks.map { it.title }).containsExactly("Erledigt per Zeitstempel", "Offen")
+    assertThat(tasks.first().completed).isEqualTo(Instant.parse("2026-01-21T10:00:00Z"))
   }
 
   @Test
@@ -131,6 +132,29 @@ class ICalTaskParserTests {
     val tasks = ICalParser.parseTasks(ical, now)
 
     assertThat(tasks.map { it.due }).containsExactly(Instant.parse("2026-01-23T08:00:00Z"), Instant.parse("2026-01-25T08:00:00Z"))
+  }
+
+  @Test
+  fun `parseTasks expands BYDAY with COUNT and UNTIL and preserves private details for domain stripping`() {
+    val ical = """
+      BEGIN:VTODO
+      SUMMARY:Vertraulich
+      DESCRIPTION:Nur privat
+      URL:https://example.invalid/task
+      CLASS:CONFIDENTIAL
+      DUE:20260119T090000Z
+      RRULE:FREQ=WEEKLY;BYDAY=MO,WE;COUNT=4;UNTIL=20260201T000000Z
+      END:VTODO
+    """.trimIndent()
+
+    val tasks = ICalParser.parseTasks(ical, now)
+
+    assertThat(tasks.map { it.due }).containsExactly(
+      Instant.parse("2026-01-21T09:00:00Z"),
+      Instant.parse("2026-01-26T09:00:00Z"),
+      Instant.parse("2026-01-28T09:00:00Z"),
+    )
+    assertThat(tasks).allMatch { it.isPrivate && it.description == "Nur privat" && it.url == "https://example.invalid/task" }
   }
 
   @Test
