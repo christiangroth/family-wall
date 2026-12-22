@@ -1,0 +1,109 @@
+// Service worker of the Family Wall web app.
+//
+// - App shell (CSS, JS, fonts, icons) is precached in a cache named after the build version. A new release ships a new
+//   version, so the browser installs a new worker, which drops the caches of older versions on activation.
+// - Pages are always loaded from the network (they carry personal data and the CSRF token, so they are never cached);
+//   only when the network is unavailable the precached offline hint is shown instead.
+// - Everything else, in particular /api/** (authenticated JSON, server-sent events) and form posts, is not touched.
+'use strict';
+
+var VERSION = '__APP_VERSION__';
+var CACHE_PREFIX = 'family-wall-shell-';
+var CACHE_NAME = CACHE_PREFIX + VERSION;
+var OFFLINE_URL = '/offline.html';
+var SHELL_URLS = [
+  OFFLINE_URL,
+  '/favicon.svg',
+  '/icons/apple-touch-icon.png',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/sw-register.js',
+  '/dashboard/theme.js',
+  '/dashboard/dashboard.css',
+  '/dashboard/dashboard.js',
+  '/dashboard/planning.css',
+  '/dashboard/planning.js',
+  '/dashboard/figtree.woff2',
+  '/sse-utils.js',
+  '/breadcrumb-utils.js',
+  '/theme-utils.js',
+  '/language-utils.js',
+  '/settings-utils.js',
+  '/webjars/bootstrap/css/bootstrap.min.css',
+  '/webjars/bootstrap/js/bootstrap.bundle.min.js',
+  '/webjars/bootstrap-icons/font/bootstrap-icons.css',
+  '/webjars/marked/lib/marked.umd.js'
+];
+var SHELL_PATH = /^\/(dashboard|icons|webjars)\/|^\/[\w-]+\.(css|js|svg|png|woff2)$/;
+var NEVER_HANDLED_PATH = /^\/(api|q|login|logout)(\/|$)|^\/sw\.js$|^\/manifest\.webmanifest$/;
+
+self.addEventListener('install', function (event) {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      // The offline hint is required; a single missing asset must not block the update to a new release.
+      return cache.add(new Request(OFFLINE_URL, { cache: 'reload' })).then(function () {
+        return Promise.all(SHELL_URLS.slice(1).map(function (url) {
+          return cache.add(new Request(url, { cache: 'reload' })).catch(function () {});
+        }));
+      });
+    }).then(function () {
+      return self.skipWaiting();
+    })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.filter(function (key) {
+        return key.indexOf(CACHE_PREFIX) === 0 && key !== CACHE_NAME;
+      }).map(function (key) {
+        return caches.delete(key);
+      }));
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  var request = event.request;
+  if (request.method !== 'GET') {
+    return;
+  }
+  var url = new URL(request.url);
+  if (url.origin !== self.location.origin || NEVER_HANDLED_PATH.test(url.pathname)) {
+    return;
+  }
+  if (request.mode === 'navigate') {
+    event.respondWith(fetch(request).catch(function () {
+      return caches.match(OFFLINE_URL, { cacheName: CACHE_NAME });
+    }));
+    return;
+  }
+  if (SHELL_PATH.test(url.pathname)) {
+    event.respondWith(staleWhileRevalidate(event, request));
+  }
+});
+
+// Answer from the versioned cache right away and refresh the entry in the background, so the wall starts instantly and
+// still picks up asset changes within one release.
+function staleWhileRevalidate(event, request) {
+  return caches.open(CACHE_NAME).then(function (cache) {
+    return cache.match(request).then(function (cached) {
+      var refresh = fetch(request).then(function (response) {
+        if (response.ok && response.type === 'basic') {
+          return cache.put(request, response.clone()).then(function () {
+            return response;
+          });
+        }
+        return response;
+      });
+      if (cached) {
+        event.waitUntil(refresh.catch(function () {}));
+        return cached;
+      }
+      return refresh;
+    });
+  });
+}
