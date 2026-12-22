@@ -17,6 +17,8 @@ import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
 import de.chrgroth.familywall.domain.model.nextcloud.CalendarAssignment
 import de.chrgroth.familywall.domain.model.nextcloud.DiscoveredCalendar
+import de.chrgroth.familywall.domain.model.grafana.GrafanaSystem
+import de.chrgroth.familywall.domain.model.grafana.SystemThresholds
 import io.quarkus.qute.TemplateData
 
 // Qute resolves properties like `stats.xyz` in templates via reflection (no @CheckedTemplate). Classes bound this
@@ -36,6 +38,8 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = NextcloudConnectionView::class)
 @TemplateData(target = CalendarAssignment::class)
 @TemplateData(target = DiscoveredCalendar::class)
+@TemplateData(target = GrafanaSystem::class)
+@TemplateData(target = SystemThresholds::class)
 @TemplateData(target = ReleaseNotesGroupView::class)
 @TemplateData(target = ProjectNodeView::class)
 @TemplateData(target = ProjectGoalView::class)

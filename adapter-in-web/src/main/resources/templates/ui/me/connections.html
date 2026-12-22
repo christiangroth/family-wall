@@ -36,6 +36,23 @@
       {/if}
       <div id="nc-error" class="text-danger" role="alert" data-connect-failed-message="{personal:connectionsConnectFailedMessage()}"></div>
     </section>
+    <section class="card app-card p-4 mt-4">
+      <h2 class="fs-5">{personal:grafanaHeading()}</h2>
+      <form id="grafana-connect" class="row g-2 align-items-end">
+        <div class="col-12 col-md-5"><label class="form-label" for="grafana-url">{personal:grafanaStackUrlLabel()}</label><input id="grafana-url" class="form-control" type="url" placeholder="https://example.grafana.net" required></div>
+        <div class="col-12 col-md-5"><label class="form-label" for="grafana-token">{personal:grafanaTokenLabel()}</label><input id="grafana-token" class="form-control" type="password" autocomplete="new-password" required></div>
+        <div class="col-12 col-md-2"><button class="btn btn-primary" type="submit">{personal:grafanaConnectButton()}</button></div>
+      </form>
+      <div id="grafana-error" class="text-danger mt-2" role="alert" data-failed="{personal:grafanaConnectFailedMessage()}"></div>
+      {#if grafanaSystems}
+      <div class="d-flex justify-content-end my-3"><button id="grafana-disconnect" class="btn btn-outline-danger" type="button">{personal:grafanaDisconnectButton()}</button></div>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{personal:grafanaSystemHeader()}</th><th>{personal:grafanaTemplateHeader()}</th><th>{personal:grafanaShowHeader()}</th></tr></thead><tbody>
+      {#for system in grafanaSystems}
+      <tr><td><input class="form-control grafana-name" data-job="{system.job}" value="{system.name}" aria-label="{personal:grafanaSystemHeader()}"></td><td><select class="form-select grafana-template" data-job="{system.job}" data-value="{system.template}"><option value="APP">App</option><option value="HOST">Host</option><option value="HYPERVISOR">Hypervisor</option><option value="REVERSE_PROXY">Reverse Proxy</option><option value="BACKUP">Backup</option><option value="GENERIC">Allgemein</option></select></td><td><input type="checkbox" class="form-check-input grafana-visible" data-job="{system.job}" {#if system.visible}checked{/if} aria-label="{personal:grafanaShowHeader()}"></td></tr>
+      {/for}
+      </tbody></table></div>
+      {/if}
+    </section>
   </main>
   {/content}
   {#scripts}
@@ -65,6 +82,22 @@
         await send('role', new URLSearchParams([['uri', uri], ['role', role.value], ['alwaysPrivate', String(checkbox.checked)]]));
       }));
       document.getElementById('nc-default')?.addEventListener('change', async event => send('default-role', new URLSearchParams([['role', event.target.value]])));
+      const grafanaError = document.getElementById('grafana-error');
+      document.querySelectorAll('.grafana-template').forEach(select => { select.value = select.dataset.value; });
+      const saveGrafana = async job => {
+        const name = document.querySelector('.grafana-name[data-job="' + CSS.escape(job) + '"]');
+        const template = document.querySelector('.grafana-template[data-job="' + CSS.escape(job) + '"]');
+        const visible = document.querySelector('.grafana-visible[data-job="' + CSS.escape(job) + '"]');
+        await send('grafana/configure', new URLSearchParams([['job', job], ['name', name.value], ['template', template.value], ['visible', String(visible.checked)]]));
+      };
+      document.getElementById('grafana-connect')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const result = await send('grafana/connect', new URLSearchParams([['stackUrl', document.getElementById('grafana-url').value], ['token', document.getElementById('grafana-token').value]]));
+        if (!result.ok) { grafanaError.textContent = grafanaError.dataset.failed; return; }
+        document.getElementById('grafana-token').value = ''; location.reload();
+      });
+      document.querySelectorAll('.grafana-name, .grafana-template, .grafana-visible').forEach(element => element.addEventListener('change', () => saveGrafana(element.dataset.job)));
+      document.getElementById('grafana-disconnect')?.addEventListener('click', async () => { await send('grafana/disconnect'); location.reload(); });
     })();
   </script>
   {/scripts}

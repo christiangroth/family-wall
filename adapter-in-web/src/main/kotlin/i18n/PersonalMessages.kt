@@ -524,4 +524,34 @@ interface PersonalMessages {
   @Message
   fun connectionsLoginPendingMessage(): String
 
+  @Message
+  fun grafanaHeading(): String
+
+  @Message
+  fun grafanaStackUrlLabel(): String
+
+  @Message
+  fun grafanaTokenLabel(): String
+
+  @Message
+  fun grafanaConnectButton(): String
+
+  @Message
+  fun grafanaDisconnectButton(): String
+
+  @Message
+  fun grafanaSystemHeader(): String
+
+  @Message
+  fun grafanaTemplateHeader(): String
+
+  @Message
+  fun grafanaShowHeader(): String
+
+  @Message
+  fun grafanaSaveMessage(): String
+
+  @Message
+  fun grafanaConnectFailedMessage(): String
+
 }

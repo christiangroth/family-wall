@@ -73,3 +73,7 @@ enum class StagePlanningError(override val code: String) : DomainError {
 enum class NextcloudError(override val code: String) : DomainError {
   USER_NOT_FOUND("NEXTCLOUD-001"), INVALID_SERVER_URL("NEXTCLOUD-002"), NOT_CONNECTED("NEXTCLOUD-003"), CALENDAR_NOT_FOUND("NEXTCLOUD-004"), REMOTE_FAILURE("NEXTCLOUD-005"),
 }
+
+enum class GrafanaError(override val code: String) : DomainError {
+  USER_NOT_FOUND("GRAFANA-001"), INVALID_SERVER_URL("GRAFANA-002"), NOT_CONNECTED("GRAFANA-003"), REMOTE_FAILURE("GRAFANA-004"),
+}
