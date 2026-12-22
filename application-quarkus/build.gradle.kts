@@ -7,12 +7,12 @@ plugins {
 dependencies {
   implementation(project(":adapter-in-starter"))
   implementation(project(":adapter-in-web"))
-  implementation(project(":adapter-out-config"))
   implementation(project(":adapter-out-ical"))
   implementation(project(":adapter-out-mongodb"))
   implementation(project(":adapter-out-scheduler"))
   implementation(project(":domain-impl"))
 
+  implementation(libs.quarkusStartersDomainApi)
   implementation(libs.quarkusStartersDomainImpl)
   implementation(libs.quarkusStartersAdapterOutPersistenceMongodb)
 

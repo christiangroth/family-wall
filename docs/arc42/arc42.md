@@ -12,7 +12,7 @@ The application provides login, user administration, project and goal management
 |------------|---------------------------------------------------------------------------|
 | Admin      | App administrator. Manages users.                                         |
 | User       | Registered user. Manages personal projects, goals, and stage planning. |
-| Monitoring | Access to the Tools menu (health, config, logs, metrics, MongoDB viewer). |
+| Monitoring | Access to the Tools menu (reduced `/health` page, external Grafana/Atlas links, docs). |
 
 ### User Management
 
@@ -94,10 +94,9 @@ Base package: `de.chrgroth.familywall`
 | `domain-api`            | –         | Ports (interfaces) and domain model only – zero infrastructure                        |
 | `domain-impl`           | –         | Business logic implementing the inbound port interfaces                               |
 | `adapter-in-starter`    | inbound   | One-time startup beans (starters) for data migrations and one-time bugfixes           |
-| `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, SSE adapters, cookie auth mechanism               |
-| `adapter-out-config`    | outbound  | Reads Quarkus/MicroProfile config and environment variables for health/config display |
+| `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, cookie auth mechanism                             |
 | `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth, redirects and TZID   |
-| `adapter-out-mongodb`   | outbound  | MongoDB persistence: users, personal calendars, planning data, MongoDB viewer, stats   |
+| `adapter-out-mongodb`   | outbound  | MongoDB persistence: users, personal calendars, planning data, readiness health check |
 | `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display                           |
 | `application-quarkus`   | –         | Wiring only: CDI, configuration, integration tests                                    |
 
@@ -210,12 +209,10 @@ All domain failures are represented as typed `DomainError` values wrapped in Arr
 - Web adapters translate `Either.Left<DomainError>` to HTTP error responses (redirect with `?error=<code>`).
 - Error codes follow the convention `<AREA>-<NNN>` (e.g. `LOGIN-001`). Codes are stable once published.
 
-## Server-Sent Events (SSE) and Live Updates
+## Health Page
 
-The health SSE adapter holds per-user lists of `MultiEmitter`s and implement an outbound notification port. When the
-domain calls the port, the adapter emits a named string event to every connected emitter for that key. The matching resource exposes a `GET` endpoint producing
-`MediaType.SERVER_SENT_EVENTS` that returns the adapter's `Multi<String>` stream for the caller's key. The frontend connects via `connectSse(url, onMessage)` and reacts to named
-events by re-fetching and swapping the affected fragment (`fadeUpdate`).
+The `/health` page (roles `ADMIN`, `MONITORING`) is reduced to essential runtime status: overall status, build version, database connectivity, starter completion status,
+and an overview of scheduled jobs. Logs, metrics, and database inspection are handled externally via Grafana Cloud and MongoDB Atlas.
 
 ## Scheduler Jobs
 
@@ -224,7 +221,8 @@ Scheduler metadata is exposed on `/health`; no calendar polling job is used.
 ## Starters
 
 One-time startup beans for data migrations, schema changes, and one-time bugfixes. Each starter executes exactly once in `NORMAL` (prod) mode; failed starters are retried on the
-next application start. The Quarkus scheduler is blocked until all starters succeed.
+next application start. The Quarkus scheduler is blocked until all starters succeed. `DropLegacyCollectionsStarter` drops the removed legacy collections
+(`family`, `family_calendar`, `calendar_event`, `freestyle_plan`, `personal_calendar`, `working_hours`) if they exist.
 
 ## Frontend Approach
 

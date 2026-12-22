@@ -46,14 +46,4 @@ class HttpResponseMetricsTests {
     assertThat(counter).isNotNull()
     assertThat(counter!!.count()).isEqualTo(1.0)
   }
-
-  @Test
-  fun `timed records execution count in getResponseStats`() {
-    metrics.timed("test.success.stats") { 42L }
-
-    val stats = metrics.getResponseStats()
-    val stat = stats.find { it.name == "test.success.stats" }
-    assertThat(stat).isNotNull()
-    assertThat(stat!!.executionCountLast24h).isEqualTo(1L)
-  }
 }

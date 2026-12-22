@@ -14,7 +14,7 @@
 
 - Personal focus planning with projects, goals, stages, and a configurable planning rhythm.
 - Login, sessions, profile, CSRF protection, rate limiting, and admin user management.
-- Health and monitoring pages, including scheduler, MongoDB, and HTTP metrics.
+- Reduced `/health` page with overall status, build version, database status, starter status, and scheduled jobs overview (detailed logs and metrics live in Grafana Cloud).
 
 ## Quick Start (Local Development)
 
@@ -38,6 +38,7 @@
 | Document                                                                          | Description                     |
 |-----------------------------------------------------------------------------------|---------------------------------|
 | [Architecture (arc42)](docs/arc42/arc42.md)                                       | Full architecture documentation |
+| [Personal Dashboard Concept](docs/concepts/personal-dashboard/README.md)          | Personal dashboard concept      |
 | [ADRs](docs/adr/)                                                                 | Architecture Decision Records   |
 | [Features – First Version](docs/features-first-version.md)                        | Technical TODO list for MVP     |
 | [Release Notes](docs/releasenotes/RELEASENOTES.md)                                | Version history                 |

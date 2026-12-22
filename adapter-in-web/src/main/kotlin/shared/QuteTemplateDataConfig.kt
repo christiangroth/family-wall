@@ -11,16 +11,9 @@ import de.chrgroth.familywall.adapter.`in`.web.personal.StageHistoryView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.WeekdayOption
-import de.chrgroth.familywall.domain.model.config.ConfigEntry
-import de.chrgroth.familywall.domain.model.config.ConfigurationStats
 import de.chrgroth.familywall.domain.model.health.HealthStats
-import de.chrgroth.familywall.domain.model.mongoviewer.MongoCollectionStats
-import de.chrgroth.familywall.domain.model.mongoviewer.MongoQueryStats
 import de.chrgroth.familywall.domain.model.scheduler.CronjobStats
 import de.chrgroth.familywall.domain.model.user.User
-import de.chrgroth.familywall.domain.model.viewer.MongoViewerField
-import de.chrgroth.familywall.domain.model.viewer.MongoViewerResult
-import de.chrgroth.familywall.domain.model.webmetrics.HttpResponseStats
 import io.quarkus.qute.TemplateData
 
 // Qute resolves properties like `stats.xyz` in templates via reflection (no @CheckedTemplate). Classes bound this
@@ -34,18 +27,9 @@ import io.quarkus.qute.TemplateData
 // reach templates as loop variables or through implicit `toString()`, which Qute's rendering resolves via a direct
 // virtual call, not reflection - no registration needed. The one exception is explicit `.name` navigation (e.g.
 // `field.fieldType.name`), which needs its own fix - see EnumTemplateExtensions.kt.
-@TemplateData(target = ConfigurationStats::class)
-@TemplateData(target = ConfigEntry::class)
 @TemplateData(target = HealthStats::class)
-@TemplateData(target = MongoCollectionStats::class)
-@TemplateData(target = MongoQueryStats::class)
-@TemplateData(target = HttpResponseStats::class)
 @TemplateData(target = CronjobStats::class)
 @TemplateData(target = User::class)
-@TemplateData(target = MongoViewerResult::class)
-@TemplateData(target = MongoViewerField::class)
-@TemplateData(target = UiLogEntry::class)
-@TemplateData(target = UiLogGroup::class)
 @TemplateData(target = ReleaseNotesGroupView::class)
 @TemplateData(target = ProjectNodeView::class)
 @TemplateData(target = ProjectGoalView::class)

@@ -3,11 +3,9 @@ package de.chrgroth.familywall.adapter.`in`.web
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
-import de.chrgroth.familywall.domain.model.config.ConfigurationStats
 import de.chrgroth.familywall.domain.model.health.HealthStats
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserRole
-import de.chrgroth.familywall.domain.model.viewer.MongoViewerResult
 import io.quarkus.qute.CheckedTemplate
 import io.quarkus.qute.TemplateInstance
 import java.time.Instant
@@ -21,9 +19,6 @@ import java.time.Instant
 object Templates {
 
   @JvmStatic
-  external fun config(stats: ConfigurationStats): TemplateInstance
-
-  @JvmStatic
   external fun docs(title: String, markdownContent: String): TemplateInstance
 
   @JvmStatic
@@ -33,25 +28,7 @@ object Templates {
   external fun health(stats: HealthStats): TemplateInstance
 
   @JvmStatic
-  external fun `health$snippet_cronjobs`(stats: HealthStats): TemplateInstance
-
-  @JvmStatic
-  external fun `health$snippet_mongodb_collections`(stats: HealthStats): TemplateInstance
-
-  @JvmStatic
-  external fun `health$snippet_mongodb_queries`(stats: HealthStats): TemplateInstance
-
-  @JvmStatic
-  external fun `health$snippet_http_responses`(stats: HealthStats): TemplateInstance
-
-  @JvmStatic
   external fun login(errorMessage: String?, csrfToken: String): TemplateInstance
-
-  @JvmStatic
-  external fun logs(entries: List<UiLogEntry>, isGroupedView: Boolean, groups: List<UiLogGroup>): TemplateInstance
-
-  @JvmStatic
-  external fun `mongodb-viewer`(result: MongoViewerResult, pageSizes: List<Int>): TemplateInstance
 
   @JvmStatic
   external fun `release-notes`(groups: List<ReleaseNotesGroupView>): TemplateInstance
