@@ -35,6 +35,7 @@ include("adapter-in-starter")
 include("adapter-in-web")
 include("adapter-out-ical")
 include("adapter-out-mongodb")
+include("adapter-out-nextcloud")
 include("adapter-out-scheduler")
 
 include("application-quarkus")

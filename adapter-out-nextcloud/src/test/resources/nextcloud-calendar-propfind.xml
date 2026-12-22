@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:oc="http://owncloud.org/ns">
+  <d:response><d:href>/remote.php/dav/calendars/alice/work/</d:href><d:propstat><d:prop>
+    <d:displayname>Work</d:displayname><d:resourcetype><d:collection/><c:calendar/></d:resourcetype>
+    <c:calendar-color>#336699FF</c:calendar-color><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>
+    <oc:getctag>ctag-work</oc:getctag><d:sync-token>token-work</d:sync-token><d:owner><d:href>/alice/</d:href></d:owner>
+  </d:prop></d:propstat></d:response>
+  <d:response><d:href>/remote.php/dav/calendars/alice/tasks/</d:href><d:propstat><d:prop>
+    <d:displayname>Tasks</d:displayname><d:resourcetype><d:collection/><c:calendar/></d:resourcetype>
+    <c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set>
+    <oc:getctag>ctag-tasks</oc:getctag><d:sync-token>token-tasks</d:sync-token>
+  </d:prop></d:propstat></d:response>
+</d:multistatus>

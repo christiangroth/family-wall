@@ -14,6 +14,9 @@ import de.chrgroth.familywall.adapter.`in`.web.personal.WeekdayOption
 import de.chrgroth.familywall.domain.model.health.HealthStats
 import de.chrgroth.familywall.domain.model.scheduler.CronjobStats
 import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
+import de.chrgroth.familywall.domain.model.nextcloud.CalendarAssignment
+import de.chrgroth.familywall.domain.model.nextcloud.DiscoveredCalendar
 import io.quarkus.qute.TemplateData
 
 // Qute resolves properties like `stats.xyz` in templates via reflection (no @CheckedTemplate). Classes bound this
@@ -30,6 +33,9 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = HealthStats::class)
 @TemplateData(target = CronjobStats::class)
 @TemplateData(target = User::class)
+@TemplateData(target = NextcloudConnectionView::class)
+@TemplateData(target = CalendarAssignment::class)
+@TemplateData(target = DiscoveredCalendar::class)
 @TemplateData(target = ReleaseNotesGroupView::class)
 @TemplateData(target = ProjectNodeView::class)
 @TemplateData(target = ProjectGoalView::class)

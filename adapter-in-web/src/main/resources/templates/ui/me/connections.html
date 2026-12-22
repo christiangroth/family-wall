@@ -1,0 +1,70 @@
+{#include layout.html}
+  {#title}{appName} – Verbindungen{/title}
+  {#content}
+  <main class="app-page-container py-4 px-3 px-md-4">
+    <nav aria-label="breadcrumb" class="page-breadcrumb"><ol class="breadcrumb">
+      {#breadcrumb-home homeUrl="/ui/me" homeLabel="Family Wall" /}
+      <li class="breadcrumb-item"><a href="/ui/me">Persönlicher Bereich</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Verbindungen</li>
+    </ol></nav>
+    <h1 class="fs-4 fw-semibold mb-3">Verbindungen</h1>
+    <section class="card app-card p-4">
+      <h2 class="fs-5">Nextcloud</h2>
+      <div id="nc-status" class="mb-3">{#if connection}{connection.status}{#else}Nicht verbunden{/if}</div>
+      <form id="nc-connect" class="d-flex gap-2">
+        <label class="visually-hidden" for="nc-server">Server-Adresse</label>
+        <input id="nc-server" class="form-control" type="url" placeholder="https://cloud.example.org" value="{#if connection}{connection.serverUrl}{/if}" required>
+        <button class="btn btn-primary" type="submit">Verbinden</button>
+      </form>
+      <div id="nc-login" class="my-3"></div>
+      {#if connection}
+      {#if connection.status == 'CONNECTED'}
+      <div class="d-flex gap-2 my-3">
+        <button id="nc-discover" class="btn btn-outline-primary" type="button">Neu erkennen</button>
+        <button id="nc-disconnect" class="btn btn-outline-danger" type="button">Trennen</button>
+      </div>
+      <label class="form-label" for="nc-default">Standardrolle für neue Listen</label>
+      <select class="form-select mb-3" id="nc-default" data-value="{connection.defaultRole}"><option value="SHOW">Anzeigen</option><option value="HIDE">Ausblenden</option></select>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Kalender / Liste</th><th>Rolle</th><th>Immer privat</th></tr></thead><tbody>
+        {#for item in connection.calendars}
+        <tr><td>{item.calendar.name}</td><td><select class="form-select nc-role" data-uri="{item.calendar.uri}" data-role="{item.role}">
+          <option value="EVENTS">Termine</option><option value="TODOS">TODO-Liste</option><option value="TODOS_OPTIONAL">TODO-Liste (optional, eingeklappt)</option><option value="BIRTHDAYS">Geburtstage</option><option value="HIDDEN">Ausblenden</option>
+        </select></td><td><input class="form-check-input nc-private" type="checkbox" data-uri="{item.calendar.uri}" {#if item.alwaysPrivate}checked{/if} aria-label="Immer privat"></td></tr>
+        {/for}
+      </tbody></table></div>
+      {/if}
+      {/if}
+      <div id="nc-error" class="text-danger" role="alert"></div>
+    </section>
+  </main>
+  {/content}
+  {#scripts}
+  <script>
+    (() => {
+      const csrf = document.querySelector('meta[name="csrf-token"]').content;
+      const send = (path, body) => new Promise(resolve => {
+        const request = new XMLHttpRequest(); request.open('POST', '/ui/me/connections/' + path);
+        request.setRequestHeader('X-CSRF-Token', csrf); request.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+        request.onload = () => { const result = {}; result.ok = request.status >= 200 && request.status < 300; result.json = () => Promise.resolve(JSON.parse(request.responseText)); resolve(result); };
+        request.send(body || '');
+      });
+      const error = document.getElementById('nc-error');
+      document.querySelectorAll('.nc-role').forEach(select => { select.value = select.dataset.role; });
+      const defaultSelect = document.getElementById('nc-default'); if (defaultSelect) defaultSelect.value = defaultSelect.dataset.value;
+      document.getElementById('nc-connect').addEventListener('submit', async event => {
+        event.preventDefault(); const response = await send('connect', new URLSearchParams([['serverUrl', document.getElementById('nc-server').value]]));
+        if (!response.ok) { error.textContent = 'Verbindung konnte nicht gestartet werden.'; return; }
+        const result = await response.json(); window.open(result.loginUrl, '_blank', 'noopener'); document.getElementById('nc-login').textContent = 'Bitte in Nextcloud anmelden. Diese Seite prüft die Verbindung…';
+        const timer = setInterval(async () => { const poll = await send('poll'); if (!poll.ok) return; const state = await poll.json(); if (state.status === 'CONNECTED') { clearInterval(timer); location.reload(); } }, 2000);
+      });
+      document.getElementById('nc-discover')?.addEventListener('click', async () => { await send('discover'); location.reload(); });
+      document.getElementById('nc-disconnect')?.addEventListener('click', async () => { await send('disconnect'); location.reload(); });
+      document.querySelectorAll('.nc-role, .nc-private').forEach(element => element.addEventListener('change', async () => {
+        const uri = element.dataset.uri; const role = document.querySelector('.nc-role[data-uri="' + CSS.escape(uri) + '"]'); const checkbox = document.querySelector('.nc-private[data-uri="' + CSS.escape(uri) + '"]');
+        await send('role', new URLSearchParams([['uri', uri], ['role', role.value], ['alwaysPrivate', String(checkbox.checked)]]));
+      }));
+      document.getElementById('nc-default')?.addEventListener('change', async event => send('default-role', new URLSearchParams([['role', event.target.value]])));
+    })();
+  </script>
+  {/scripts}
+{/include}
