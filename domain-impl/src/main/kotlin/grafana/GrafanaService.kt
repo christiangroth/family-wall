@@ -35,6 +35,15 @@ class GrafanaService(
 
   override fun configure(username: String, system: GrafanaSystem): Either<DomainError, Unit> = withConnection(username) { connection ->
     if (connection.systems.none { it.job == system.job }) return@withConnection GrafanaError.REMOTE_FAILURE.left()
+    val thresholds = system.thresholds
+    val warningPercent = thresholds.warningPercent
+    val criticalPercent = thresholds.criticalPercent
+    val warningHours = thresholds.warningHours
+    val criticalHours = thresholds.criticalHours
+    val percentagesValid = listOf(warningPercent, criticalPercent).filterNotNull().all { it in 0.0..100.0 }
+    val hoursValid = listOf(warningHours, criticalHours).filterNotNull().all { it > 0.0 }
+    if (!percentagesValid || !hoursValid || (warningPercent != null && criticalPercent != null && warningPercent >= criticalPercent) ||
+      (warningHours != null && criticalHours != null && warningHours >= criticalHours)) return@withConnection GrafanaError.REMOTE_FAILURE.left()
     repository.save(connection.copy(systems = connection.systems.map { if (it.job == system.job) system else it }))
     Unit.right()
   }

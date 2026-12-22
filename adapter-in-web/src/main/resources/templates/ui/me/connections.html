@@ -46,9 +46,11 @@
       <div id="grafana-error" class="text-danger mt-2" role="alert" data-failed="{personal:grafanaConnectFailedMessage()}"></div>
       {#if grafanaSystems}
       <div class="d-flex justify-content-end my-3"><button id="grafana-disconnect" class="btn btn-outline-danger" type="button">{personal:grafanaDisconnectButton()}</button></div>
-      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{personal:grafanaSystemHeader()}</th><th>{personal:grafanaTemplateHeader()}</th><th>{personal:grafanaShowHeader()}</th></tr></thead><tbody>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{personal:grafanaSystemHeader()}</th><th>{personal:grafanaTemplateHeader()}</th><th>{personal:grafanaShowHeader()}</th><th>Warnung %</th><th>Kritisch %</th><th>Warnung h</th><th>Kritisch h</th></tr></thead><tbody>
       {#for system in grafanaSystems}
-      <tr><td><input class="form-control grafana-name" data-job="{system.job}" value="{system.name}" aria-label="{personal:grafanaSystemHeader()}"></td><td><select class="form-select grafana-template" data-job="{system.job}" data-value="{system.template}"><option value="APP">App</option><option value="HOST">Host</option><option value="HYPERVISOR">Hypervisor</option><option value="REVERSE_PROXY">Reverse Proxy</option><option value="BACKUP">Backup</option><option value="GENERIC">Allgemein</option></select></td><td><input type="checkbox" class="form-check-input grafana-visible" data-job="{system.job}" {#if system.visible}checked{/if} aria-label="{personal:grafanaShowHeader()}"></td></tr>
+      <tr><td><input class="form-control grafana-name" data-job="{system.job}" value="{system.name}" aria-label="{personal:grafanaSystemHeader()}"></td><td><select class="form-select grafana-template" data-job="{system.job}" data-value="{system.template}"><option value="APP">App</option><option value="HOST">Host</option><option value="HYPERVISOR">Hypervisor</option><option value="REVERSE_PROXY">Reverse Proxy</option><option value="BACKUP">Backup</option><option value="GENERIC">Allgemein</option></select></td><td><input type="checkbox" class="form-check-input grafana-visible" data-job="{system.job}" {#if system.visible}checked{/if} aria-label="{personal:grafanaShowHeader()}"></td>
+      <td><input class="form-control grafana-threshold" type="number" min="0" max="100" step="0.1" data-field="warningPercent" data-job="{system.job}" value="{system.thresholds.warningPercent ?: ''}" aria-label="Warnung Prozent"></td><td><input class="form-control grafana-threshold" type="number" min="0" max="100" step="0.1" data-field="criticalPercent" data-job="{system.job}" value="{system.thresholds.criticalPercent ?: ''}" aria-label="Kritisch Prozent"></td>
+      <td><input class="form-control grafana-threshold" type="number" min="0.1" step="0.1" data-field="warningHours" data-job="{system.job}" value="{system.thresholds.warningHours ?: ''}" aria-label="Warnung Stunden"></td><td><input class="form-control grafana-threshold" type="number" min="0.1" step="0.1" data-field="criticalHours" data-job="{system.job}" value="{system.thresholds.criticalHours ?: ''}" aria-label="Kritisch Stunden"></td></tr>
       {/for}
       </tbody></table></div>
       {/if}
@@ -112,7 +114,10 @@
         const name = document.querySelector('.grafana-name[data-job="' + CSS.escape(job) + '"]');
         const template = document.querySelector('.grafana-template[data-job="' + CSS.escape(job) + '"]');
         const visible = document.querySelector('.grafana-visible[data-job="' + CSS.escape(job) + '"]');
-        await send('grafana/configure', new URLSearchParams([['job', job], ['name', name.value], ['template', template.value], ['visible', String(visible.checked)]]));
+        const params = new URLSearchParams([['job', job], ['name', name.value], ['template', template.value], ['visible', String(visible.checked)]]);
+        document.querySelectorAll('.grafana-threshold[data-job="' + CSS.escape(job) + '"]').forEach(input => params.set(input.dataset.field, input.value));
+        const result = await send('grafana/configure', params);
+        if (!result.ok) grafanaError.textContent = grafanaError.dataset.failed;
       };
       document.getElementById('grafana-connect')?.addEventListener('submit', async event => {
         event.preventDefault();
@@ -120,7 +125,7 @@
         if (!result.ok) { grafanaError.textContent = grafanaError.dataset.failed; return; }
         document.getElementById('grafana-token').value = ''; location.reload();
       });
-      document.querySelectorAll('.grafana-name, .grafana-template, .grafana-visible').forEach(element => element.addEventListener('change', () => saveGrafana(element.dataset.job)));
+      document.querySelectorAll('.grafana-name, .grafana-template, .grafana-visible, .grafana-threshold').forEach(element => element.addEventListener('change', () => saveGrafana(element.dataset.job)));
       document.getElementById('grafana-disconnect')?.addEventListener('click', async () => { await send('grafana/disconnect'); location.reload(); });
       const weatherError = document.getElementById('weather-error');
       const weatherResults = document.getElementById('weather-results');

@@ -53,9 +53,13 @@ class NextcloudConnectionResource {
   @Path("/grafana/configure")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun configureGrafana(@FormParam("job") job: String?, @FormParam("name") name: String?, @FormParam("template") template: String?, @FormParam("visible") visible: String?) =
-    grafana.configure(username, GrafanaSystem(job.orEmpty(), name.orEmpty(), runCatching { GrafanaTemplate.valueOf(template.orEmpty()) }.getOrDefault(GrafanaTemplate.GENERIC), visible == "true", SystemThresholds()))
+  fun configureGrafana(@FormParam("job") job: String?, @FormParam("name") name: String?, @FormParam("template") template: String?, @FormParam("visible") visible: String?,
+    @FormParam("warningPercent") warningPercent: String?, @FormParam("criticalPercent") criticalPercent: String?, @FormParam("warningHours") warningHours: String?, @FormParam("criticalHours") criticalHours: String?) =
+    grafana.configure(username, GrafanaSystem(job.orEmpty(), name.orEmpty(), runCatching { GrafanaTemplate.valueOf(template.orEmpty()) }.getOrDefault(GrafanaTemplate.GENERIC), visible == "true",
+      SystemThresholds(warningPercent.toOptionalDouble(), criticalPercent.toOptionalDouble(), warningHours.toOptionalDouble(), criticalHours.toOptionalDouble())))
       .fold({ Response.status(400).build() }, { Response.ok(mapOf("ok" to true)).build() })
+
+  private fun String?.toOptionalDouble(): Double? = this?.trim()?.takeIf { it.isNotEmpty() }?.toDoubleOrNull()
 
   @POST
   @Path("/grafana/disconnect")
