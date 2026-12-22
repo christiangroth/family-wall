@@ -524,39 +524,46 @@ interface PersonalMessages {
   @Message
   fun connectionsLoginPendingMessage(): String
 
-  // -- weather connection ---------------------------------------------------
+  @Message
+  fun grafanaHeading(): String
 
   @Message
-  fun connectionsWeatherHeading(): String
+  fun grafanaStackUrlLabel(): String
 
   @Message
-  fun connectionsWeatherNoLocation(): String
+  fun grafanaTokenLabel(): String
 
   @Message
-  fun connectionsWeatherSearchLabel(): String
+  fun grafanaConnectButton(): String
 
   @Message
-  fun connectionsWeatherSearchPlaceholder(): String
+  fun grafanaDisconnectButton(): String
 
   @Message
-  fun connectionsWeatherSearchButton(): String
+  fun grafanaSystemHeader(): String
 
   @Message
-  fun connectionsWeatherSelectButton(): String
+  fun grafanaTemplateHeader(): String
 
   @Message
-  fun connectionsWeatherClearButton(): String
+  fun grafanaShowHeader(): String
 
   @Message
-  fun connectionsWeatherNoResultsMessage(): String
+  fun grafanaSaveMessage(): String
 
   @Message
-  fun connectionsWeatherSearchFailedMessage(): String
+  fun grafanaConnectFailedMessage(): String
 
-  @Message
-  fun connectionsWeatherSaveFailedMessage(): String
-
-  @Message
-  fun connectionsWeatherClearFailedMessage(): String
+  @Message fun connectionsWeatherHeading(): String
+  @Message fun connectionsWeatherNoLocation(): String
+  @Message fun connectionsWeatherSearchLabel(): String
+  @Message fun connectionsWeatherSearchPlaceholder(): String
+  @Message fun connectionsWeatherSearchButton(): String
+  @Message fun connectionsWeatherSelectButton(): String
+  @Message fun connectionsWeatherClearButton(): String
+  @Message fun connectionsWeatherNoResultsMessage(): String
+  @Message fun connectionsWeatherSearchFailedMessage(): String
+  @Message fun connectionsWeatherSaveFailedMessage(): String
+  @Message fun connectionsWeatherClearFailedMessage(): String
 
 }

@@ -7,6 +7,10 @@ import de.chrgroth.familywall.domain.model.nextcloud.CalendarRole
 import de.chrgroth.familywall.domain.model.nextcloud.NewCalendarRole
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionPort
 import de.chrgroth.familywall.domain.port.weather.WeatherConnectionPort
+import de.chrgroth.familywall.domain.port.grafana.GrafanaConnectionPort
+import de.chrgroth.familywall.domain.model.grafana.GrafanaSystem
+import de.chrgroth.familywall.domain.model.grafana.GrafanaTemplate
+import de.chrgroth.familywall.domain.model.grafana.SystemThresholds
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -27,6 +31,7 @@ import jakarta.ws.rs.core.Response
 class NextcloudConnectionResource {
   @Inject private lateinit var identity: SecurityIdentity
   @Inject private lateinit var service: NextcloudConnectionPort
+  @Inject private lateinit var grafana: GrafanaConnectionPort
   @Inject private lateinit var weather: WeatherConnectionPort
   @Inject private lateinit var metrics: HttpResponseMetrics
   private val username get() = identity.principal.name
@@ -34,13 +39,31 @@ class NextcloudConnectionResource {
   @GET
   @Produces(MediaType.TEXT_HTML)
   fun page(): Response = metrics.timed("page.personal.connections") {
-    Response.ok(
-      PersonalTemplates.connections(
-        service.get(username).getOrElse { null },
-        weather.getLocation(username).getOrElse { null },
-      ),
-    ).build()
+    Response.ok(PersonalTemplates.connections(service.get(username).getOrElse { null }, grafana.get(username).getOrElse { emptyList() }, weather.getLocation(username).getOrElse { null })).build()
   }
+
+  @POST
+  @Path("/grafana/connect")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun connectGrafana(@FormParam("stackUrl") stackUrl: String?, @FormParam("token") token: String?) =
+    grafana.connect(username, stackUrl.orEmpty(), token.orEmpty()).fold({ Response.status(400).build() }, { Response.ok(mapOf("ok" to true, "systems" to it.size)).build() })
+
+  @POST
+  @Path("/grafana/configure")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  @Produces(MediaType.APPLICATION_JSON)
+  fun configureGrafana(@FormParam("job") job: String?, @FormParam("name") name: String?, @FormParam("template") template: String?, @FormParam("visible") visible: String?,
+    @FormParam("warningPercent") warningPercent: String?, @FormParam("criticalPercent") criticalPercent: String?, @FormParam("warningHours") warningHours: String?, @FormParam("criticalHours") criticalHours: String?) =
+    grafana.configure(username, GrafanaSystem(job.orEmpty(), name.orEmpty(), runCatching { GrafanaTemplate.valueOf(template.orEmpty()) }.getOrDefault(GrafanaTemplate.GENERIC), visible == "true",
+      SystemThresholds(warningPercent.toOptionalDouble(), criticalPercent.toOptionalDouble(), warningHours.toOptionalDouble(), criticalHours.toOptionalDouble())))
+      .fold({ Response.status(400).build() }, { Response.ok(mapOf("ok" to true)).build() })
+
+  private fun String?.toOptionalDouble(): Double? = this?.trim()?.takeIf { it.isNotEmpty() }?.toDoubleOrNull()
+
+  @POST
+  @Path("/grafana/disconnect")
+  fun disconnectGrafana(): Response = grafana.disconnect(username).fold({ Response.status(400).build() }, { Response.noContent().build() })
 
   @POST
   @Path("/connect")
