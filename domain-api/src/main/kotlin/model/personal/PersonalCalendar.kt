@@ -14,7 +14,7 @@ enum class PersonalCalendarKind {
 }
 
 /**
- * A calendar or task list a user links once as a personal setting, independent of any family. Credentials belong to the owner
+ * A calendar or task list a user links once as a personal setting, as an individual source. Credentials belong to the owner
  * and are never exposed to other users.
  */
 data class PersonalCalendar(

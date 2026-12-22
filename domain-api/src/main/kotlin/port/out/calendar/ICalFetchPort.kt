@@ -23,7 +23,7 @@ data class FetchedICalTask(
 
 /**
  * The period recurring entries are expanded for ([from] and [to] both inclusive). Without a window, series are expanded
- * from now for a short default period (enough for the family dashboard).
+ * from now for a short default period (enough for personal calendar views).
  */
 data class FetchWindow(val from: Instant, val to: Instant)
 

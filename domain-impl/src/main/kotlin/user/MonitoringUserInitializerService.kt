@@ -4,7 +4,6 @@ import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
-import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
@@ -16,7 +15,6 @@ import java.util.UUID
 @Suppress("Unused")
 class MonitoringUserInitializerService(
   private val userRepository: UserRepositoryPort,
-  private val notificationPort: NotificationPort,
 ) {
 
   fun initializeMonitoringUser() {
@@ -45,7 +43,6 @@ class MonitoringUserInitializerService(
 
     val message = "Monitoring user created. Username: $MONITORING_USERNAME, Password: $password"
     logger.warn { message }
-    notificationPort.notify(message)
   }
 
   private fun generateRandomPassword(): String {

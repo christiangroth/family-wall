@@ -1,10 +1,5 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
-import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarView
-import de.chrgroth.familywall.adapter.`in`.web.calendar.EventView
-import de.chrgroth.familywall.adapter.`in`.web.calendar.LinkableCalendarView
-import de.chrgroth.familywall.adapter.`in`.web.family.FamilyView
-import de.chrgroth.familywall.adapter.`in`.web.family.InvitationView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
@@ -127,33 +122,4 @@ object AdminTemplates {
 
   @JvmStatic
   external fun `users$users_table`(users: List<User>, allRoles: List<UserRole>): TemplateInstance
-}
-
-@CheckedTemplate(basePath = "ui/family")
-object FamilyTemplates {
-
-  @JvmStatic
-  external fun overview(families: List<FamilyView>, invitations: List<InvitationView>): TemplateInstance
-
-  @JvmStatic
-  external fun `overview$dashboard_body`(families: List<FamilyView>, invitations: List<InvitationView>): TemplateInstance
-
-  @JvmStatic
-  external fun dashboard(family: FamilyView, events: List<EventView>, calendars: List<CalendarView>): TemplateInstance
-
-  @JvmStatic
-  external fun `dashboard$events_list`(family: FamilyView, events: List<EventView>, calendars: List<CalendarView>): TemplateInstance
-
-  @JvmStatic
-  external fun users(family: FamilyView, currentUsername: String): TemplateInstance
-
-  @JvmStatic
-  external fun `users$members_table`(family: FamilyView, currentUsername: String): TemplateInstance
-
-  @JvmStatic
-  external fun calendars(family: FamilyView, calendars: List<CalendarView>, linkable: List<LinkableCalendarView>): TemplateInstance
-
-  @JvmStatic
-  external fun `calendars$calendars_table`(family: FamilyView, calendars: List<CalendarView>, linkable: List<LinkableCalendarView>): TemplateInstance
-
 }

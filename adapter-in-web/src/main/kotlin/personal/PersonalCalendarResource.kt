@@ -4,7 +4,6 @@ import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
-import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarTestResult
 import de.chrgroth.familywall.adapter.`in`.web.i18n.CalendarMessages
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.CalendarError

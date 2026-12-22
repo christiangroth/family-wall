@@ -19,7 +19,7 @@ Module naming pattern:
 
 ```
 adapter-in-...      ← drives the domain (HTTP, scheduler, starters)
-adapter-out-...     ← driven by the domain (MongoDB, config, external API, Slack)
+adapter-out-...     ← driven by the domain (MongoDB, config, external APIs)
 application-quarkus ← wiring only: CDI, configuration, integration tests
 domain-api          ← ports (interfaces) and domain model only – zero infrastructure
 domain-impl         ← business logic implementing the inbound port interfaces

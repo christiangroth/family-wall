@@ -1,6 +1,6 @@
 package de.chrgroth.familywall.domain.calendar
 
-/** URL handling shared by every place a user links an iCal feed (family and personal calendars). */
+/** URL handling shared by personal iCal sources. */
 object ICalUrls {
 
   private const val WEBCAL_SCHEME = "webcal://"

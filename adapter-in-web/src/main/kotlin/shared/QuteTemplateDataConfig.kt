@@ -1,19 +1,13 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
-import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarView
-import de.chrgroth.familywall.adapter.`in`.web.calendar.EventView
-import de.chrgroth.familywall.adapter.`in`.web.calendar.LinkableCalendarView
-import de.chrgroth.familywall.adapter.`in`.web.family.FamilyMemberView
-import de.chrgroth.familywall.adapter.`in`.web.family.FamilyView
-import de.chrgroth.familywall.adapter.`in`.web.family.InvitationView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectGoalView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectOptionView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarDayView
-import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarEntryView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarView
+import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarEntryView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageCardView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageEntryView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageGoalView
@@ -57,14 +51,9 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = MongoViewerField::class)
 @TemplateData(target = UiLogEntry::class)
 @TemplateData(target = UiLogGroup::class)
-@TemplateData(target = FamilyView::class)
-@TemplateData(target = FamilyMemberView::class)
-@TemplateData(target = InvitationView::class)
-@TemplateData(target = CalendarView::class)
-@TemplateData(target = EventView::class)
 @TemplateData(target = ReleaseNotesGroupView::class)
-@TemplateData(target = LinkableCalendarView::class)
 @TemplateData(target = PersonalCalendarView::class)
+@TemplateData(target = StageCalendarView::class)
 @TemplateData(target = ProjectNodeView::class)
 @TemplateData(target = ProjectGoalView::class)
 @TemplateData(target = PlanningView::class)
@@ -77,7 +66,6 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = ProjectOptionView::class)
 @TemplateData(target = StageHistoryView::class)
 @TemplateData(target = WorkingDayView::class)
-@TemplateData(target = StageCalendarView::class)
 @TemplateData(target = StageCalendarDayView::class)
 @TemplateData(target = StageCalendarEntryView::class)
 class QuteTemplateDataConfig

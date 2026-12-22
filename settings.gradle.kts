@@ -31,14 +31,12 @@ dependencyResolutionManagement {
 
 rootProject.name = "familywall"
 
-include("adapter-in-scheduler")
 include("adapter-in-starter")
 include("adapter-in-web")
 include("adapter-out-config")
 include("adapter-out-ical")
 include("adapter-out-mongodb")
 include("adapter-out-scheduler")
-include("adapter-out-slack")
 
 include("application-quarkus")
 include("domain-api")

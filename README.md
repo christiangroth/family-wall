@@ -12,21 +12,10 @@
 
 ## Features
 
-### Family Management
-
-- Any registered user can create a family with a name; each family receives a UUID in the database.
-- The family owner can invite other users to the family, assign each member an emoji, and remove members.
-- Invited users see open invitations on their dashboard and can accept or decline them.
-- After login, users land on the top-level dashboard (`/ui/dashboard`): a tile page with the personal area, one tile per family and a tile to create a new family.
-- Family owners additionally see a link to the user-management page (`/ui/{familyId}/users`), which is only accessible to the owner.
-
-### Appointments (Calendar)
-
-- Any family member can add iCal calendars to the family (URL + optional authentication + colour).
-- Each calendar is read-only and is polled every 15 minutes; entries older than 14 days are automatically deleted.
-- Per calendar, filter rules (regex on event title) can be defined to assign matching events to one or more family members.
-- The family dashboard shows a calendar view: by default all events are displayed; if assignments exist the user's own events are highlighted and the view can be toggled between "all" and "mine only".
-- The calendar always shows today plus the next two days; the user can switch to "today only" or "today + next 6 days".
+- Personal focus planning with projects, goals, stages, planning rhythm, working hours, and personal iCal calendars/task lists.
+- Login, sessions, profile, CSRF protection, rate limiting, and admin user management.
+- Health and monitoring pages, including scheduler, MongoDB, and HTTP metrics.
+- iCal feeds are fetched on demand for personal calendars and stage planning.
 
 ## Quick Start (Local Development)
 

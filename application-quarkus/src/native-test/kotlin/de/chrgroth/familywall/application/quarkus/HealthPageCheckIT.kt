@@ -9,9 +9,7 @@ import org.junit.jupiter.api.Test
 // (MongoCollectionStats/MongoQueryStats/HttpResponseStats/CronjobStats/ConfigurationStats) - the
 // same class of untyped `Template.data()` reflection gap the migration checklist (#77) calls out. On a fresh
 // devservices Mongo the bootstrap "admin" user already makes the users collection non-empty (covers
-// MongoCollectionStats), and the app's own CalendarPollScheduler cronjob is always registered with a computed next
-// execution (covers CronjobStats and its `nextExecution.toEpochMilliseconds()` kotlin.time.Instant template call) -
-// so this test exercises non-trivial data by construction, not just an empty/fresh state.
+// MongoCollectionStats), so this test exercises non-trivial MongoDB data, even when no scheduled jobs are registered.
 @QuarkusIntegrationTest
 class HealthPageCheckIT {
 
@@ -26,7 +24,6 @@ class HealthPageCheckIT {
       .contentType(containsString("text/html"))
       .body(containsString("""data-testid="cronjobs-table""""))
       .body(containsString("""data-testid="mongodb-collections-table""""))
-      .body(containsString("data-next-execution="))
   }
 
   @Test

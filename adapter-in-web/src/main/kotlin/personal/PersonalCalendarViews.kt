@@ -1,12 +1,24 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
-import de.chrgroth.familywall.adapter.`in`.web.calendar.CalendarTestResult
-import de.chrgroth.familywall.adapter.`in`.web.calendar.toApiResult
+import de.chrgroth.familywall.domain.model.calendar.CalendarConnectionTestResult
 import de.chrgroth.familywall.adapter.`in`.web.i18n.CalendarMessages
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.model.personal.PersonalCalendar
 import de.chrgroth.familywall.domain.model.personal.PersonalConnectionTestResult
 import de.chrgroth.familywall.domain.model.personal.TaskListConnectionTestResult
+
+data class CalendarTestResult(val ok: Boolean, val message: String)
+
+private fun CalendarConnectionTestResult.toApiResult(messages: CalendarMessages): CalendarTestResult {
+  if (totalEventCount == 0) return CalendarTestResult(true, messages.calendarTestResultNoEventsMessage())
+  val message = buildString {
+    append(messages.calendarTestResultSuccessMessage(totalEventCount, upcomingEventCount))
+    if (upcomingEventCount == 0) append(" ").append(messages.calendarTestResultNoUpcomingEventsNote())
+    if (recurringEventCount > 0) append(" ").append(messages.calendarTestResultRecurringEventsNote(recurringEventCount))
+    if (sampleTitles.isNotEmpty()) append(" ").append(messages.calendarTestResultSampleTitlesNote(sampleTitles.joinToString(", ")))
+  }
+  return CalendarTestResult(true, message)
+}
 
 // Deliberately carries no password: it is never sent back to the browser, a blank password field on edit keeps the stored one.
 data class PersonalCalendarView(
