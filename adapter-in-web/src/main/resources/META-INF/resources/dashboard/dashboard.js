@@ -20,6 +20,13 @@ fetch('/api/dashboard?from=' + isoDay(t0) + '&to=' + isoDay(t1), { headers: { Ac
 })();
 
 function start(W) {
+if (W.agendaUnavailable) {
+  const hint = document.createElement('p');
+  hint.className = 'agendahint';
+  hint.setAttribute('role', 'status');
+  hint.textContent = document.querySelector('main').dataset.agendaUnavailable;
+  document.body.append(hint);
+}
 const P = {
   lock:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   repeat:'<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',

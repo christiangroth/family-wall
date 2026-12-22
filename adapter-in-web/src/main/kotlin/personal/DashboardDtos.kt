@@ -35,6 +35,7 @@ data class DashboardDto(
   val birthdays: List<DashboardBirthdayDto>,
   val load: DashboardLoadDto,
   val systems: List<DashboardSystemDto>,
+  val agendaUnavailable: Boolean = false,
 )
 
 @RegisterForReflection
@@ -172,6 +173,7 @@ object DashboardDtoMapper {
         },
       ),
       systems = snapshot.systems.map { DashboardSystemDto(it.name, it.status.name.lowercase(), it.metric, it.label, it.detail) },
+      agendaUnavailable = snapshot.agendaUnavailable,
     )
   }
 
