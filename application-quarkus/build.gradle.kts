@@ -11,6 +11,7 @@ dependencies {
   implementation(project(":adapter-out-mongodb"))
   implementation(project(":adapter-out-nextcloud"))
   implementation(project(":adapter-out-scheduler"))
+  implementation(project(":adapter-out-weather"))
   implementation(project(":domain-impl"))
 
   implementation(libs.quarkusStartersDomainApi)

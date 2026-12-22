@@ -37,6 +37,7 @@ include("adapter-out-ical")
 include("adapter-out-mongodb")
 include("adapter-out-nextcloud")
 include("adapter-out-scheduler")
+include("adapter-out-weather")
 
 include("application-quarkus")
 include("domain-api")

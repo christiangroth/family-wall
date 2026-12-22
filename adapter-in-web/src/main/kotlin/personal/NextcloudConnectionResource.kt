@@ -6,6 +6,7 @@ import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.domain.model.nextcloud.CalendarRole
 import de.chrgroth.familywall.domain.model.nextcloud.NewCalendarRole
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionPort
+import de.chrgroth.familywall.domain.port.weather.WeatherConnectionPort
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -26,12 +27,20 @@ import jakarta.ws.rs.core.Response
 class NextcloudConnectionResource {
   @Inject private lateinit var identity: SecurityIdentity
   @Inject private lateinit var service: NextcloudConnectionPort
+  @Inject private lateinit var weather: WeatherConnectionPort
   @Inject private lateinit var metrics: HttpResponseMetrics
   private val username get() = identity.principal.name
 
   @GET
   @Produces(MediaType.TEXT_HTML)
-  fun page(): Response = metrics.timed("page.personal.connections") { Response.ok(PersonalTemplates.connections(service.get(username).getOrElse { null })).build() }
+  fun page(): Response = metrics.timed("page.personal.connections") {
+    Response.ok(
+      PersonalTemplates.connections(
+        service.get(username).getOrElse { null },
+        weather.getLocation(username).getOrElse { null },
+      ),
+    ).build()
+  }
 
   @POST
   @Path("/connect")

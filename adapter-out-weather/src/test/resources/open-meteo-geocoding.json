@@ -1,0 +1,27 @@
+{
+  "results": [
+    {
+      "id": 2867714,
+      "name": "München",
+      "latitude": 48.13743,
+      "longitude": 11.57549,
+      "elevation": 524.0,
+      "feature_code": "PPLA",
+      "country_code": "DE",
+      "timezone": "Europe/Berlin",
+      "population": 1260391,
+      "country": "Deutschland",
+      "admin1": "Bayern"
+    },
+    {
+      "id": 2867715,
+      "name": "München",
+      "latitude": 50.9312,
+      "longitude": 11.3372,
+      "country": "Deutschland",
+      "admin1": "Thüringen",
+      "timezone": "Europe/Berlin"
+    }
+  ],
+  "generationtime_ms": 0.42
+}

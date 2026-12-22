@@ -524,4 +524,39 @@ interface PersonalMessages {
   @Message
   fun connectionsLoginPendingMessage(): String
 
+  // -- weather connection ---------------------------------------------------
+
+  @Message
+  fun connectionsWeatherHeading(): String
+
+  @Message
+  fun connectionsWeatherNoLocation(): String
+
+  @Message
+  fun connectionsWeatherSearchLabel(): String
+
+  @Message
+  fun connectionsWeatherSearchPlaceholder(): String
+
+  @Message
+  fun connectionsWeatherSearchButton(): String
+
+  @Message
+  fun connectionsWeatherSelectButton(): String
+
+  @Message
+  fun connectionsWeatherClearButton(): String
+
+  @Message
+  fun connectionsWeatherNoResultsMessage(): String
+
+  @Message
+  fun connectionsWeatherSearchFailedMessage(): String
+
+  @Message
+  fun connectionsWeatherSaveFailedMessage(): String
+
+  @Message
+  fun connectionsWeatherClearFailedMessage(): String
+
 }

@@ -36,6 +36,30 @@
       {/if}
       <div id="nc-error" class="text-danger" role="alert" data-connect-failed-message="{personal:connectionsConnectFailedMessage()}"></div>
     </section>
+    <section class="card app-card p-4 mt-4">
+      <h2 class="fs-5">{personal:connectionsWeatherHeading()}</h2>
+      <div id="weather-current" class="mb-3">
+        {#if weatherLocation}
+        <span>{weatherLocation.name}{#if weatherLocation.admin1}, {weatherLocation.admin1}{/if}{#if weatherLocation.country}, {weatherLocation.country}{/if}</span>
+        <span class="text-body-secondary ms-2">({weatherLocation.latitude}, {weatherLocation.longitude})</span>
+        <button id="weather-clear" class="btn btn-sm btn-outline-danger ms-3" type="button">{personal:connectionsWeatherClearButton()}</button>
+        {#else}
+        {personal:connectionsWeatherNoLocation()}
+        {/if}
+      </div>
+      <form id="weather-search-form" class="d-flex gap-2">
+        <label class="visually-hidden" for="weather-query">{personal:connectionsWeatherSearchLabel()}</label>
+        <input id="weather-query" class="form-control" type="search" minlength="2" placeholder="{personal:connectionsWeatherSearchPlaceholder()}" required>
+        <button class="btn btn-primary" type="submit">{personal:connectionsWeatherSearchButton()}</button>
+      </form>
+      <ul id="weather-results" class="list-group mt-3"
+          data-select-label="{personal:connectionsWeatherSelectButton()}"
+          data-no-results-message="{personal:connectionsWeatherNoResultsMessage()}"></ul>
+      <div id="weather-error" class="text-danger mt-2" role="alert"
+           data-search-failed-message="{personal:connectionsWeatherSearchFailedMessage()}"
+           data-save-failed-message="{personal:connectionsWeatherSaveFailedMessage()}"
+           data-clear-failed-message="{personal:connectionsWeatherClearFailedMessage()}"></div>
+    </section>
   </main>
   {/content}
   {#scripts}
@@ -65,6 +89,75 @@
         await send('role', new URLSearchParams([['uri', uri], ['role', role.value], ['alwaysPrivate', String(checkbox.checked)]]));
       }));
       document.getElementById('nc-default')?.addEventListener('change', async event => send('default-role', new URLSearchParams([['role', event.target.value]])));
+
+      const weatherError = document.getElementById('weather-error');
+      const weatherResults = document.getElementById('weather-results');
+      const weatherQuery = document.getElementById('weather-query');
+      const formatLocation = item => [item.name, item.admin1, item.country].filter(Boolean).join(', ');
+      document.getElementById('weather-search-form')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        weatherError.textContent = '';
+        weatherResults.replaceChildren();
+        const query = weatherQuery.value.trim();
+        const response = await fetch('/ui/me/connections/weather/search?q=' + encodeURIComponent(query));
+        if (!response.ok) {
+          weatherError.textContent = weatherError.dataset.searchFailedMessage;
+          return;
+        }
+        const items = await response.json();
+        if (!items.length) {
+          const empty = document.createElement('li');
+          empty.className = 'list-group-item text-body-secondary';
+          empty.textContent = weatherResults.dataset.noResultsMessage;
+          weatherResults.appendChild(empty);
+          return;
+        }
+        items.forEach(item => {
+          const li = document.createElement('li');
+          li.className = 'list-group-item d-flex justify-content-between align-items-center gap-2';
+          const info = document.createElement('div');
+          const title = document.createElement('span');
+          title.textContent = formatLocation(item);
+          const coords = document.createElement('span');
+          coords.className = 'text-body-secondary small ms-2';
+          coords.textContent = '(' + item.latitude + ', ' + item.longitude + ')';
+          info.appendChild(title);
+          info.appendChild(coords);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-sm btn-outline-primary';
+          btn.textContent = weatherResults.dataset.selectLabel;
+          btn.addEventListener('click', async () => {
+            weatherError.textContent = '';
+            const params = new URLSearchParams([
+              ['name', item.name],
+              ['latitude', String(item.latitude)],
+              ['longitude', String(item.longitude)],
+              ['country', item.country || ''],
+              ['admin1', item.admin1 || ''],
+              ['timezone', item.timezone || ''],
+            ]);
+            const save = await send('weather/location', params);
+            if (!save.ok) {
+              weatherError.textContent = weatherError.dataset.saveFailedMessage;
+              return;
+            }
+            location.reload();
+          });
+          li.appendChild(info);
+          li.appendChild(btn);
+          weatherResults.appendChild(li);
+        });
+      });
+      document.getElementById('weather-clear')?.addEventListener('click', async () => {
+        weatherError.textContent = '';
+        const response = await send('weather/clear');
+        if (!response.ok) {
+          weatherError.textContent = weatherError.dataset.clearFailedMessage;
+          return;
+        }
+        location.reload();
+      });
     })();
   </script>
   {/scripts}
