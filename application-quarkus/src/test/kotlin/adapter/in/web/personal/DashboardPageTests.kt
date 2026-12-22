@@ -66,6 +66,17 @@ class DashboardPageTests {
   }
 
   @Test
+  fun `dashboard page links the web app manifest and registers the service worker`() {
+    given().`when`().get("/ui/dashboard").then()
+      .statusCode(200)
+      .body(
+        containsString("<link rel=\"manifest\" href=\"/manifest.webmanifest\">"),
+        containsString("<meta name=\"apple-mobile-web-app-capable\" content=\"yes\">"),
+        containsString("<script src=\"/sw-register.js\" defer></script>"),
+      )
+  }
+
+  @Test
   fun `dashboard static assets are served`() {
     given().`when`().get("/dashboard/dashboard.js").then().statusCode(200).body(containsString("/api/dashboard"))
     given().`when`().get("/dashboard/dashboard.css").then().statusCode(200).body(containsString("figtree.woff2"))
