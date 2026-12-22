@@ -40,6 +40,7 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = DiscoveredCalendar::class)
 @TemplateData(target = GrafanaSystem::class)
 @TemplateData(target = SystemThresholds::class)
+@TemplateData(target = de.chrgroth.familywall.domain.model.weather.WeatherLocation::class)
 @TemplateData(target = ReleaseNotesGroupView::class)
 @TemplateData(target = ProjectNodeView::class)
 @TemplateData(target = ProjectGoalView::class)

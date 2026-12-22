@@ -77,3 +77,12 @@ enum class NextcloudError(override val code: String) : DomainError {
 enum class GrafanaError(override val code: String) : DomainError {
   USER_NOT_FOUND("GRAFANA-001"), INVALID_SERVER_URL("GRAFANA-002"), NOT_CONNECTED("GRAFANA-003"), REMOTE_FAILURE("GRAFANA-004"),
 }
+
+enum class WeatherError(override val code: String) : DomainError {
+  USER_NOT_FOUND("WEATHER-001"),
+  INVALID_QUERY("WEATHER-002"),
+  INVALID_LOCATION("WEATHER-003"),
+  LOCATION_NOT_CONFIGURED("WEATHER-004"),
+  REMOTE_FAILURE("WEATHER-005"),
+  ;
+}

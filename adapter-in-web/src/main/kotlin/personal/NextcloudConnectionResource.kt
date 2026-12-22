@@ -6,6 +6,7 @@ import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.domain.model.nextcloud.CalendarRole
 import de.chrgroth.familywall.domain.model.nextcloud.NewCalendarRole
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionPort
+import de.chrgroth.familywall.domain.port.weather.WeatherConnectionPort
 import de.chrgroth.familywall.domain.port.grafana.GrafanaConnectionPort
 import de.chrgroth.familywall.domain.model.grafana.GrafanaSystem
 import de.chrgroth.familywall.domain.model.grafana.GrafanaTemplate
@@ -31,13 +32,14 @@ class NextcloudConnectionResource {
   @Inject private lateinit var identity: SecurityIdentity
   @Inject private lateinit var service: NextcloudConnectionPort
   @Inject private lateinit var grafana: GrafanaConnectionPort
+  @Inject private lateinit var weather: WeatherConnectionPort
   @Inject private lateinit var metrics: HttpResponseMetrics
   private val username get() = identity.principal.name
 
   @GET
   @Produces(MediaType.TEXT_HTML)
   fun page(): Response = metrics.timed("page.personal.connections") {
-    Response.ok(PersonalTemplates.connections(service.get(username).getOrElse { null }, grafana.get(username).getOrElse { emptyList() })).build()
+    Response.ok(PersonalTemplates.connections(service.get(username).getOrElse { null }, grafana.get(username).getOrElse { emptyList() }, weather.getLocation(username).getOrElse { null })).build()
   }
 
   @POST
