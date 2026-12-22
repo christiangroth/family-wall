@@ -1,0 +1,180 @@
+package de.chrgroth.familywall.adapter.`in`.web.personal
+
+import arrow.core.left
+import arrow.core.right
+import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
+import de.chrgroth.familywall.domain.error.WeatherError
+import de.chrgroth.familywall.domain.model.user.User
+import de.chrgroth.familywall.domain.model.user.UserId
+import de.chrgroth.familywall.domain.model.user.UserRole
+import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.`in`.user.LoginServicePort
+import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
+import de.chrgroth.familywall.domain.port.weather.WeatherQueryPort
+import io.quarkus.test.InjectMock
+import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.security.TestSecurity
+import io.restassured.RestAssured.given
+import jakarta.inject.Inject
+import jakarta.ws.rs.core.MediaType
+import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.endsWith
+import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.everyItem
+import org.hamcrest.CoreMatchers.hasItem
+import org.hamcrest.CoreMatchers.not
+import org.hamcrest.CoreMatchers.notNullValue
+import org.hamcrest.CoreMatchers.nullValue
+import org.hamcrest.Matchers.hasSize
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.mockito.Mockito.`when`
+import java.time.Instant
+import java.time.LocalDate
+
+private val testUser = User(UserId("test-user-id"), Username("test-user"), "hash", setOf(UserRole.USER), Instant.EPOCH)
+
+@QuarkusTest
+@TestSecurity(user = "test-user", roles = ["USER"])
+class DashboardPageTests {
+  @InjectMock
+  lateinit var users: UserRepositoryPort
+
+  @InjectMock
+  lateinit var weather: WeatherQueryPort
+
+  @BeforeEach
+  fun setUp() {
+    `when`(users.findByUsername(Username("test-user"))).thenReturn(testUser)
+    `when`(weather.getWeather("test-user")).thenReturn(WeatherError.LOCATION_NOT_CONFIGURED.left())
+  }
+
+  @Test
+  fun `dashboard page renders the page shell with assets and localized labels`() {
+    given().`when`().get("/ui/dashboard").then()
+      .statusCode(200)
+      .contentType(containsString("text/html"))
+      .body(
+        containsString("<title>Tagesübersicht</title>"),
+        containsString("/dashboard/dashboard.css"),
+        containsString("/dashboard/dashboard.js"),
+        containsString("/dashboard/theme.js"),
+        containsString("aria-label=\"Termine heute\""),
+        containsString("id=\"load\""),
+        containsString("id=\"wxd\""),
+      )
+  }
+
+  @Test
+  fun `dashboard static assets are served`() {
+    given().`when`().get("/dashboard/dashboard.js").then().statusCode(200).body(containsString("/api/dashboard"))
+    given().`when`().get("/dashboard/dashboard.css").then().statusCode(200).body(containsString("figtree.woff2"))
+    given().`when`().get("/dashboard/figtree.woff2").then().statusCode(200)
+  }
+
+  @Test
+  fun `root redirects authenticated users to the dashboard`() {
+    given().redirects().follow(false).`when`().get("/").then()
+      .statusCode(307)
+      .header("Location", endsWith("/ui/dashboard"))
+  }
+
+  @Test
+  fun `api delivers 29 days in the mockup shape by default`() {
+    val today = LocalDate.now()
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .contentType(containsString("application/json"))
+      .body("now", notNullValue())
+      .body("load.days", hasSize<Any>(29))
+      .body("load.days[0].label", equalTo("Heute"))
+      .body("load.days[1].label", equalTo("Morgen"))
+      .body("load.days[0].date", equalTo(today.toString()))
+      .body("load.days[0].baseline.median", notNullValue())
+      .body("days", hasSize<Any>(28))
+      .body("outlook", hasSize<Any>(3))
+      .body("outlook[0].label", equalTo("Morgen"))
+      .body("eventsToday", hasSize<Any>(6))
+      .body("eventsToday[0].start", equalTo("08:00"))
+      .body("todoLists.name", hasItem("Routinen"))
+      .body("weather.location", equalTo("Zuhause (Beispiel)"))
+      .body("weather.hourly", hasSize<Any>(6))
+      .body("focus.projects", hasSize<Any>(3))
+      .body("birthdays[0].inDays", equalTo(5))
+      .body("systems.name", not(hasItem("Alerts")))
+      .body("systems.status", hasItem("warn"))
+  }
+
+  @Test
+  fun `api delivers private entries without text`() {
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("eventsToday.findAll { it.private }", hasSize<Any>(1))
+      .body("eventsToday.findAll { it.private }.title", everyItem(nullValue()))
+      .body("eventsToday.findAll { it.private }.description", everyItem(nullValue()))
+      .body("eventsToday.findAll { it.private }[0].start", equalTo("16:30"))
+      .body("eventsToday.findAll { it.private }[0].calendar", equalTo("Privat"))
+      .body("todoLists.todos.flatten().findAll { it.private }", hasSize<Any>(2))
+      .body("todoLists.todos.flatten().findAll { it.private }.title", everyItem(nullValue()))
+      .body("todoLists.todos.flatten().findAll { it.private }.description", everyItem(nullValue()))
+      .body(not(containsString("Geheimes Geschenk")), not(containsString("Privater Termin")), not(containsString("Wird im Backend entfernt")))
+  }
+
+  @Test
+  fun `api honours from and to and rejects invalid ranges`() {
+    val today = LocalDate.now()
+    given().queryParam("from", today.toString()).queryParam("to", today.plusDays(6).toString()).`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("load.days", hasSize<Any>(7))
+    given().queryParam("from", today.toString()).queryParam("to", today.plusDays(29).toString()).`when`().get("/api/dashboard").then()
+      .statusCode(400)
+    given().queryParam("from", "not-a-date").`when`().get("/api/dashboard").then()
+      .statusCode(400)
+  }
+}
+
+@QuarkusTest
+class DashboardPageUnauthenticatedTests {
+  @Test
+  fun `dashboard page redirects to login`() {
+    given().redirects().follow(false).`when`().get("/ui/dashboard").then()
+      .statusCode(307)
+      .header("Location", endsWith("/"))
+  }
+
+  @Test
+  fun `dashboard api is not delivered without authentication`() {
+    given().redirects().follow(false).`when`().get("/api/dashboard").then()
+      .statusCode(307)
+      .header("Location", endsWith("/"))
+  }
+}
+
+@QuarkusTest
+class DashboardLoginRedirectTests {
+  @InjectMock
+  lateinit var loginService: LoginServicePort
+
+  @Inject
+  lateinit var csrfTokenService: CsrfTokenService
+
+  @Test
+  fun `successful login redirects to the dashboard`() {
+    `when`(loginService.login("test-user", "secret")).thenReturn(testUser.right())
+    val nonce = "dashboard-login-test-nonce"
+
+    given()
+      .redirects().follow(false)
+      .cookie("_csrf-nonce", nonce)
+      .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+      .formParam("username", "test-user")
+      .formParam("password", "secret")
+      .formParam("_csrf", csrfTokenService.tokenForNonce(nonce))
+      .`when`()
+      .post("/login")
+      .then()
+      .statusCode(303)
+      .header("Location", endsWith("/ui/dashboard"))
+      .header("Set-Cookie", containsString("app-session="))
+  }
+}

@@ -53,7 +53,7 @@ class LoginResource {
   @Produces(MediaType.TEXT_HTML)
   fun index(@QueryParam("error") error: String?): Response = httpResponseMetrics.timed("page.user.login") {
     if (!securityIdentity.isAnonymous) {
-      return@timed Response.temporaryRedirect(URI.create("/ui/me")).build()
+      return@timed Response.temporaryRedirect(URI.create("/ui/dashboard")).build()
     }
     Response.ok(Templates.login(error?.let { errorMessage(it) }, csrfContext.token)).build()
   }
@@ -85,7 +85,7 @@ class LoginResource {
           .httpOnly(true)
           .maxAge(CookieAuthMechanism.COOKIE_MAX_AGE_SECONDS)
           .build()
-        Response.seeOther(URI.create("/ui/me"))
+        Response.seeOther(URI.create("/ui/dashboard"))
           .cookie(cookie)
           .build()
       },
