@@ -6,7 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
 import org.eclipse.microprofile.config.inject.ConfigProperty
 
-/** One-time cleanup starter that drops legacy MongoDB collections removed during the personal dashboard slim-down (#136). */
+/** One-time cleanup starter that drops legacy MongoDB collections removed during the personal dashboard slim-down (#4). */
 @ApplicationScoped
 @Suppress("Unused")
 class DropLegacyCollectionsStarter(
