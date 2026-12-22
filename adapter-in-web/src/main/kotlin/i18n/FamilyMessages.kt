@@ -68,9 +68,6 @@ interface FamilyMessages {
   fun familyManageCalendarsActionLabel(): String
 
   @Message
-  fun familyManagePlansActionLabel(): String
-
-  @Message
   fun familyManageMembersActionLabel(): String
 
   @Message

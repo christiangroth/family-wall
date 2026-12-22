@@ -13,7 +13,6 @@ class MongoIndexInitializer(
   private val familyDocumentRepository: FamilyDocumentRepository,
   private val familyCalendarDocumentRepository: FamilyCalendarDocumentRepository,
   private val calendarEventDocumentRepository: CalendarEventDocumentRepository,
-  private val freestylePlanDocumentRepository: FreestylePlanDocumentRepository,
   private val personalCalendarDocumentRepository: PersonalCalendarDocumentRepository,
   private val projectDocumentRepository: ProjectDocumentRepository,
   private val stagePlanDocumentRepository: StagePlanDocumentRepository,
@@ -42,10 +41,6 @@ class MongoIndexInitializer(
     )
     calendarEventDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(CalendarEventRepositoryAdapter.CALENDAR_ID_FIELD, CalendarEventRepositoryAdapter.START_FIELD),
-    )
-    // freestyle_plan: speed up findByFamilyId
-    freestylePlanDocumentRepository.mongoCollection().createIndex(
-      Indexes.ascending(FreestylePlanRepositoryAdapter.FAMILY_ID_FIELD),
     )
     // personal_calendar: speed up findByOwnerId
     personalCalendarDocumentRepository.mongoCollection().createIndex(

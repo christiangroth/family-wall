@@ -22,15 +22,6 @@ import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.WeekdayOption
 import de.chrgroth.familywall.adapter.`in`.web.personal.WorkingDayView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDayOptionView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDayView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDetailView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanEvaluationView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanEventView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanHourMarkView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanListView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanWeekOptionView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanWeekView
 import de.chrgroth.familywall.domain.model.config.ConfigEntry
 import de.chrgroth.familywall.domain.model.config.ConfigurationStats
 import de.chrgroth.familywall.domain.model.health.HealthStats
@@ -72,15 +63,6 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = CalendarView::class)
 @TemplateData(target = EventView::class)
 @TemplateData(target = ReleaseNotesGroupView::class)
-@TemplateData(target = FreestylePlanListView::class)
-@TemplateData(target = FreestylePlanDetailView::class)
-@TemplateData(target = FreestylePlanWeekView::class)
-@TemplateData(target = FreestylePlanDayView::class)
-@TemplateData(target = FreestylePlanEventView::class)
-@TemplateData(target = FreestylePlanDayOptionView::class)
-@TemplateData(target = FreestylePlanWeekOptionView::class)
-@TemplateData(target = FreestylePlanHourMarkView::class)
-@TemplateData(target = FreestylePlanEvaluationView::class)
 @TemplateData(target = LinkableCalendarView::class)
 @TemplateData(target = PersonalCalendarView::class)
 @TemplateData(target = ProjectNodeView::class)

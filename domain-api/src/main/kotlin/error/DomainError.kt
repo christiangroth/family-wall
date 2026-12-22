@@ -64,22 +64,6 @@ enum class CalendarError(override val code: String) : DomainError {
   ;
 }
 
-enum class FreestylePlanError(override val code: String) : DomainError {
-  PLAN_NOT_FOUND("PLAN-001"),
-  NOT_MEMBER("PLAN-002"),
-  BLANK_INPUT("PLAN-003"),
-  INVALID_WEEK_COUNT("PLAN-004"),
-  INVALID_TIME_RANGE("PLAN-005"),
-  INVALID_WEEKDAYS("PLAN-006"),
-  EVENT_NOT_FOUND("PLAN-007"),
-  INVALID_MEMBER("PLAN-008"),
-  INVALID_EVENT_SLOT("PLAN-009"),
-  INVALID_TIME_GRANULARITY("PLAN-010"),
-  EVALUATION_NOT_FOUND("PLAN-011"),
-  INVALID_EVALUATION_REGEX("PLAN-012"),
-  ;
-}
-
 enum class PersonalCalendarError(override val code: String) : DomainError {
   CALENDAR_NOT_FOUND("PERSONAL-CALENDAR-001"),
   USER_NOT_FOUND("PERSONAL-CALENDAR-002"),

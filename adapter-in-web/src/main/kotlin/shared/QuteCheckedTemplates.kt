@@ -11,8 +11,6 @@ import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.WorkingDayView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanDetailView
-import de.chrgroth.familywall.adapter.`in`.web.plan.FreestylePlanListView
 import de.chrgroth.familywall.domain.model.config.ConfigurationStats
 import de.chrgroth.familywall.domain.model.health.HealthStats
 import de.chrgroth.familywall.domain.model.user.User
@@ -158,18 +156,4 @@ object FamilyTemplates {
   @JvmStatic
   external fun `calendars$calendars_table`(family: FamilyView, calendars: List<CalendarView>, linkable: List<LinkableCalendarView>): TemplateInstance
 
-  @JvmStatic
-  external fun plans(family: FamilyView, plans: List<FreestylePlanListView>): TemplateInstance
-
-  @JvmStatic
-  external fun `plans$plans_table`(family: FamilyView, plans: List<FreestylePlanListView>): TemplateInstance
-
-  @JvmStatic
-  external fun plan(family: FamilyView, plan: FreestylePlanDetailView): TemplateInstance
-
-  @JvmStatic
-  external fun `plan$plan_grid`(family: FamilyView, plan: FreestylePlanDetailView): TemplateInstance
-
-  @JvmStatic
-  external fun `plan$plan_evaluations`(plan: FreestylePlanDetailView): TemplateInstance
 }
