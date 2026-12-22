@@ -20,15 +20,9 @@
                 </a>
             </div>
             <div class="col-12 col-md-6">
-                <a href="/ui/me/projects" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-projects-card">
-                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-diagram-3 me-2" aria-hidden="true"></i>{personal:projectsCardTitle()}</h2>
-                    <p class="text-secondary small mb-0">{personal:projectsCardDescription()}</p>
-                </a>
-            </div>
-            <div class="col-12 col-md-6">
-                <a href="/ui/me/stages" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-stages-card">
-                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-flag me-2" aria-hidden="true"></i>{personal:stagesCardTitle()}</h2>
-                    <p class="text-secondary small mb-1">{personal:stagesCardDescription()}</p>
+                <a href="/ui/me/planning" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-planning-card">
+                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-flag me-2" aria-hidden="true"></i>{personal:planPageTitle()}</h2>
+                    <p class="text-secondary small mb-1">{personal:planCardDescription()}</p>
                     {#if planning.currentStage}
                     <p class="small mb-0" data-testid="personal-area-current-stage">{personal:planningCurrentStageLabel()}: {planning.currentStage.label}</p>
                     {#else}

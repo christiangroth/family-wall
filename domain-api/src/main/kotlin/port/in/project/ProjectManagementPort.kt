@@ -28,6 +28,8 @@ interface ProjectManagementPort {
 
   fun addGoal(username: String, projectId: String, text: String, dueDate: LocalDate?): Either<DomainError, Project>
   fun updateGoal(username: String, projectId: String, goalId: String, text: String, dueDate: LocalDate?): Either<DomainError, Project>
+  /** Changes only the due date; null removes it. */
+  fun setGoalDueDate(username: String, projectId: String, goalId: String, dueDate: LocalDate?): Either<DomainError, Project>
   fun setGoalStatus(username: String, projectId: String, goalId: String, status: ProjectGoalStatus): Either<DomainError, Project>
   fun deleteGoal(username: String, projectId: String, goalId: String): Either<DomainError, Project>
 }

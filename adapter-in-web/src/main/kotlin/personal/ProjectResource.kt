@@ -1,10 +1,8 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
 import arrow.core.Either
-import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
-import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.ProjectError
@@ -48,20 +46,9 @@ class ProjectResource {
   @Inject
   private lateinit var httpResponseMetrics: HttpResponseMetrics
 
-  // -- HTML pages --------------------------------------------------------
-
+  /** The project tree is part of the planning page now. */
   @GET
-  @Produces(MediaType.TEXT_HTML)
-  fun projects(): Response = httpResponseMetrics.timed("page.personal.projects") {
-    Response.ok(PersonalTemplates.projects(treeViews())).build()
-  }
-
-  @GET
-  @Path("/tree")
-  @Produces(MediaType.TEXT_HTML)
-  fun projectTree(): Response = httpResponseMetrics.timed("fragment.personal.project-tree") {
-    Response.ok(PersonalTemplates.`projects$project_tree`(treeViews())).build()
-  }
+  fun projects(): Response = Response.seeOther(PLAN_PAGE_URI).build()
 
   // -- JSON mutation endpoints --------------------------------------------
 
@@ -180,8 +167,6 @@ class ProjectResource {
   private fun invalidDateResponse(): Response = Response.ok(ApiResult(false, messages.goalInvalidDateError())).build()
 
   private fun currentUsername(): String = securityIdentity.principal.name
-
-  private fun treeViews(): List<ProjectNodeView> = projectManagement.listProjects(currentUsername()).getOrElse { emptyList() }.toTreeViews()
 
   private fun Either<DomainError, *>.toApiResponse(successMessage: String): Response = fold(
     ifLeft = { error -> Response.ok(ApiResult(false, errorMessage(error.code))).build() },

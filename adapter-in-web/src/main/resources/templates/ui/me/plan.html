@@ -1,0 +1,261 @@
+{@java.lang.String csrfToken}
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="csrf-token" content="{csrfToken}">
+<script src="/dashboard/theme.js"></script>
+<title>{personal:planPageTitle()}</title>
+<link rel="preload" href="/dashboard/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/dashboard/dashboard.css">
+<link rel="stylesheet" href="/dashboard/planning.css">
+</head>
+<body class="plan" data-network-error="{personal:networkErrorMessage()}" data-refresh-error="{personal:refreshFailedMessage()}"
+      data-new-project="{personal:newProjectModalTitle()}" data-new-sub-project="{personal:newSubProjectModalTitle()}" data-rename-project="{personal:renameProjectModalTitle()}"
+      data-root-level="{personal:rootLevelOption()}" data-collapse="{personal:collapseSubProjectsTitle()}" data-expand="{personal:expandSubProjectsTitle()}">
+<svg width="0" height="0" class="sr" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-move" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="5" rx="1"/><path d="M5 9v10.5h14V9M10 13h4"/></symbol>
+  <symbol id="i-restore" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+<header class="plan-head">
+  <a href="/ui/dashboard" class="hb" data-testid="plan-back-link">← {personal:planBackToDashboard()}</a>
+  <div>
+    <h1>{personal:planPageTitle()}</h1>
+    <p>{personal:planPageDescription()}</p>
+  </div>
+  <a href="/ui/me" class="plan-sub" data-testid="breadcrumb-personal-area">{personal:personalAreaBreadcrumbLabel()}</a>
+</header>
+<div id="plan-msg" class="plan-msg" role="status" aria-live="polite" hidden></div>
+<main id="plan-body" class="plan-grid">
+{#fragment id="plan_body"}
+  <section class="panel" id="plan-stages" aria-labelledby="plan-stages-h">
+    <div class="ph"><h2 id="plan-stages-h">{personal:planningStagesHeading()}</h2>{#if view.stages.isConfigured}<span>{personal:stagesDescription()}</span>{/if}</div>
+    {#if view.stages.isConfigured}
+    <div class="stage-cards">
+      {#for card in view.stageCards}
+      <article class="stage-card" data-testid="stage-card-{card.key}" data-stage-start="{card.stageStart}">
+        <div class="sc-head">
+          <h3>{#if card.key == 'current'}{personal:planningCurrentStageLabel()}{#else}{personal:planningNextStageLabel()}{/if}</h3>
+          <span data-testid="stage-project-count" title="{personal:stageProjectCountTitle()}">{card.projectCountLabel}</span>
+        </div>
+        <p class="sc-period" data-testid="stage-period">{card.stageLabel}</p>
+        <ul class="sc-entries">
+          {#for entry in card.entries}
+          <li class="sc-entry" data-testid="stage-entry" data-project-id="{entry.projectId}">
+            <div class="sc-entry-head">
+              <span class="sc-path" data-testid="stage-entry-path">{entry.path}</span>
+              <button type="button" class="ib stage-remove-project" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" data-testid="stage-remove-project-button" title="{personal:stageRemoveProjectButtonTitle()}" aria-label="{personal:stageRemoveProjectButtonTitle()}"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+            {#if entry.goals}
+            <ul class="sc-goals">
+              {#for goal in entry.goals}
+              <li data-testid="stage-goal"><svg class="ic"><use href="#i-target"/></svg><span>{goal.text}</span>
+                <button type="button" class="ib sm stage-remove-goal" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" data-goal-id="{goal.id}" data-testid="stage-remove-goal-button" title="{personal:deleteGoalButtonTitle()}" aria-label="{personal:deleteGoalButtonTitle()}"><svg class="ic"><use href="#i-x"/></svg></button></li>
+              {/for}
+            </ul>
+            {/if}
+            {#if entry.canAddGoal}
+            <form class="inline stage-add-goal" data-stage-start="{card.stageStart}" data-project-id="{entry.projectId}" autocomplete="off">
+              {#if entry.goalSuggestions}
+              <select class="stage-goal-suggestion" aria-label="{personal:stageGoalSuggestionLabel()}" data-testid="stage-goal-suggestion-select">
+                <option value="">{personal:stageGoalSuggestionOption()}</option>
+                {#for suggestion in entry.goalSuggestions}
+                <option value="{suggestion}">{suggestion}</option>
+                {/for}
+              </select>
+              {/if}
+              <input type="text" name="text" maxlength="250" required placeholder="{personal:stageGoalPlaceholder()}" aria-label="{personal:goalTextLabel()}" data-testid="stage-goal-input">
+              <button type="submit" class="ib" title="{personal:addGoalButtonTitle()}" aria-label="{personal:addGoalButtonTitle()}" data-testid="stage-add-goal-button"><svg class="ic"><use href="#i-plus"/></svg></button>
+            </form>
+            {/if}
+          </li>
+          {#else}
+          <li class="empty" data-testid="stage-empty">{personal:stageEmptyMessage()}</li>
+          {/for}
+        </ul>
+        {#if card.canAddProject}
+        <form class="inline stage-add-project" data-stage-start="{card.stageStart}">
+          <select name="projectId" required aria-label="{personal:stageAddProjectButtonTitle()}" data-testid="stage-project-select">
+            <option value="">{personal:stageChooseProjectOption()}</option>
+            {#for project in card.availableProjects}
+            <option value="{project.id}">{project.path}</option>
+            {/for}
+          </select>
+          <button type="submit" class="ib" title="{personal:stageAddProjectButtonTitle()}" aria-label="{personal:stageAddProjectButtonTitle()}" data-testid="stage-add-project-button"><svg class="ic"><use href="#i-plus"/></svg></button>
+        </form>
+        {#else}
+        <p class="empty" data-testid="stage-project-limit-reached">{personal:stageProjectLimitReached()}</p>
+        {/if}
+      </article>
+      {/for}
+    </div>
+    {#if view.stages.past}
+    <details class="history" data-testid="stage-history">
+      <summary>{personal:stageHistoryHeading()} <span>({view.stages.past.size})</span></summary>
+      <ul>
+        {#for past in view.stages.past}
+        <li data-testid="stage-history-entry">
+          <span class="sc-period">{past.stageLabel}</span>
+          {#for entry in past.entries}
+          <div><b>{entry.path}</b>{#if entry.goals} <span class="mute">– {#each entry.goals}{it.text}{#if it_hasNext}; {/if}{/each}</span>{/if}</div>
+          {#else}
+          <div class="mute">{personal:stageEmptyMessage()}</div>
+          {/for}
+        </li>
+        {/for}
+      </ul>
+    </details>
+    {/if}
+    {#else}
+    <div class="empty-state" data-testid="stages-not-configured">
+      <p>{personal:stagesNotConfiguredMessage()}</p>
+      <a href="#plan-rhythm" class="hb">{personal:planningCardTitle()}</a>
+    </div>
+    {/if}
+  </section>
+
+  <section class="panel" id="plan-projects" aria-labelledby="plan-projects-h">
+    <div class="ph">
+      <h2 id="plan-projects-h">{personal:projectsCardTitle()}</h2>
+      <label class="switch"><input type="checkbox" id="showArchivedProjects" data-testid="show-archived-projects-toggle"><span>{personal:showArchivedLabel()}</span></label>
+      <button type="button" class="ib accent project-name-open" data-mode="create" data-testid="add-root-project-button" title="{personal:addRootProjectButtonTitle()}" aria-label="{personal:addRootProjectButtonTitle()}"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+    <ul class="tree" id="project-tree" data-testid="project-tree">
+      {#for project in view.projects}
+      <li class="node{#if project.isArchived} archived{/if}" data-testid="project-row" data-project-id="{project.id}" data-archived="{project.isArchived}" data-depth="{project.depth}" style="--depth: {project.depth}">
+        <div class="node-row">
+          <button type="button" class="ib sm project-collapse-toggle" data-project-id="{project.id}" data-testid="project-collapse-toggle" aria-expanded="true" title="{personal:collapseSubProjectsTitle()}" aria-label="{personal:collapseSubProjectsTitle()}" hidden><svg class="ic"><use href="#i-chev"/></svg></button>
+          <span class="node-name" data-testid="project-name">{project.name}</span>
+          {#if project.isArchived}<span class="badge" data-testid="project-archived-badge">{personal:archivedBadge()}</span>{/if}
+          <button type="button" class="goals-toggle project-goals-toggle" data-project-id="{project.id}" aria-expanded="false" aria-controls="goals-{project.id}" data-testid="project-goals-toggle" title="{personal:goalsButtonTitle()}">
+            <svg class="ic"><use href="#i-target"/></svg>{#if project.openGoalCount > 0}<span data-testid="project-open-goal-count">{project.openGoalCount} {personal:openGoalsBadge()}</span>{/if}{#if project.nextDueDate}<span class="mute" data-testid="project-next-due">· {personal:nextDueLabel()} {project.nextDueDate}</span>{/if}
+          </button>
+          <span class="node-actions">
+            <button type="button" class="ib sm project-name-open" data-mode="create" data-parent-id="{project.id}" data-parent-path="{project.path}" data-testid="add-sub-project-button" title="{personal:addSubProjectButtonTitle()}" aria-label="{personal:addSubProjectButtonTitle()}"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <button type="button" class="ib sm project-name-open" data-mode="rename" data-project-id="{project.id}" data-project-name="{project.name}" data-testid="rename-project-button" title="{personal:renameProjectButtonTitle()}" aria-label="{personal:renameProjectButtonTitle()}"><svg class="ic"><use href="#i-edit"/></svg></button>
+            <button type="button" class="ib sm project-move-open" data-project-id="{project.id}" data-project-name="{project.name}" data-parent-id="{project.parentId}" data-excluded-parent-ids="{project.excludedParentIds}" data-testid="move-project-button" title="{personal:moveProjectButtonTitle()}" aria-label="{personal:moveProjectButtonTitle()}"><svg class="ic"><use href="#i-move"/></svg></button>
+            {#if project.isArchived}
+            <button type="button" class="ib sm project-status-button" data-project-id="{project.id}" data-status="ACTIVE" data-testid="restore-project-button" title="{personal:restoreProjectButtonTitle()}" aria-label="{personal:restoreProjectButtonTitle()}"><svg class="ic"><use href="#i-restore"/></svg></button>
+            {#else}
+            <button type="button" class="ib sm project-status-button" data-project-id="{project.id}" data-status="ARCHIVED" data-testid="archive-project-button" title="{personal:archiveProjectButtonTitle()}" aria-label="{personal:archiveProjectButtonTitle()}"><svg class="ic"><use href="#i-archive"/></svg></button>
+            {/if}
+            <button type="button" class="ib sm danger project-delete-open" data-project-id="{project.id}" data-project-name="{project.name}" data-subtree-size="{project.subtreeSize}" data-testid="delete-project-button" title="{personal:deleteProjectButtonTitle()}" aria-label="{personal:deleteProjectButtonTitle()}"><svg class="ic"><use href="#i-trash"/></svg></button>
+          </span>
+        </div>
+        <div class="goals" id="goals-{project.id}" data-testid="project-goals" hidden>
+          <ul>
+            {#for goal in project.goals}
+            <li class="goal{#if goal.isDone} done{/if}" data-testid="project-goal" data-goal-id="{goal.id}">
+              <input type="checkbox" class="goal-status-toggle" data-project-id="{project.id}" data-goal-id="{goal.id}"{#if goal.isDone} checked{/if} title="{personal:toggleGoalDoneTitle()}" aria-label="{personal:toggleGoalDoneTitle()}" data-testid="goal-status-toggle">
+              <span class="goal-text" data-testid="goal-text">{goal.text}</span>
+              {#if goal.dueDate}<span class="goal-due{#if goal.isOverdue} over{/if}" data-testid="goal-due-date">{goal.dueDate}{#if goal.isOverdue} ({personal:overdueLabel()}){/if}</span>{/if}
+              <span class="node-actions">
+                <button type="button" class="ib sm goal-edit-open" data-project-id="{project.id}" data-goal-id="{goal.id}" data-goal-text="{goal.text}" data-goal-due="{goal.dueDateIso}" data-testid="edit-goal-button" title="{personal:editGoalButtonTitle()}" aria-label="{personal:editGoalButtonTitle()}"><svg class="ic"><use href="#i-edit"/></svg></button>
+                <button type="button" class="ib sm danger goal-delete-button" data-project-id="{project.id}" data-goal-id="{goal.id}" data-testid="delete-goal-button" title="{personal:deleteGoalButtonTitle()}" aria-label="{personal:deleteGoalButtonTitle()}"><svg class="ic"><use href="#i-x"/></svg></button>
+              </span>
+            </li>
+            {#else}
+            <li class="empty" data-testid="project-goals-empty">{personal:goalsEmptyMessage()}</li>
+            {/for}
+          </ul>
+          <form class="inline add-goal-form" data-project-id="{project.id}" autocomplete="off">
+            <input type="text" name="text" maxlength="250" required placeholder="{personal:goalTextPlaceholder()}" aria-label="{personal:goalTextLabel()}" data-testid="goal-text-input">
+            <input type="date" name="dueDate" aria-label="{personal:goalDueDateLabel()}" title="{personal:goalDueDateLabel()}" data-testid="goal-due-date-input">
+            <button type="submit" class="ib" title="{personal:addGoalButtonTitle()}" aria-label="{personal:addGoalButtonTitle()}" data-testid="add-goal-button"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </form>
+        </div>
+      </li>
+      {#else}
+      <li class="empty" data-testid="projects-empty">{personal:projectsEmptyMessage()}</li>
+      {/for}
+    </ul>
+    <template id="project-parent-options">
+      {#for project in view.projects}
+      <option value="{project.id}">{project.path}</option>
+      {/for}
+    </template>
+  </section>
+
+  <section class="panel" id="plan-rhythm" aria-labelledby="plan-rhythm-h">
+    <div class="ph"><h2 id="plan-rhythm-h">{personal:planningCardTitle()}</h2></div>
+    <p class="mute small">{personal:planningDescription()}</p>
+    {#if view.rhythm.currentStage}
+    <dl class="rhythm-stages" data-testid="planning-stages">
+      <div><dt>{personal:planningCurrentStageLabel()}</dt><dd data-testid="planning-current-stage">{view.rhythm.currentStage.label} <span class="mute">({view.rhythm.currentStage.lengthInDays} {personal:planningDaysSuffix()})</span></dd></div>
+      <div><dt>{personal:planningNextStageLabel()}</dt><dd data-testid="planning-next-stage">{view.rhythm.nextStage.label}</dd></div>
+    </dl>
+    {#else}
+    <p class="mute" data-testid="planning-not-configured">{personal:planningNotConfiguredMessage()}</p>
+    {/if}
+    <form id="planningForm" class="rhythm-form" autocomplete="off">
+      <label>{personal:planningLengthLabel()}<input type="number" min="1" max="365" name="length" value="{view.rhythm.length}" required data-testid="planning-length-input"></label>
+      <label>{personal:planningUnitLabel()}
+        <select name="unit" id="planningUnit" data-testid="planning-unit-select">
+          <option value="WEEKS"{#if view.rhythm.unit == 'WEEKS'} selected{/if}>{personal:planningUnitWeeks()}</option>
+          <option value="DAYS"{#if view.rhythm.unit == 'DAYS'} selected{/if}>{personal:planningUnitDays()}</option>
+        </select>
+      </label>
+      <label class="wide" id="planningStartDayGroup">{personal:planningStartDayLabel()}
+        <select name="startDay" data-testid="planning-start-day-select">
+          {#for weekday in view.rhythm.weekdays}
+          <option value="{weekday.value}"{#if weekday.isSelected} selected{/if}>{weekday.label}</option>
+          {/for}
+        </select>
+      </label>
+      <label class="wide" id="planningStartDateGroup">{personal:planningStartDateLabel()}
+        <input type="date" name="startDate" value="{view.rhythm.startDate}" data-testid="planning-start-date-input">
+        <small>{personal:planningStartDateHint()}</small>
+      </label>
+      <h3 class="wide">{personal:planningRulesHeading()} <small>{personal:planningNoLimitHint()}</small></h3>
+      <label>{personal:planningMaxProjectsLabel()}<input type="number" min="1" max="50" name="maxProjects" value="{view.rhythm.maxProjects}" data-testid="planning-max-projects-input"></label>
+      <label>{personal:planningMaxGoalsLabel()}<input type="number" min="1" max="50" name="maxGoalsPerProject" value="{view.rhythm.maxGoalsPerProject}" data-testid="planning-max-goals-input"></label>
+      <div class="wide end"><button type="submit" class="hb accent" data-testid="planning-save-button">{personal:saveButtonTitle()}</button></div>
+    </form>
+  </section>
+{/fragment}
+</main>
+
+<dialog id="projectNameDialog" aria-labelledby="projectNameDialogTitle">
+  <form id="projectNameForm" autocomplete="off">
+    <h2 id="projectNameDialogTitle">{personal:newProjectModalTitle()}</h2>
+    <label>{personal:projectNameLabel()}<input type="text" id="projectName" name="name" maxlength="100" required data-testid="project-name-input"></label>
+    <div class="dlg-actions"><button type="button" class="hb dlg-cancel">{personal:cancelButtonTitle()}</button><button type="submit" class="hb accent" data-testid="project-name-submit-button">{personal:saveButtonTitle()}</button></div>
+  </form>
+</dialog>
+<dialog id="editGoalDialog" aria-labelledby="editGoalDialogTitle">
+  <form id="editGoalForm" autocomplete="off">
+    <h2 id="editGoalDialogTitle">{personal:editGoalModalTitle()}</h2>
+    <label>{personal:goalTextLabel()}<input type="text" id="editGoalText" name="text" maxlength="250" required data-testid="edit-goal-text-input"></label>
+    <label>{personal:goalDueDateLabel()}<input type="date" id="editGoalDueDate" name="dueDate" data-testid="edit-goal-due-date-input"></label>
+    <div class="dlg-actions"><button type="button" class="hb dlg-cancel">{personal:cancelButtonTitle()}</button><button type="submit" class="hb accent" data-testid="edit-goal-submit-button">{personal:saveButtonTitle()}</button></div>
+  </form>
+</dialog>
+<dialog id="moveProjectDialog" aria-labelledby="moveProjectDialogTitle">
+  <form id="moveProjectForm">
+    <h2 id="moveProjectDialogTitle">{personal:moveProjectModalTitle()}</h2>
+    <p class="dlg-name" id="moveProjectName"></p>
+    <label>{personal:moveProjectParentLabel()}<select id="moveProjectParent" name="parentId" data-testid="move-project-parent-select"></select></label>
+    <div class="dlg-actions"><button type="button" class="hb dlg-cancel">{personal:cancelButtonTitle()}</button><button type="submit" class="hb accent" data-testid="move-project-submit-button">{personal:saveButtonTitle()}</button></div>
+  </form>
+</dialog>
+<dialog id="deleteProjectDialog" aria-labelledby="deleteProjectDialogTitle">
+  <form id="deleteProjectForm">
+    <h2 id="deleteProjectDialogTitle">{personal:deleteProjectModalTitle()}</h2>
+    <p>{personal:deleteProjectConfirmationPrefix()} <strong id="deleteProjectName"></strong> {personal:deleteProjectConfirmationSuffix()}</p>
+    <p class="warn" id="deleteProjectSubtreeWarning" hidden>{personal:deleteProjectSubtreeWarning()} <strong id="deleteProjectSubtreeSize"></strong></p>
+    <div class="dlg-actions"><button type="button" class="hb dlg-cancel">{personal:cancelButtonTitle()}</button><button type="submit" class="hb danger" data-testid="confirm-delete-project-button">{personal:deleteButtonTitle()}</button></div>
+  </form>
+</dialog>
+<script src="/dashboard/planning.js"></script>
+</body>
+</html>

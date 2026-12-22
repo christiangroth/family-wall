@@ -15,6 +15,7 @@ import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.endsWith
 import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import java.time.DayOfWeek
@@ -61,7 +62,7 @@ class PlanningPageTests {
     assertThat(rhythm.anchorDate).isEqualTo(LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)))
     assertThat(rhythm.rules).isEqualTo(PlanningRules(maxProjects = 3, maxGoalsPerProject = null))
 
-    given().`when`().get("/ui/me/stages/rhythm").then()
+    given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
       .body(containsString("""data-testid="planning-current-stage""""))
       .body(containsString("""data-testid="planning-next-stage""""))
@@ -94,17 +95,36 @@ class PlanningPageTests {
   }
 
   @Test
-  fun `planning rhythm is a sub page of the stage planning`() {
+  fun `former projects, stages and rhythm pages lead to the planning page`() {
     owner()
 
-    given().`when`().get("/ui/me/stages").then()
+    listOf("/ui/me/projects", "/ui/me/stages", "/ui/me/stages/rhythm").forEach { path ->
+      given().redirects().follow(false).`when`().get(path).then()
+        .statusCode(303)
+        .header("Location", endsWith("/ui/me/planning"))
+    }
+  }
+
+  @Test
+  fun `planning page shows stages, project tree and rhythm in the dashboard style`() {
+    owner()
+
+    given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
-      .body(containsString("""data-testid="stage-rhythm-link""""))
-    given().`when`().get("/ui/me/stages/rhythm").then()
+      .contentType(containsString("text/html"))
+      .body(
+        containsString("<title>Planen</title>"),
+        containsString("/dashboard/dashboard.css"),
+        containsString("/dashboard/planning.css"),
+        containsString("/dashboard/planning.js"),
+        containsString("""name="csrf-token""""),
+        containsString("""id="plan-stages""""),
+        containsString("""data-testid="project-tree""""),
+        containsString("""id="planningForm""""),
+        containsString("""href="/ui/dashboard""""),
+      )
+    given().`when`().get("/ui/me/planning/body").then()
       .statusCode(200)
-      .body(containsString("""data-testid="breadcrumb-stages""""))
-    given().`when`().get("/ui/me").then()
-      .statusCode(200)
-      .body(not(containsString("""href="/ui/me/stages/rhythm"""")))
+      .body(containsString("""id="plan-rhythm""""), not(containsString("<title>")))
   }
 }

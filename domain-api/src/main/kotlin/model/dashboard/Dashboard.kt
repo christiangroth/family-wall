@@ -69,9 +69,14 @@ data class DashboardDay(
   )
 }
 
-data class DashboardFocusStage(val name: String, val start: LocalDate, val end: LocalDate)
-data class DashboardFocusGoal(val title: String, val due: LocalDate?, val done: Boolean)
-data class DashboardFocusProject(val name: String, val goals: List<DashboardFocusGoal>)
+/** The stage of the user's planning rhythm the dashboard day falls into; [end] is its last day (inclusive). */
+data class DashboardFocusStage(val start: LocalDate, val end: LocalDate)
+
+/** A goal of a focus project; ids are those of the project goal, so the dashboard can change it directly. */
+data class DashboardFocusGoal(val id: String, val title: String, val due: LocalDate?, val done: Boolean)
+data class DashboardFocusProject(val id: String, val name: String, val goals: List<DashboardFocusGoal>)
+
+/** The user's own focus: the current stage with the projects planned for it. */
 data class DashboardFocus(val stage: DashboardFocusStage, val projects: List<DashboardFocusProject>)
 
 data class DashboardBirthday(val date: LocalDate, val name: String, val age: Int)
@@ -83,7 +88,6 @@ data class DashboardSystem(val name: String, val status: DashboardSystemStatus, 
 /** Raw dashboard content delivered by a [de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort], before privacy rules are applied. */
 data class DashboardSourceData(
   val days: List<DashboardDay>,
-  val focus: DashboardFocus?,
   val birthdays: List<DashboardBirthday>,
   val systems: List<DashboardSystem>,
   val sampleWeather: WeatherForecast?,

@@ -104,18 +104,6 @@ interface PersonalMessages {
   fun projectsCardTitle(): String
 
   @Message
-  fun projectsCardDescription(): String
-
-  @Message
-  fun projectsBreadcrumbLabel(): String
-
-  @Message
-  fun projectsHeading(): String
-
-  @Message
-  fun projectsDescription(): String
-
-  @Message
   fun projectsEmptyMessage(): String
 
   @Message
@@ -288,12 +276,6 @@ interface PersonalMessages {
   fun planningCardNotConfigured(): String
 
   @Message
-  fun planningBreadcrumbLabel(): String
-
-  @Message
-  fun planningHeading(): String
-
-  @Message
   fun planningDescription(): String
 
   @Message
@@ -357,18 +339,6 @@ interface PersonalMessages {
   fun planningInvalidRuleError(): String
 
   // -- stage planning ---------------------------------------------------
-
-  @Message
-  fun stagesCardTitle(): String
-
-  @Message
-  fun stagesCardDescription(): String
-
-  @Message
-  fun stagesBreadcrumbLabel(): String
-
-  @Message
-  fun stagesHeading(): String
 
   @Message
   fun stagesDescription(): String
@@ -615,4 +585,18 @@ interface PersonalMessages {
 
   @Message
   fun dashboardWeekdaysLong(): String
+
+  // -- planning page -----------------------------------------------------------
+
+  @Message
+  fun planPageTitle(): String
+
+  @Message
+  fun planPageDescription(): String
+
+  @Message
+  fun planBackToDashboard(): String
+
+  @Message
+  fun planCardDescription(): String
 }

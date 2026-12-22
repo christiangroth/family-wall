@@ -1,15 +1,12 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
 import arrow.core.Either
-import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
-import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.StagePlanningError
 import de.chrgroth.familywall.domain.port.`in`.planning.StagePlanningPort
-import de.chrgroth.familywall.domain.port.`in`.project.ProjectManagementPort
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -40,28 +37,14 @@ class StageResource {
   private lateinit var stagePlanning: StagePlanningPort
 
   @Inject
-  private lateinit var projectManagement: ProjectManagementPort
-
-  @Inject
   private lateinit var messages: PersonalMessages
 
   @Inject
   private lateinit var httpResponseMetrics: HttpResponseMetrics
 
-  // -- HTML pages --------------------------------------------------------
-
+  /** The stage planning is part of the planning page now. */
   @GET
-  @Produces(MediaType.TEXT_HTML)
-  fun stages(): Response = httpResponseMetrics.timed("page.personal.stages") {
-    Response.ok(PersonalTemplates.stages(stagePlanningView())).build()
-  }
-
-  @GET
-  @Path("/board")
-  @Produces(MediaType.TEXT_HTML)
-  fun board(): Response = httpResponseMetrics.timed("fragment.personal.stage-board") {
-    Response.ok(PersonalTemplates.`stages$stage_board`(stagePlanningView())).build()
-  }
+  fun stages(): Response = Response.seeOther(PLAN_PAGE_URI).build()
 
   // -- JSON mutation endpoints --------------------------------------------
 
@@ -110,12 +93,6 @@ class StageResource {
   // -- helpers -------------------------------------------------------------
 
   private fun currentUsername(): String = securityIdentity.principal.name
-
-  private fun stagePlanningView(): StagePlanningView {
-    val overview = stagePlanning.getOverview(currentUsername(), LocalDate.now()).getOrElse { null }
-    val projects = projectManagement.listProjects(currentUsername()).getOrElse { emptyList() }
-    return overview.toStagePlanningView(projects)
-  }
 
   private fun withStageStart(value: String, action: (LocalDate) -> Response): Response {
     val start = try {

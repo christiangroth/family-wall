@@ -250,6 +250,18 @@ class ProjectManagementServiceTests {
   }
 
   @Test
+  fun `should change only the due date of a goal`() {
+    withGoal()
+    val due = LocalDate.parse("2026-10-20")
+
+    service.setGoalDueDate("owner", server.id.value, goal.id.value, due)
+    assertThat(saved.captured.goals.single()).isEqualTo(goal.copy(dueDate = due))
+
+    service.setGoalDueDate("owner", server.id.value, goal.id.value, null)
+    assertThat(saved.captured.goals.single()).isEqualTo(goal.copy(dueDate = null))
+  }
+
+  @Test
   fun `should report unknown goals and goals of other users projects`() {
     withGoal()
 
@@ -257,5 +269,7 @@ class ProjectManagementServiceTests {
     assertThat(service.deleteGoal("owner", server.id.value, "unknown")).isEqualTo(ProjectError.GOAL_NOT_FOUND.left())
     assertThat(service.addGoal("stranger", server.id.value, "Hack", null)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
     assertThat(service.deleteGoal("stranger", server.id.value, goal.id.value)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
+    assertThat(service.setGoalDueDate("owner", server.id.value, "unknown", today)).isEqualTo(ProjectError.GOAL_NOT_FOUND.left())
+    assertThat(service.setGoalDueDate("stranger", server.id.value, goal.id.value, today)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
   }
 }

@@ -1,9 +1,7 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
-import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.ApiResult
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
-import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.PlanningError
 import de.chrgroth.familywall.domain.model.planning.PlanningRhythmUnit
@@ -44,18 +42,9 @@ class PlanningResource {
   @Inject
   private lateinit var httpResponseMetrics: HttpResponseMetrics
 
+  /** The rhythm settings are part of the planning page now. */
   @GET
-  @Produces(MediaType.TEXT_HTML)
-  fun planning(): Response = httpResponseMetrics.timed("page.personal.planning") {
-    Response.ok(PersonalTemplates.planning(planningView())).build()
-  }
-
-  @GET
-  @Path("/stages")
-  @Produces(MediaType.TEXT_HTML)
-  fun stages(): Response = httpResponseMetrics.timed("fragment.personal.planning-stages") {
-    Response.ok(PersonalTemplates.`planning$stages`(planningView())).build()
-  }
+  fun planning(): Response = Response.seeOther(PLAN_PAGE_URI).build()
 
   @POST
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
@@ -67,9 +56,6 @@ class PlanningResource {
       ifRight = { Response.ok(ApiResult(true, messages.planningSavedMessage())).build() },
     )
   }
-
-  private fun planningView(): PlanningView =
-    planningManagement.getOverview(securityIdentity.principal.name, LocalDate.now()).getOrElse { null }.toPlanningView()
 
   private fun errorMessage(code: String): String = when (code) {
     PlanningError.INVALID_LENGTH.code -> messages.planningInvalidLengthError()

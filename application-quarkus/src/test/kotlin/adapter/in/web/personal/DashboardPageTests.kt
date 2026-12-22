@@ -99,7 +99,7 @@ class DashboardPageTests {
       .body("todoLists.name", hasItem("Routinen"))
       .body("weather.location", equalTo("Zuhause (Beispiel)"))
       .body("weather.hourly", hasSize<Any>(6))
-      .body("focus.projects", hasSize<Any>(3))
+      .body("focus", nullValue())
       .body("birthdays[0].inDays", equalTo(5))
       .body("systems.name", not(hasItem("Alerts")))
       .body("systems.status", hasItem("warn"))
