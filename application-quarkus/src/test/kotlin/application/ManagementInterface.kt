@@ -13,7 +13,11 @@ object ManagementInterface {
   private const val DEFAULT_TEST_PORT = 9001
 
   val testPort: Int
-    get() = ConfigProvider.getConfig().getOptionalValue("quarkus.management.test-port", Int::class.java).orElse(DEFAULT_TEST_PORT)
+    get() = ConfigProvider.getConfig()
+      .getOptionalValue("quarkus.management.test-port", Int::class.java)
+      .orElse(DEFAULT_TEST_PORT)
+      .takeIf { it > 0 }
+      ?: DEFAULT_TEST_PORT
 
   fun givenManagement(): RequestSpecification = given().port(testPort)
 }

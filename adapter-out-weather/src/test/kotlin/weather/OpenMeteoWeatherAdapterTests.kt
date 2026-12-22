@@ -119,4 +119,17 @@ class OpenMeteoWeatherAdapterTests {
     responseBody.set("{}")
     assertThat(adapter.fetchForecast(48.1, 11.5).leftOrNull()).isEqualTo(WeatherError.REMOTE_FAILURE)
   }
+
+  @Test
+  fun `fetchForecast accepts response without optional hourly and daily sections`() {
+    responseBody.set(
+      """{"current":{"time":"2026-12-22T10:30","temperature_2m":3.2,"apparent_temperature":-0.8,"weather_code":3,"wind_speed_10m":18.4}}""",
+    )
+
+    val forecast = adapter.fetchForecast(48.1, 11.5).getOrNull()!!
+
+    assertThat(forecast.current.temperatureCelsius).isEqualTo(3.2)
+    assertThat(forecast.hourly).isEmpty()
+    assertThat(forecast.daily).isEmpty()
+  }
 }

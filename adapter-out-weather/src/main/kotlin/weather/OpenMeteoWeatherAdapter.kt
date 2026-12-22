@@ -47,8 +47,8 @@ internal data class GeocodingResultDto(
 internal data class ForecastResponseDto(
   val timezone: String = "UTC",
   val current: ForecastCurrentDto,
-  val hourly: ForecastHourlyDto,
-  val daily: ForecastDailyDto,
+  val hourly: ForecastHourlyDto = ForecastHourlyDto(),
+  val daily: ForecastDailyDto = ForecastDailyDto(),
 )
 
 @Serializable
