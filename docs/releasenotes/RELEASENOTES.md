@@ -1,3 +1,12 @@
+# 0.29.0 (2026.12.22)
+
+## New Features
+* Geburtstage der nächsten vier Wochen werden aus dem Nextcloud-Geburtstagskalender gelesen, inklusive Alter, sofern das Geburtsjahr bekannt ist.
+
+
+
+---
+
 # 0.28.0 (2026.12.22)
 
 ## New Features
