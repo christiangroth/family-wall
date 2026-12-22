@@ -26,9 +26,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 @Suppress("TooGenericExceptionCaught")
 class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : NextcloudClientPort, CalendarObjectsPort {
   private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
-  private val cache = mutableMapOf<String, CachedObjects>()
-
-  private data class CachedObjects(val ctag: String?, val kind: CalendarObjectKind, val range: FetchWindow, val items: List<CalendarObject>)
+  private val cache = CalendarObjectsCache()
 
   @Synchronized
   override fun fetch(connection: NextcloudConnection, calendarHref: String, kind: CalendarObjectKind, range: FetchWindow): Either<DomainError, List<CalendarObject>> = try {
@@ -37,13 +35,13 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
     val url = resolve(connection.serverUrl, calendarHref)
     val props = propfind(url, "<d:getctag/>", "0", auth)
     val ctag = props.getElementsByTagNameNS("*", "getctag").item(0)?.textContent
-    val key = "${connection.ownerId}:$calendarHref"
-    cache[key]?.takeIf { it.ctag == ctag && it.kind == kind && it.range == range }?.items?.right() ?: run {
+    val key = "${connection.ownerId}:${calendarHref}"
+    cache.get(key, ctag, kind, range)?.right() ?: run {
       val query = calendarQuery(kind, range)
       val response = request("REPORT", url, query, "application/xml", mapOf("Depth" to "1", "Authorization" to auth))
       if (response.statusCode() !in 200..299) return NextcloudError.REMOTE_FAILURE.left()
       val items = parseCalendarObjects(parse(response.body()), kind)
-      cache[key] = CachedObjects(ctag, kind, range, items)
+      cache.put(key, ctag, kind, range, items)
       items.right()
     }
   } catch (_: Exception) { NextcloudError.REMOTE_FAILURE.left() }
