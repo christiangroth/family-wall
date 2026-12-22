@@ -23,6 +23,12 @@ class NextcloudConnectionPageTests {
     given().`when`().get("/ui/me/connections").then()
       .statusCode(200)
       .contentType(containsString("text/html"))
-      .body(containsString("Nextcloud"), containsString("Verbinden"))
+      .body(
+        containsString("Nextcloud"),
+        containsString("Verbinden"),
+        containsString("Nicht verbunden"),
+        containsString("""data-connect-failed-message="Verbindung konnte nicht gestartet werden.""""),
+        containsString("""data-pending-message="Bitte in Nextcloud anmelden. Diese Seite prüft die Verbindung…""""),
+      )
   }
 }
