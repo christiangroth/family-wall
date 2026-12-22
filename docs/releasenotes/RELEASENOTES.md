@@ -1,3 +1,31 @@
+# 0.27.0 (2026.12.22)
+
+## New Features
+* Termine und fällige TODOs aus Nextcloud-Kalendern werden für das persönliche Dashboard bereitgestellt.
+* Nach dem Anmelden öffnet sich das persönliche Dashboard: Termine, TODOs, Wetter, Systeme, Geburtstage, Fokus und Auslastung auf einen Blick, vorerst mit Beispieldaten.
+* Das Dashboard passt sich an Quer- und Hochformat sowie das Handy an (mit Reitern), kennt Hell und Dunkel und blättert durch die nächsten vier Wochen.
+* Ist ein Wetter-Ort hinterlegt, zeigt das Dashboard das echte Wetter.
+* Der Status verbundener Grafana-Systeme wird aus passenden Prometheus-Metriken abgeleitet und zeigt pro System eine Kennzahl.
+* Warn- und kritische Schwellen berücksichtigen die individuellen Einstellungen; fehlende Messwerte werden als unbekannt angezeigt.
+* Grafana-Systeme lassen sich anhand ihrer Metriken erkennen und mit Statusvorlagen überwachen.
+* Nextcloud-Kalender und Aufgaben lassen sich jetzt über den sicheren Anmeldefluss verbinden und nach eigenen Rollen konfigurieren.
+* Wetter-Vorhersage über Open-Meteo mit Ortssuche im Bereich „Verbindungen“ ergänzt.
+
+## Bugfixes / Chore
+* Agent instructions consolidated into AGENTS.md, shared by all coding agents.
+* Stabilität der automatischen Tests verbessert.
+* Texte der Verbindungen-Seite vereinheitlicht.
+* Konzept und Mockup für den Umbau zum persönlichen Dashboard dokumentiert.
+* Freestyle-Pläne wurden entfernt.
+* Familien, Familienkalender, Einladungen und Slack-Benachrichtigungen wurden entfernt; nach dem Login öffnet sich der persönliche Bereich.
+* Persönliche Kalenderquellen, die Etappen-Kalenderansicht und die Arbeitszeiten wurden entfernt.
+* Die Seiten Logs, Konfiguration und MongoDB-Viewer wurden entfernt; die Health-Seite zeigt nur noch das Wesentliche.
+* Ergebnisse des technischen Spikes zu Nextcloud und Grafana im Konzept dokumentiert.
+
+
+
+---
+
 # 0.26.5 (2026.11.13)
 
 ## Bugfixes / Chore
