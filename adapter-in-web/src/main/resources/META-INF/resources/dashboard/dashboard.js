@@ -270,7 +270,8 @@ function renderFocus() {
     `<form class="fadd" data-p="${esc(p.id)}" autocomplete="off"><input type="text" maxlength="250" data-p="${esc(p.id)}" placeholder="+ Ziel" aria-label="Neues Ziel für ${esc(p.name)}" enterkeyhint="done"></form></section>`;
   const body = F.projects.length ? `<div class="fprojs">${F.projects.map(proj).join('')}</div>`
     : `<div class="fempty"><p>Für diese Etappe sind noch keine Projekte geplant.</p></div>`;
-  focusEl.innerHTML = `<div class="ph"><h2>Fokus</h2><span class="fst" title="${dm(F.stage.start)}–${dm(F.stage.end)}${F.stage.end.slice(0,4)}">${esc(F.stage.name)} · <b>noch ${left} ${left === 1 ? 'Tag' : 'Tage'}</b></span>${plan}</div>` +
+  focusEl.innerHTML = `<div class="ph"><h2>Fokus</h2>${plan}</div>` +
+    `<p class="fstage" title="Etappe ${dm(F.stage.start)}–${dm(F.stage.end)}${F.stage.end.slice(0,4)}">Etappe ${esc(F.stage.name)} · <b>noch ${left} ${left === 1 ? 'Tag' : 'Tage'}</b></p>` +
     `<p class="fmsg" role="alert" hidden></p>${body}`;
   focusEl.querySelectorAll('.fadd input').forEach(i => { if (typed[i.dataset.p]) i.value = typed[i.dataset.p]; if (active === i.dataset.p) i.focus(); });
 }
