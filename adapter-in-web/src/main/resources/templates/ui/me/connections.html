@@ -1,40 +1,40 @@
 {#include layout.html}
-  {#title}{appName} – Verbindungen{/title}
+  {#title}{appName} – {personal:connectionsHeading()}{/title}
   {#content}
   <main class="app-page-container py-4 px-3 px-md-4">
     <nav aria-label="breadcrumb" class="page-breadcrumb"><ol class="breadcrumb">
       {#breadcrumb-home homeUrl="/ui/me" homeLabel="Family Wall" /}
-      <li class="breadcrumb-item"><a href="/ui/me">Persönlicher Bereich</a></li>
-      <li class="breadcrumb-item active" aria-current="page">Verbindungen</li>
+      <li class="breadcrumb-item"><a href="/ui/me">{personal:personalAreaBreadcrumbLabel()}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{personal:connectionsBreadcrumbLabel()}</li>
     </ol></nav>
-    <h1 class="fs-4 fw-semibold mb-3">Verbindungen</h1>
+    <h1 class="fs-4 fw-semibold mb-3">{personal:connectionsHeading()}</h1>
     <section class="card app-card p-4">
-      <h2 class="fs-5">Nextcloud</h2>
-      <div id="nc-status" class="mb-3">{#if connection}{connection.status}{#else}Nicht verbunden{/if}</div>
+      <h2 class="fs-5">{personal:connectionsNextcloudHeading()}</h2>
+      <div id="nc-status" class="mb-3">{#if connection}{connection.status}{#else}{personal:connectionsStatusDisconnected()}{/if}</div>
       <form id="nc-connect" class="d-flex gap-2">
-        <label class="visually-hidden" for="nc-server">Server-Adresse</label>
-        <input id="nc-server" class="form-control" type="url" placeholder="https://cloud.example.org" value="{#if connection}{connection.serverUrl}{/if}" required>
-        <button class="btn btn-primary" type="submit">Verbinden</button>
+        <label class="visually-hidden" for="nc-server">{personal:connectionsServerUrlLabel()}</label>
+        <input id="nc-server" class="form-control" type="url" placeholder="{personal:connectionsServerUrlPlaceholder()}" value="{#if connection}{connection.serverUrl}{/if}" required>
+        <button class="btn btn-primary" type="submit">{personal:connectionsConnectButton()}</button>
       </form>
-      <div id="nc-login" class="my-3"></div>
+      <div id="nc-login" class="my-3" data-pending-message="{personal:connectionsLoginPendingMessage()}"></div>
       {#if connection}
       {#if connection.status == 'CONNECTED'}
       <div class="d-flex gap-2 my-3">
-        <button id="nc-discover" class="btn btn-outline-primary" type="button">Neu erkennen</button>
-        <button id="nc-disconnect" class="btn btn-outline-danger" type="button">Trennen</button>
+        <button id="nc-discover" class="btn btn-outline-primary" type="button">{personal:connectionsDiscoverButton()}</button>
+        <button id="nc-disconnect" class="btn btn-outline-danger" type="button">{personal:connectionsDisconnectButton()}</button>
       </div>
-      <label class="form-label" for="nc-default">Standardrolle für neue Listen</label>
-      <select class="form-select mb-3" id="nc-default" data-value="{connection.defaultRole}"><option value="SHOW">Anzeigen</option><option value="HIDE">Ausblenden</option></select>
-      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>Kalender / Liste</th><th>Rolle</th><th>Immer privat</th></tr></thead><tbody>
+      <label class="form-label" for="nc-default">{personal:connectionsDefaultRoleLabel()}</label>
+      <select class="form-select mb-3" id="nc-default" data-value="{connection.defaultRole}"><option value="SHOW">{personal:connectionsDefaultRoleShow()}</option><option value="HIDE">{personal:connectionsDefaultRoleHide()}</option></select>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{personal:connectionsTableCalendarHeader()}</th><th>{personal:connectionsTableRoleHeader()}</th><th>{personal:connectionsTablePrivateHeader()}</th></tr></thead><tbody>
         {#for item in connection.calendars}
         <tr><td>{item.calendar.name}</td><td><select class="form-select nc-role" data-uri="{item.calendar.uri}" data-role="{item.role}">
-          <option value="EVENTS">Termine</option><option value="TODOS">TODO-Liste</option><option value="TODOS_OPTIONAL">TODO-Liste (optional, eingeklappt)</option><option value="BIRTHDAYS">Geburtstage</option><option value="HIDDEN">Ausblenden</option>
-        </select></td><td><input class="form-check-input nc-private" type="checkbox" data-uri="{item.calendar.uri}" {#if item.alwaysPrivate}checked{/if} aria-label="Immer privat"></td></tr>
+          <option value="EVENTS">{personal:connectionsRoleEvents()}</option><option value="TODOS">{personal:connectionsRoleTodos()}</option><option value="TODOS_OPTIONAL">{personal:connectionsRoleTodosOptional()}</option><option value="BIRTHDAYS">{personal:connectionsRoleBirthdays()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
+        </select></td><td><input class="form-check-input nc-private" type="checkbox" data-uri="{item.calendar.uri}" {#if item.alwaysPrivate}checked{/if} aria-label="{personal:connectionsTablePrivateHeader()}"></td></tr>
         {/for}
       </tbody></table></div>
       {/if}
       {/if}
-      <div id="nc-error" class="text-danger" role="alert"></div>
+      <div id="nc-error" class="text-danger" role="alert" data-connect-failed-message="{personal:connectionsConnectFailedMessage()}"></div>
     </section>
   </main>
   {/content}
@@ -49,12 +49,13 @@
         request.send(body || '');
       });
       const error = document.getElementById('nc-error');
+      const login = document.getElementById('nc-login');
       document.querySelectorAll('.nc-role').forEach(select => { select.value = select.dataset.role; });
       const defaultSelect = document.getElementById('nc-default'); if (defaultSelect) defaultSelect.value = defaultSelect.dataset.value;
       document.getElementById('nc-connect').addEventListener('submit', async event => {
         event.preventDefault(); const response = await send('connect', new URLSearchParams([['serverUrl', document.getElementById('nc-server').value]]));
-        if (!response.ok) { error.textContent = 'Verbindung konnte nicht gestartet werden.'; return; }
-        const result = await response.json(); window.open(result.loginUrl, '_blank', 'noopener'); document.getElementById('nc-login').textContent = 'Bitte in Nextcloud anmelden. Diese Seite prüft die Verbindung…';
+        if (!response.ok) { error.textContent = error.dataset.connectFailedMessage; return; }
+        const result = await response.json(); window.open(result.loginUrl, '_blank', 'noopener'); login.textContent = login.dataset.pendingMessage;
         const timer = setInterval(async () => { const poll = await send('poll'); if (!poll.ok) return; const state = await poll.json(); if (state.status === 'CONNECTED') { clearInterval(timer); location.reload(); } }, 2000);
       });
       document.getElementById('nc-discover')?.addEventListener('click', async () => { await send('discover'); location.reload(); });

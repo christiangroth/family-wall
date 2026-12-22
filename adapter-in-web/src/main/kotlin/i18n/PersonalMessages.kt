@@ -450,14 +450,78 @@ interface PersonalMessages {
 
   // -- stage calendar ---------------------------------------------------
 
+  // -- connections ---------------------------------------------------
 
+  @Message
+  fun connectionsCardTitle(): String
 
+  @Message
+  fun connectionsCardDescription(): String
 
+  @Message
+  fun connectionsBreadcrumbLabel(): String
 
+  @Message
+  fun connectionsHeading(): String
 
+  @Message
+  fun connectionsNextcloudHeading(): String
 
+  @Message
+  fun connectionsStatusDisconnected(): String
 
+  @Message
+  fun connectionsServerUrlLabel(): String
 
+  @Message
+  fun connectionsServerUrlPlaceholder(): String
 
+  @Message
+  fun connectionsConnectButton(): String
+
+  @Message
+  fun connectionsDiscoverButton(): String
+
+  @Message
+  fun connectionsDisconnectButton(): String
+
+  @Message
+  fun connectionsDefaultRoleLabel(): String
+
+  @Message
+  fun connectionsDefaultRoleShow(): String
+
+  @Message
+  fun connectionsDefaultRoleHide(): String
+
+  @Message
+  fun connectionsTableCalendarHeader(): String
+
+  @Message
+  fun connectionsTableRoleHeader(): String
+
+  @Message
+  fun connectionsTablePrivateHeader(): String
+
+  @Message
+  fun connectionsRoleEvents(): String
+
+  @Message
+  fun connectionsRoleTodos(): String
+
+  @Message
+  fun connectionsRoleTodosOptional(): String
+
+  @Message
+  fun connectionsRoleBirthdays(): String
+
+  @Message
+  fun connectionsRoleHidden(): String
+
+  @Message
+  fun connectionsConnectFailedMessage(): String
+
+  @Message
+  fun connectionsLoginPendingMessage(): String
 
 }
