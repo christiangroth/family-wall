@@ -2,9 +2,23 @@ package de.chrgroth.familywall.adapter.out.nextcloud
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import javax.xml.parsers.DocumentBuilderFactory
 
 class NextcloudHttpAdapterTests {
+  @Test
+  fun `parses multistatus calendar data through existing parser`() {
+    val xml = javaClass.getResourceAsStream("/nextcloud-calendar-data.xml")!!.use { it.readBytes() }
+    val document = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(xml.inputStream())
+    val adapter = NextcloudHttpAdapter()
+
+    val events = adapter.parseCalendarObjects(document, CalendarObjectKind.VEVENT)
+    val tasks = adapter.parseCalendarObjects(document, CalendarObjectKind.VTODO)
+
+    assertThat(events).hasSize(2)
+    assertThat(tasks).hasSize(3)
+  }
+
   @Test
   fun `parses calendar props including components change tokens and shared status`() {
     val xml = javaClass.getResourceAsStream("/nextcloud-calendar-propfind.xml")!!.use { it.readBytes() }

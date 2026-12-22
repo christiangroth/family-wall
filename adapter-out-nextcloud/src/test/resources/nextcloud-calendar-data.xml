@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  <d:response><d:href>/cal/</d:href><d:propstat><d:prop><c:calendar-data>BEGIN:VCALENDAR&#13;&#10;BEGIN:VEVENT&#13;&#10;SUMMARY:Expanded&#13;&#10;DTSTART:20261222T100000Z&#13;&#10;DTEND:20261222T110000Z&#13;&#10;UID:e1&#13;&#10;RECURRENCE-ID:20261222T100000Z&#13;&#10;END:VEVENT&#13;&#10;BEGIN:VEVENT&#13;&#10;SUMMARY:Expanded 2&#13;&#10;DTSTART:20261229T100000Z&#13;&#10;DTEND:20261229T110000Z&#13;&#10;UID:e1&#13;&#10;RECURRENCE-ID:20261229T100000Z&#13;&#10;END:VEVENT&#13;&#10;BEGIN:VTODO&#13;&#10;SUMMARY:Recurring task&#13;&#10;DTSTART:20261222T100000Z&#13;&#10;DUE:20261222T110000Z&#13;&#10;RRULE:FREQ=WEEKLY;COUNT=3&#13;&#10;END:VTODO&#13;&#10;END:VCALENDAR</c:calendar-data></d:prop></d:propstat></d:response>
+</d:multistatus>
