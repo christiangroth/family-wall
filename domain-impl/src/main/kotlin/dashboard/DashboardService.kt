@@ -11,6 +11,7 @@ import de.chrgroth.familywall.domain.model.dashboard.DashboardDay
 import de.chrgroth.familywall.domain.model.dashboard.DashboardSnapshot
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.model.weather.WeatherForecast
+import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardFocusPort
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardPort
 import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
@@ -25,16 +26,19 @@ import java.time.temporal.ChronoUnit
 /**
  * Assembles the personal dashboard: validates the requested range, loads the content from the [DashboardDataPort], strips private entries
  * down to time, calendar/list and the private flag, and adds the real weather when the user configured a location (sample weather otherwise).
+ * The focus comes from the user's own planning ([DashboardFocusPort]).
  */
 @ApplicationScoped
 class DashboardService @Inject constructor(
   private val users: UserRepositoryPort,
   private val data: DashboardDataPort,
   private val weather: WeatherQueryPort,
+  private val focus: DashboardFocusPort,
 ) : DashboardPort {
   private var clock: Clock = Clock.systemDefaultZone()
 
-  internal constructor(users: UserRepositoryPort, data: DashboardDataPort, weather: WeatherQueryPort, clock: Clock) : this(users, data, weather) {
+  internal constructor(users: UserRepositoryPort, data: DashboardDataPort, weather: WeatherQueryPort, focus: DashboardFocusPort, clock: Clock) :
+    this(users, data, weather, focus) {
     this.clock = clock
   }
 
@@ -55,7 +59,7 @@ class DashboardService @Inject constructor(
       to = to,
       days = source.days.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }.sortedBy(DashboardDay::date).map(DashboardDay::stripped),
       weather = weatherFor(username, source.sampleWeather),
-      focus = source.focus,
+      focus = focus.getFocus(username, now.toLocalDate()).getOrNull(),
       birthdays = source.birthdays.filter { ChronoUnit.DAYS.between(now.toLocalDate(), it.date) in 0 until DASHBOARD_MAX_DAYS }.sortedBy { it.date },
       systems = source.systems,
     ).right()

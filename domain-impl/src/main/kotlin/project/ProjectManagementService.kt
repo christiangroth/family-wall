@@ -120,6 +120,9 @@ class ProjectManagementService(
     return updateGoal(username, projectId, goalId) { it.copy(text = validText, dueDate = dueDate) }
   }
 
+  override fun setGoalDueDate(username: String, projectId: String, goalId: String, dueDate: LocalDate?): Either<DomainError, Project> =
+    updateGoal(username, projectId, goalId) { it.copy(dueDate = dueDate) }
+
   override fun setGoalStatus(username: String, projectId: String, goalId: String, status: ProjectGoalStatus): Either<DomainError, Project> =
     updateGoal(username, projectId, goalId) { it.copy(status = status) }
 

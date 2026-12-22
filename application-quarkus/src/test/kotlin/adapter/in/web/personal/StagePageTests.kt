@@ -64,7 +64,7 @@ class StagePageTests {
   fun `stages page asks for a rhythm first`() {
     freshOwner()
 
-    given().`when`().get("/ui/me/stages").then()
+    given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
       .body(containsString("""data-testid="stages-not-configured""""))
   }
@@ -78,7 +78,7 @@ class StagePageTests {
     val current = rhythm.stageContaining(LocalDate.now())
     val next = rhythm.stageAfter(current)
 
-    given().`when`().get("/ui/me/stages").then()
+    given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
       .body(containsString("""data-testid="stage-card-current""""))
       .body(containsString("""data-testid="stage-card-next""""))
@@ -94,7 +94,7 @@ class StagePageTests {
     assertThat(plan.stage).isEqualTo(next)
     assertThat(plan.entryFor(music.id)!!.goals.map { it.text }).containsExactly("Drei Songs aufnehmen")
 
-    given().`when`().get("/ui/me/stages/board").then()
+    given().`when`().get("/ui/me/planning/body").then()
       .statusCode(200)
       .body(containsString("Drei Songs aufnehmen"))
       .body(containsString("""<option value="Album fertig">"""))
@@ -111,7 +111,7 @@ class StagePageTests {
     val music = project(owner, "Musik")
     stagePlanRepository.save(StagePlan(owner.id, past, listOf(StagePlanEntry(music.id))))
 
-    given().`when`().get("/ui/me/stages").then().body(containsString("""data-testid="stage-history-entry""""))
+    given().`when`().get("/ui/me/planning").then().body(containsString("""data-testid="stage-history-entry""""))
     given().contentType("application/x-www-form-urlencoded").formParam("projectId", music.id.value)
       .`when`().put("/ui/me/stages/${past.start}/projects").then().body(containsString(""""ok":false"""))
   }

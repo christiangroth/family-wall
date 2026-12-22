@@ -39,12 +39,11 @@ class DashboardSampleAdapterTests {
   }
 
   @Test
-  fun `has no alerts system, birthdays and focus relative to today and sample weather`() {
+  fun `has no alerts system, birthdays relative to today and sample weather`() {
     val data = adapter.load("alice", today, today, now)
 
     assertThat(data.systems.map { it.name }).doesNotContain("Alerts").contains("Server")
     assertThat(data.birthdays.map { it.date }).allSatisfy { assertThat(it).isAfter(today).isBefore(today.plusDays(29)) }
-    assertThat(data.focus!!.stage.start).isBefore(today)
     assertThat(data.sampleWeather!!.hourly.first().time).isEqualTo(LocalDateTime.of(2027, 3, 9, 8, 0))
     assertThat(data.sampleWeather!!.days.first().date).isEqualTo(LocalDate.of(2027, 3, 10))
   }

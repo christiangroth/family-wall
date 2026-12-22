@@ -5,6 +5,7 @@ import de.chrgroth.familywall.domain.model.dashboard.DashboardAllDayEvent
 import de.chrgroth.familywall.domain.model.dashboard.DashboardBaseline
 import de.chrgroth.familywall.domain.model.dashboard.DashboardDay
 import de.chrgroth.familywall.domain.model.dashboard.DashboardEvent
+import de.chrgroth.familywall.domain.model.dashboard.DashboardFocus
 import de.chrgroth.familywall.domain.model.dashboard.DashboardSnapshot
 import de.chrgroth.familywall.domain.model.dashboard.DashboardTodo
 import de.chrgroth.familywall.domain.model.dashboard.DashboardTodoList
@@ -91,10 +92,10 @@ data class DashboardLoadDto(val method: String, val days: List<DashboardLoadDayD
 data class DashboardFocusStageDto(val name: String, val start: String, val end: String)
 
 @RegisterForReflection
-data class DashboardFocusGoalDto(val title: String, val due: String?, val done: Boolean)
+data class DashboardFocusGoalDto(val id: String, val title: String, val due: String?, val done: Boolean)
 
 @RegisterForReflection
-data class DashboardFocusProjectDto(val name: String, val goals: List<DashboardFocusGoalDto>)
+data class DashboardFocusProjectDto(val id: String, val name: String, val goals: List<DashboardFocusGoalDto>)
 
 @RegisterForReflection
 data class DashboardFocusDto(val stage: DashboardFocusStageDto, val projects: List<DashboardFocusProjectDto>)
@@ -138,6 +139,7 @@ object DashboardDtoMapper {
   private const val HOURLY_ENTRIES = 6
   private const val HOURLY_STEP = 2
   private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+  private val STAGE_DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.")
   private val NOW: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss")
 
   fun map(snapshot: DashboardSnapshot, labels: DashboardLabels): DashboardDto {
@@ -156,12 +158,7 @@ object DashboardDtoMapper {
       },
       days = snapshot.days.drop(1).map(::day),
       todoLists = first.todoLists.map(::todoList),
-      focus = snapshot.focus?.let { focus ->
-        DashboardFocusDto(
-          DashboardFocusStageDto(focus.stage.name, focus.stage.start.toString(), focus.stage.end.toString()),
-          focus.projects.map { p -> DashboardFocusProjectDto(p.name, p.goals.map { DashboardFocusGoalDto(it.title, it.due?.toString(), it.done) }) },
-        )
-      },
+      focus = snapshot.focus?.let(::focus),
       birthdays = snapshot.birthdays.map { DashboardBirthdayDto(it.date.toString(), it.name, it.age, ChronoUnit.DAYS.between(today, it.date)) },
       load = DashboardLoadDto(
         labels.loadMethod,
@@ -177,6 +174,12 @@ object DashboardDtoMapper {
       systems = snapshot.systems.map { DashboardSystemDto(it.name, it.status.name.lowercase(), it.metric, it.label, it.detail) },
     )
   }
+
+  /** The stage is named by its period, e.g. "14.12.–27.12.". */
+  fun focus(f: DashboardFocus) = DashboardFocusDto(
+    DashboardFocusStageDto("${STAGE_DAY.format(f.stage.start)}–${STAGE_DAY.format(f.stage.end)}", f.stage.start.toString(), f.stage.end.toString()),
+    f.projects.map { p -> DashboardFocusProjectDto(p.id, p.name, p.goals.map { DashboardFocusGoalDto(it.id, it.title, it.due?.toString(), it.done) }) },
+  )
 
   private fun baseline(b: DashboardBaseline) = DashboardBaselineDto(b.median, b.p25, b.p75)
 
