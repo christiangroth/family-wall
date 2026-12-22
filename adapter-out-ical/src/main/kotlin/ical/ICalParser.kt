@@ -89,6 +89,7 @@ object ICalParser {
     var location: String? = null
     var url: String? = null
     var privateClass = false
+    var customProperties = mutableMapOf<String, String>()
     var inEvent = false
 
     unfoldLines(icalContent).forEach { line ->
@@ -104,6 +105,7 @@ object ICalParser {
           location = null
           url = null
           privateClass = false
+          customProperties = mutableMapOf()
         }
 
         line == "END:VEVENT" -> {
@@ -114,7 +116,7 @@ object ICalParser {
           if (resolvedTitle != null && resolvedStart != null && resolvedEnd != null) {
             val excluded = excludedInstants(exdateLines, resolvedStart.zone)
             events += eventOccurrences(resolvedTitle, resolvedStart, resolvedEnd.toInstant(), rruleLine, excluded, effectiveWindow)
-              .map { it.copy(isAllDay = resolvedStart.isDate, description = description, location = location, url = url, isPrivate = privateClass) }
+              .map { it.copy(isAllDay = resolvedStart.isDate, description = description, location = location, url = url, isPrivate = privateClass, customProperties = customProperties.toMap()) }
           }
         }
 
@@ -127,6 +129,7 @@ object ICalParser {
         inEvent && line.startsWith("LOCATION") -> location = valueOf(line)
         inEvent && line.startsWith("URL") -> url = valueOf(line)
         inEvent && line.startsWith("CLASS") -> privateClass = valueOf(line).uppercase() in setOf("PRIVATE", "CONFIDENTIAL")
+        inEvent && line.startsWith("X-") -> parseContentLine(line).let { customProperties[it.name.uppercase()] = it.value.unescape() }
       }
     }
 

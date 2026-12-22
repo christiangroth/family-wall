@@ -12,6 +12,8 @@ data class FetchedICalEvent(
   val location: String? = null,
   val url: String? = null,
   val isPrivate: Boolean = false,
+  /** Non-standard `X-` properties of the VEVENT, keyed by upper-case property name. */
+  val customProperties: Map<String, String> = emptyMap(),
 )
 
 /** An open VTODO. Tasks without [due] and [start] are undated. */
