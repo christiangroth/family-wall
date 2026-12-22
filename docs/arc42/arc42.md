@@ -6,6 +6,8 @@
 
 The application is a private family organiser. It lets families share a calendar view based on iCal feeds.
 
+> **Planned change:** Family Wall is being rebuilt into a personal day dashboard. It will act as a login shell and connection configuration on top of Nextcloud (appointments, TODOs, birthdays) and Grafana Cloud (system status). Family management, family calendars and iCal polling will be removed. See [docs/concepts/personal-dashboard](https://github.com/christiangroth/family-wall/blob/main/docs/concepts/personal-dashboard/README.md) and the issue series "Persönliches Dashboard (1/15)…(15/15)". This document will be updated as the rebuild progresses.
+
 ### Roles
 
 | Role       | Description                                                               |
