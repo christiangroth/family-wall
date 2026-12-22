@@ -1,3 +1,13 @@
+# 0.31.0 (2026.12.22)
+
+## New Features
+* Family Wall lässt sich auf dem iPhone und in Chromium-Browsern als App installieren: mit eigenem Icon, im Vollbild und mit Start direkt im Dashboard.
+* Die App startet schneller, zeigt ohne Verbindung einen Offline-Hinweis und lädt nach einem Update automatisch die neue Version.
+
+
+
+---
+
 # 0.30.0 (2026.12.22)
 
 ## New Features
