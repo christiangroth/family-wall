@@ -1,8 +1,8 @@
 package de.chrgroth.familywall.adapter.out.ical
 
-import de.chrgroth.familywall.domain.port.out.calendar.FetchWindow
-import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalEvent
-import de.chrgroth.familywall.domain.port.out.calendar.FetchedICalTask
+import de.chrgroth.familywall.domain.model.calendar.FetchWindow
+import de.chrgroth.familywall.domain.model.calendar.FetchedICalEvent
+import de.chrgroth.familywall.domain.model.calendar.FetchedICalTask
 import java.time.DateTimeException
 import java.time.DayOfWeek
 import java.time.Duration

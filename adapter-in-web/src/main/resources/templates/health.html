@@ -6,13 +6,60 @@
         <h1 class="mb-4 fs-4 fw-semibold">{monitoring:monitoringSystemHealthTitle()}</h1>
 
         <div id="health-section">
+            <h2 class="mb-3 fs-6 fw-semibold text-uppercase" style="color:var(--color-text-muted);letter-spacing:.05em;">{monitoring:monitoringStatusSectionTitle()}</h2>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="card h-100 app-card" data-testid="health-overall-status">
+                        <div class="card-body">
+                            <p class="card-subtitle mb-2 app-section-label">{monitoring:monitoringOverallStatusLabel()}</p>
+                            <div class="fw-semibold fs-5">
+                                {#status-icon condition=stats.statusUp size=18/}
+                                {#if stats.statusUp}{monitoring:monitoringStatusUp()}{#else}{monitoring:monitoringStatusDown()}{/if}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="card h-100 app-card" data-testid="health-version-info">
+                        <div class="card-body">
+                            <p class="card-subtitle mb-2 app-section-label">{monitoring:monitoringVersionLabel()}</p>
+                            <div class="fw-semibold fs-5">{appBuildVersion}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="card h-100 app-card" data-testid="health-database-status">
+                        <div class="card-body">
+                            <p class="card-subtitle mb-2 app-section-label">{monitoring:monitoringDatabaseStatusLabel()}</p>
+                            <div class="fw-semibold fs-5">
+                                {#status-icon condition=stats.databaseUp size=18/}
+                                {#if stats.databaseUp}{monitoring:monitoringStatusUp()}{#else}{monitoring:monitoringStatusDown()}{/if}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-12 col-sm-6 col-lg-3">
+                    <div class="card h-100 app-card" data-testid="health-starters-status">
+                        <div class="card-body">
+                            <p class="card-subtitle mb-2 app-section-label">{monitoring:monitoringStartersStatusLabel()}</p>
+                            <div class="fw-semibold fs-5">
+                                {#status-icon condition=stats.startersCompleted size=18/}
+                                {#if stats.startersCompleted}{monitoring:monitoringStartersCompleted()}{#else}{monitoring:monitoringStartersPending()}{/if}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <h2 class="mb-3 fs-6 fw-semibold text-uppercase" style="color:var(--color-text-muted);letter-spacing:.05em;">{monitoring:monitoringCronjobsStateTitle()}</h2>
             <div class="row g-3 mb-4">
-                <div class="col-12 col-lg-6">
-                    <div id="snippet-cronjobs" class="card h-100 app-card">
-                        {#fragment id="snippet_cronjobs"}
+                <div class="col-12">
+                    <div class="card h-100 app-card">
                         <div class="card-body">
                             <p class="card-subtitle mb-3 app-section-label">{monitoring:monitoringCronjobsLabel()}</p>
+                            {#if stats.cronjobStats.isEmpty}
+                            <p class="mb-0" style="color:var(--color-text-muted);">{monitoring:monitoringNoCronjobsMessage()}</p>
+                            {#else}
                             <div class="table-responsive">
                                 <table class="table table-sm mb-0 app-table" data-testid="cronjobs-table">
                                     <thead>
@@ -24,207 +71,24 @@
                                     </thead>
                                     <tbody>
                                         {#for job in stats.cronjobStats}
-                                        <tr {#if job.nextExecution}data-next-execution="{job.nextExecution.toEpochMilliseconds()}"{/if}>
+                                        <tr>
                                             <td>
                                                 {#status-icon condition=job.running size=16/}
                                                 {job.simpleName}
                                             </td>
                                             <td>{job.cronSchedule}</td>
-                                            <td class="cronjob-countdown text-end">{#if job.nextExecution}-{#else}N/A{/if}</td>
+                                            <td class="text-end">{#if job.nextExecution}{job.nextExecution.formatted}{#else}N/A{/if}</td>
                                         </tr>
                                         {/for}
                                     </tbody>
                                 </table>
                             </div>
+                            {/if}
                         </div>
-                        {/fragment}
-                    </div>
-                </div>
-            </div>
-
-            <h2 class="mb-3 fs-6 fw-semibold text-uppercase" style="color:var(--color-text-muted);letter-spacing:.05em;">{monitoring:monitoringMongoDbTitle()}</h2>
-            <div class="row g-3 mb-4">
-                <div class="col-12 col-sm-6 col-lg-6">
-                    <div id="snippet-mongodb-collections" class="card h-100 app-card">
-                        {#fragment id="snippet_mongodb_collections"}
-                        <div class="card-body">
-                            <p class="card-subtitle mb-3 app-section-label">{monitoring:monitoringCollectionsLabel()}</p>
-                            <div class="table-responsive">
-                                <table class="table table-sm mb-0 app-table" data-testid="mongodb-collections-table">
-                                    <thead>
-                                        <tr>
-                                            <th>{monitoring:monitoringCollectionHeader()}</th>
-                                            <th class="text-end">{monitoring:monitoringCountHeader()}</th>
-                                            <th class="text-end">{monitoring:monitoringSizeHeader()}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {#for c in stats.mongoCollectionStats}
-                                        <tr>
-                                            <td>{c.name}</td>
-                                            <td class="text-end">{c.documentCount.formatted}</td>
-                                            <td class="text-end">{c.sizeKb.formatted} kb</td>
-                                        </tr>
-                                        {/for}
-                                    </tbody>
-                                    <tfoot>
-                                        <tr style="border-top:2px solid var(--color-border);">
-                                            <td style="color:var(--color-text-muted);">{monitoring:monitoringTotalLabel()}</td>
-                                            <td class="text-end" style="color:var(--color-text-muted);">{stats.mongoCollectionDocumentTotal.formatted}</td>
-                                            <td class="text-end" style="color:var(--color-text-muted);">{stats.mongoCollectionSizeTotalKb.formatted} kb</td>
-                                        </tr>
-                                    </tfoot>
-                                </table>
-                            </div>
-                        </div>
-                        {/fragment}
-                    </div>
-                </div>
-                <div class="col-12 col-sm-6 col-lg-6">
-                    <div id="snippet-mongodb-queries" class="card h-100 app-card">
-                        {#fragment id="snippet_mongodb_queries"}
-                        <div class="card-body">
-                            <p class="card-subtitle mb-3 app-section-label">{monitoring:monitoringQueriesLast24hLabel()}</p>
-                            <div class="table-responsive">
-                                <table class="table table-sm mb-0 app-table" data-testid="mongodb-queries-table">
-                                    <thead>
-                                        <tr>
-                                            <th>{monitoring:monitoringQueryHeader()}</th>
-                                            <th class="text-end">{monitoring:monitoringExecutionsHeader()}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {#for q in stats.mongoQueryStats}
-                                        <tr>
-                                            <td>{q.name}</td>
-                                            <td class="text-end">
-                                                {#if q.slowQueryCount > 0}
-                                                <span style="color:var(--color-warning-text);">{q.slowQueryCount.formatted}</span>
-                                                {#else}
-                                                <span style="color:var(--color-text-primary);">{q.slowQueryCount.formatted}</span>
-                                                {/if}
-                                                <span style="color:var(--color-text-primary);"> / {q.executionCountLast24h.formatted}</span>
-                                            </td>
-                                        </tr>
-                                        {/for}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        {/fragment}
-                    </div>
-                </div>
-            </div>
-
-            <h2 class="mb-3 fs-6 fw-semibold text-uppercase" style="color:var(--color-text-muted);letter-spacing:.05em;">{monitoring:monitoringHttpTitle()}</h2>
-            <div class="row g-3 mb-4">
-                <div class="col-12">
-                    <div id="snippet-http-responses" class="card h-100 app-card">
-                        {#fragment id="snippet_http_responses"}
-                        <div class="card-body">
-                            <p class="card-subtitle mb-3 app-section-label">{monitoring:monitoringResponsesLast24hLabel()}</p>
-                            <div class="table-responsive">
-                                <table class="table table-sm mb-0 app-table" data-testid="http-responses-table">
-                                    <thead>
-                                        <tr>
-                                            <th>{monitoring:monitoringOperationHeader()}</th>
-                                            <th class="text-end">{monitoring:monitoringExecutionsHeader()}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {#for r in stats.httpResponseStats}
-                                        <tr>
-                                            <td>{r.name}</td>
-                                            <td class="text-end">
-                                                {#if r.slowResponseCount > 0}
-                                                <span style="color:var(--color-warning-text);">{r.slowResponseCount.formatted}</span>
-                                                {#else}
-                                                <span style="color:var(--color-text-primary);">{r.slowResponseCount.formatted}</span>
-                                                {/if}
-                                                <span style="color:var(--color-text-primary);"> / {r.executionCountLast24h.formatted}</span>
-                                            </td>
-                                        </tr>
-                                        {/for}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                        {/fragment}
                     </div>
                 </div>
             </div>
         </div>
     </div>
-
-    <style>
-        @keyframes cronjob-pulse-green {
-            0%   { background-color: transparent; }
-            30%  { background-color: rgba(30, 215, 96, 0.35); }
-            70%  { background-color: rgba(30, 215, 96, 0.35); }
-            100% { background-color: transparent; }
-        }
-        .cronjob-pulse {
-            animation: cronjob-pulse-green 5s ease-in-out forwards;
-        }
-    </style>
-    <script>
-        (function () {
-            var nowLabel = '{monitoring:monitoringNowLabel()}';
-
-            function sortCronjobTable() {
-                var tbody = document.querySelector('[data-testid="cronjobs-table"] tbody');
-                if (!tbody) return;
-                var rows = Array.from(tbody.querySelectorAll('tr'));
-                var now = Date.now();
-                var pulsingRows = [], sortableRows = [];
-                rows.forEach(function (row) {
-                    if (row.dataset.pulsing === 'true') {
-                        pulsingRows.push(row);
-                    } else {
-                        sortableRows.push(row);
-                    }
-                });
-                sortableRows.sort(function (a, b) {
-                    var aVal = a.dataset.nextExecution ? parseInt(a.dataset.nextExecution, 10) - now : Infinity;
-                    var bVal = b.dataset.nextExecution ? parseInt(b.dataset.nextExecution, 10) - now : Infinity;
-                    return aVal - bVal;
-                });
-                var newOrder = pulsingRows.concat(sortableRows);
-                var hasChanged = newOrder.some(function (row, i) { return row !== rows[i]; });
-                if (hasChanged) {
-                    newOrder.forEach(function (row) { tbody.appendChild(row); });
-                }
-            }
-
-            function updateCronjobCountdowns() {
-                document.querySelectorAll('[data-next-execution]').forEach(function (row) {
-                    var nextExec = parseInt(row.dataset.nextExecution, 10);
-                    var remaining = nextExec - Date.now();
-                    var cell = row.querySelector('.cronjob-countdown');
-                    if (remaining <= 0) {
-                        if (cell) cell.textContent = nowLabel;
-                    } else {
-                        if (cell) cell.textContent = formatCountdown(remaining);
-                    }
-                    if (remaining < 1000 && !row.dataset.pulsing) {
-                        row.dataset.pulsing = 'true';
-                        row.classList.add('cronjob-pulse');
-                        setTimeout(function () {
-                            fadeUpdate('snippet-cronjobs', '/health/snippets/cronjobs', function () {
-                                updateCronjobCountdowns();
-                            });
-                        }, 5000);
-                    }
-                });
-                sortCronjobTable();
-            }
-
-            setInterval(updateCronjobCountdowns, 500);
-            updateCronjobCountdowns();
-
-            connectSse('/health/events', function (event) {
-            });
-        })();
-    </script>
     {/content}
 {/include}

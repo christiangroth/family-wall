@@ -27,36 +27,4 @@ class HealthResource {
   fun health(): TemplateInstance = httpResponseMetrics.timed("page.health.view") {
     Templates.health(health.getStats())
   }
-
-  @GET
-  @Path("/snippets/cronjobs")
-  @RolesAllowed("ADMIN", "MONITORING")
-  @Produces(MediaType.TEXT_HTML)
-  fun snippetCronjobs(): TemplateInstance = httpResponseMetrics.timed("fragment.health.cronjobs") {
-    Templates.`health$snippet_cronjobs`(health.getStats())
-  }
-
-  @GET
-  @Path("/snippets/mongodb-collections")
-  @RolesAllowed("ADMIN", "MONITORING")
-  @Produces(MediaType.TEXT_HTML)
-  fun snippetMongoDbCollections(): TemplateInstance = httpResponseMetrics.timed("fragment.health.mongodb-collections") {
-    Templates.`health$snippet_mongodb_collections`(health.getStats())
-  }
-
-  @GET
-  @Path("/snippets/mongodb-queries")
-  @RolesAllowed("ADMIN", "MONITORING")
-  @Produces(MediaType.TEXT_HTML)
-  fun snippetMongoDbQueries(): TemplateInstance = httpResponseMetrics.timed("fragment.health.mongodb-queries") {
-    Templates.`health$snippet_mongodb_queries`(health.getStats())
-  }
-
-  @GET
-  @Path("/snippets/http-responses")
-  @RolesAllowed("ADMIN", "MONITORING")
-  @Produces(MediaType.TEXT_HTML)
-  fun snippetHttpResponses(): TemplateInstance = httpResponseMetrics.timed("fragment.health.http-responses") {
-    Templates.`health$snippet_http_responses`(health.getStats())
-  }
 }

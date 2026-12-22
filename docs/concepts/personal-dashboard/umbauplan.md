@@ -1,6 +1,6 @@
 # Umbauplan: Family Wall wird zum persönlichen Dashboard
 
-Stand: 2026-12-22. Grundlage: Mockup [`mockup/dashboard.html`](mockup/dashboard.html), [`PRODUCT.md`](PRODUCT.md), Inventur von `family-wall` (main, ~247 Kotlin-Dateien, ~22k Zeilen). Umsetzung als Issue-Serie „Persönliches Dashboard (1/15)…(15/15)“ (#131–#145).
+Stand: 2026-12-22. Grundlage: Mockup [`mockup/dashboard.html`](mockup/dashboard.html), [`PRODUCT.md`](PRODUCT.md), Inventur von `family-wall` (main, ~247 Kotlin-Dateien, ~22k Zeilen). Umsetzung als Issue-Serie „Persönliches Dashboard (1/15)…(15/15)“ (Issues #1–#13; die Teile 1/15 und 2/15 wurden vor dem Umzug in das neue Repository abgeschlossen).
 
 **Zielbild:** Family Wall ist die Login-Hülle und Konfiguration. Nextcloud (Termine, TODOs, Geburtstage) und Grafana Cloud (Systeme) werden nur angebunden, nicht nachgebaut. Eigene Daten gibt es nur dort, wo keine externe Quelle existiert: Fokus (Etappen, Projekte, Ziele) und die Auslastungs-Historie. Jede Person hat ihr eigenes Dashboard mit eigenen Verbindungen.
 
@@ -170,20 +170,20 @@ Deshalb leitet family-wall den Status selbst ab:
 6. Grafana: Verbindung, Job-Erkennung, Vorlagen; Wetter
 7. Ansichten pro Gerät und Wand-Token
 
-## Spike-Ergebnisse (2026-12-22, #132)
+## Spike-Ergebnisse (2026-12-22, Teil 2/15)
 
 Geprüft gegen die echte Nextcloud (`nextcloud.example.org`, eigenes Konto) und Grafana Cloud. Erfasst wurden nur Kennzahlen, keine Inhalte.
 
 | Annahme | Ergebnis | Folge für die Umsetzung |
 |---|---|---|
-| Login Flow v2 liefert ein App-Passwort | ✅ funktioniert, das Gerät erscheint in Nextcloud als einzeln widerrufbar | wie geplant (#138) |
+| Login Flow v2 liefert ein App-Passwort | ✅ funktioniert, das Gerät erscheint in Nextcloud als einzeln widerrufbar | wie geplant (#6) |
 | Discovery per PROPFIND | ✅ 31 Kalender bzw. Listen in ~0,6 s: 4 mit VEVENT, 28 mit VTODO (eine Liste kann beides), 1 freigegeben; alle haben `getctag` und `sync-token` | wie geplant; Rollen-Tabelle hat ~31 Zeilen |
-| Geburtstagskalender `contact_birthdays` | ✅ vorhanden: 17 Einträge im Testzeitraum, 16 davon `BDAY`, 14 mit `X-NEXTCLOUD-BC-YEAR` | nur `FIELD-TYPE:BDAY` anzeigen (die übrigen Typen wie Jahrestage vorerst ignorieren); ohne Jahr kein Alter anzeigen. CardDAV-Fallback ist vorerst nicht nötig (#140) |
-| Privat über `CLASS` | ⚠️ technisch lesbar, aber **in keinem einzigen** Termin oder TODO gesetzt; auch `CATEGORIES` ist ungenutzt | Hauptmechanismus ist der Schalter **„immer privat“ pro Kalender bzw. Liste**. `CLASS:PRIVATE/CONFIDENTIAL` wird zusätzlich ausgewertet, falls es künftig gesetzt wird (#139) |
-| Server-`expand` von Wiederholungen | VEVENT ✅ (Nextcloud liefert einzelne Termine mit `RECURRENCE-ID`). VTODO ❌: Nextcloud entfernt nur die `RRULE` und liefert keine Einzeltermine | Termine: Server-`expand`. TODOs: Wiederholungen **lokal** im eigenen Parser ab `DUE`/`DTSTART` auflösen (native-tauglich, kein ical4j) (#139) |
-| Datenmenge und Abfragezeit | ⚠️ Zeitraum −8 Wochen bis +29 Tage über alle Listen: 123 Termine, **1965 TODOs** (1556 erledigt, 1211 mit `RRULE`, 235 ohne `DUE`), **~18 s** | Die Historie nur einmalig für die Normalwerte laden, als Hintergrundjob (#141). Das laufende Aktualisieren lädt nur heute bis +29 Tage und nur Listen mit geändertem `getctag`; besser noch inkrementell per `sync-collection`-REPORT mit `sync-token` (#139) |
-| TODO-Felder | `DUE` bei 1730, `DTSTART` bei 1447, `DESCRIPTION` bei 1109 TODOs; `PRIORITY` und `RELATED-TO` ungenutzt | Ausblenden ohne Fälligkeit betrifft ~12 %. Gewichte für die Auslastung eher über die Termindauer als über `PRIORITY` (#141) |
-| Grafana-Datasource-Proxy | ✅ Prometheus-Datasource über `/api/datasources` gefunden; `job`-Werte (8) und `up` über `/api/datasources/proxy/uid/<uid>/api/v1/…` in ~0,6 s | wie geplant. Getestet wurde mit einem Editor-Token; ob ein Viewer-Token reicht, prüft #143. `up` gibt es nur für 5 Jobs, die Vorlagen dürfen sich also nicht allein auf `up` stützen (#143) |
+| Geburtstagskalender `contact_birthdays` | ✅ vorhanden: 17 Einträge im Testzeitraum, 16 davon `BDAY`, 14 mit `X-NEXTCLOUD-BC-YEAR` | nur `FIELD-TYPE:BDAY` anzeigen (die übrigen Typen wie Jahrestage vorerst ignorieren); ohne Jahr kein Alter anzeigen. CardDAV-Fallback ist vorerst nicht nötig (#8) |
+| Privat über `CLASS` | ⚠️ technisch lesbar, aber **in keinem einzigen** Termin oder TODO gesetzt; auch `CATEGORIES` ist ungenutzt | Hauptmechanismus ist der Schalter **„immer privat“ pro Kalender bzw. Liste**. `CLASS:PRIVATE/CONFIDENTIAL` wird zusätzlich ausgewertet, falls es künftig gesetzt wird (#7) |
+| Server-`expand` von Wiederholungen | VEVENT ✅ (Nextcloud liefert einzelne Termine mit `RECURRENCE-ID`). VTODO ❌: Nextcloud entfernt nur die `RRULE` und liefert keine Einzeltermine | Termine: Server-`expand`. TODOs: Wiederholungen **lokal** im eigenen Parser ab `DUE`/`DTSTART` auflösen (native-tauglich, kein ical4j) (#7) |
+| Datenmenge und Abfragezeit | ⚠️ Zeitraum −8 Wochen bis +29 Tage über alle Listen: 123 Termine, **1965 TODOs** (1556 erledigt, 1211 mit `RRULE`, 235 ohne `DUE`), **~18 s** | Die Historie nur einmalig für die Normalwerte laden, als Hintergrundjob (#9). Das laufende Aktualisieren lädt nur heute bis +29 Tage und nur Listen mit geändertem `getctag`; besser noch inkrementell per `sync-collection`-REPORT mit `sync-token` (#7) |
+| TODO-Felder | `DUE` bei 1730, `DTSTART` bei 1447, `DESCRIPTION` bei 1109 TODOs; `PRIORITY` und `RELATED-TO` ungenutzt | Ausblenden ohne Fälligkeit betrifft ~12 %. Gewichte für die Auslastung eher über die Termindauer als über `PRIORITY` (#9) |
+| Grafana-Datasource-Proxy | ✅ Prometheus-Datasource über `/api/datasources` gefunden; `job`-Werte (8) und `up` über `/api/datasources/proxy/uid/<uid>/api/v1/…` in ~0,6 s | wie geplant. Getestet wurde mit einem Editor-Token; ob ein Viewer-Token reicht, prüft #11. `up` gibt es nur für 5 Jobs, die Vorlagen dürfen sich also nicht allein auf `up` stützen (#11) |
 
 ## Entscheidungen (2026-12-22)
 
