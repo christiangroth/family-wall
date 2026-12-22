@@ -3,12 +3,15 @@ package de.chrgroth.familywall.domain.dashboard
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.DashboardError
+import de.chrgroth.familywall.domain.error.StagePlanningError
 import de.chrgroth.familywall.domain.error.WeatherError
 import de.chrgroth.familywall.domain.model.dashboard.DashboardAllDayEvent
 import de.chrgroth.familywall.domain.model.dashboard.DashboardBaseline
 import de.chrgroth.familywall.domain.model.dashboard.DashboardBirthday
 import de.chrgroth.familywall.domain.model.dashboard.DashboardDay
 import de.chrgroth.familywall.domain.model.dashboard.DashboardEvent
+import de.chrgroth.familywall.domain.model.dashboard.DashboardFocus
+import de.chrgroth.familywall.domain.model.dashboard.DashboardFocusStage
 import de.chrgroth.familywall.domain.model.dashboard.DashboardSourceData
 import de.chrgroth.familywall.domain.model.dashboard.DashboardTodo
 import de.chrgroth.familywall.domain.model.dashboard.DashboardTodoList
@@ -20,6 +23,7 @@ import de.chrgroth.familywall.domain.model.weather.CurrentWeather
 import de.chrgroth.familywall.domain.model.weather.WeatherCondition
 import de.chrgroth.familywall.domain.model.weather.WeatherForecast
 import de.chrgroth.familywall.domain.model.weather.WeatherLocation
+import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardFocusPort
 import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import de.chrgroth.familywall.domain.port.weather.WeatherQueryPort
@@ -39,9 +43,10 @@ class DashboardServiceTests {
   private val users: UserRepositoryPort = mockk()
   private val data: DashboardDataPort = mockk()
   private val weather: WeatherQueryPort = mockk()
+  private val focusPort: DashboardFocusPort = mockk()
   private val zone = ZoneId.of("Europe/Berlin")
   private val clock = Clock.fixed(Instant.parse("2026-12-22T09:40:12Z"), zone)
-  private val service = DashboardService(users, data, weather, clock)
+  private val service = DashboardService(users, data, weather, focusPort, clock)
   private val owner = User(UserId("owner-id"), Username("alice"), "hash", setOf(UserRole.USER), Instant.EPOCH)
   private val today = LocalDate.of(2026, 12, 22)
   private val now = LocalDateTime.of(2026, 12, 22, 10, 40)
@@ -75,7 +80,6 @@ class DashboardServiceTests {
 
   private fun source(from: LocalDate, to: LocalDate) = DashboardSourceData(
     days = generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }.map(::day).toList().reversed(),
-    focus = null,
     birthdays = listOf(
       DashboardBirthday(today.minusDays(1), "Gestern", 30),
       DashboardBirthday(today.plusDays(27), "Später", 40),
@@ -86,11 +90,26 @@ class DashboardServiceTests {
     sampleWeather = sampleWeather,
   )
 
+  private val focus = DashboardFocus(DashboardFocusStage(today.minusDays(3), today.plusDays(10)), emptyList())
+
   init {
     every { users.findByUsername(owner.username) } returns owner
     every { users.findByUsername(Username("bob")) } returns null
     every { data.load(any(), any(), any(), any()) } answers { source(secondArg(), thirdArg()) }
     every { weather.getWeather("alice") } returns WeatherError.LOCATION_NOT_CONFIGURED.left()
+    every { focusPort.getFocus("alice", today) } returns focus.right()
+  }
+
+  @Test
+  fun `takes the focus of the dashboard day from the own planning`() {
+    assertThat(service.getDashboard("alice", today, today).getOrNull()!!.focus).isEqualTo(focus)
+  }
+
+  @Test
+  fun `has no focus when the planning cannot deliver one`() {
+    every { focusPort.getFocus("alice", today) } returns StagePlanningError.USER_NOT_FOUND.left()
+
+    assertThat(service.getDashboard("alice", today, today).getOrNull()!!.focus).isNull()
   }
 
   @Test

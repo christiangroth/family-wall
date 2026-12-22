@@ -58,7 +58,7 @@ class ProjectPageTests {
       .statusCode(200)
 
   @Test
-  fun `personal area overview links projects and stages`() {
+  fun `personal area overview links the planning page`() {
     owner()
 
     given()
@@ -66,8 +66,9 @@ class ProjectPageTests {
       .get("/ui/me")
       .then()
       .statusCode(200)
-      .body(containsString("""href="/ui/me/projects""""))
-      .body(containsString("""href="/ui/me/stages""""))
+      .body(containsString("""href="/ui/me/planning""""))
+      .body(not(containsString("""href="/ui/me/projects"""")))
+      .body(not(containsString("""href="/ui/me/stages"""")))
   }
 
   @Test
@@ -76,7 +77,7 @@ class ProjectPageTests {
 
     given()
       .`when`()
-      .get("/ui/me/projects")
+      .get("/ui/me/planning")
       .then()
       .statusCode(200)
       .body(containsString("""data-testid="projects-empty""""))
@@ -96,7 +97,7 @@ class ProjectPageTests {
 
     given()
       .`when`()
-      .get("/ui/me/projects/tree")
+      .get("/ui/me/planning/body")
       .then()
       .statusCode(200)
       .body(containsString("IT › Coding"))
@@ -107,7 +108,7 @@ class ProjectPageTests {
     owner()
     val foreign = project(ensureUser("project-stranger").id, "Fremdes Projekt")
 
-    given().`when`().get("/ui/me/projects").then().body(not(containsString("Fremdes Projekt")))
+    given().`when`().get("/ui/me/planning").then().body(not(containsString("Fremdes Projekt")))
 
     given()
       .contentType("application/x-www-form-urlencoded")
@@ -140,7 +141,7 @@ class ProjectPageTests {
     assertThat(updated?.parentId).isEqualTo(music.id)
     assertThat(updated?.status).isEqualTo(ProjectStatus.ARCHIVED)
 
-    given().`when`().get("/ui/me/projects/tree").then().body(containsString("""data-testid="project-archived-badge""""))
+    given().`when`().get("/ui/me/planning/body").then().body(containsString("""data-testid="project-archived-badge""""))
 
     given().contentType("application/x-www-form-urlencoded").formParam("status", "ACTIVE")
       .`when`().post("/ui/me/projects/${server.id.value}/status").then().body(containsString(""""ok":true"""))
@@ -182,7 +183,7 @@ class ProjectPageTests {
     val goal = projectRepository.findById(project.id)!!.goals.single()
     assertThat(goal.dueDate).isEqualTo(LocalDate.parse("2020-01-31"))
 
-    given().`when`().get("/ui/me/projects/tree").then()
+    given().`when`().get("/ui/me/planning/body").then()
       .body(containsString("Release 1.0"))
       .body(containsString("31.01.2020"))
       .body(containsString("""data-testid="project-open-goal-count">1"""))

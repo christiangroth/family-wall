@@ -615,4 +615,18 @@ interface PersonalMessages {
 
   @Message
   fun dashboardWeekdaysLong(): String
+
+  // -- planning page -----------------------------------------------------------
+
+  @Message
+  fun planPageTitle(): String
+
+  @Message
+  fun planPageDescription(): String
+
+  @Message
+  fun planBackToDashboard(): String
+
+  @Message
+  fun planCardDescription(): String
 }

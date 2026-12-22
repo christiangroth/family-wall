@@ -234,19 +234,89 @@ document.getElementById('bdays').addEventListener('click', e => { const b = e.ta
     `<li class="syok"><button type="button" aria-expanded="false"><span class="t1">+${good.length} ok</span><span class="t2">weniger</span></button></li>${good.map(tile).join('')}</ul>`;
   el.addEventListener('click', e => { const b = e.target.closest('.syok button'); if (b) b.setAttribute('aria-expanded', el.classList.toggle('exp')); });
 })();
-/* focus */
-(function(){
-  const F = W.focus, iso = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
-  const left = Math.round((iso(F.stage.end) - dateObj) / 864e5);
-  const gl = g => `<li class="g ${g.done?'done':''}"><span class="cb" role="img" aria-label="${g.done?'erledigt':'offen'}">${g.done ? doneIc : ic('circle')}</span><span class="gt">${esc(g.title)}</span>` +
-    (g.due ? `<span class="gd ${!g.done && Math.round((iso(g.due) - dateObj) / 864e5) <= 3 ? 'soon' : ''}">bis ${dm(g.due)}</span>` : '') + '</li>';
-  const proj = p => {
-    const goals = p.goals.slice().sort((a, b) => (a.done - b.done) || (a.due ? (b.due ? a.due.localeCompare(b.due) : -1) : (b.due ? 1 : 0)));
-    return `<section class="fp" aria-label="${esc(p.name)}"><h3>${esc(p.name)}<span>${p.goals.filter(g => g.done).length} von ${p.goals.length}</span></h3><ul>${goals.map(gl).join('')}</ul></section>`;
+/* focus: the own stage plan with quick capture (tick a goal, "+ Ziel", due date in the detail card); changes are optimistic and rolled back on errors */
+const PLAN_URL = '/ui/me/planning', CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+const focusEl = document.getElementById('focus');
+const isoDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const daysTo = s => Math.round((isoDate(s) - dateObj) / 864e5);
+const goalOrder = (a, b) => (a.done - b.done) || (a.due ? (b.due ? a.due.localeCompare(b.due) : -1) : (b.due ? 1 : 0));
+let focusMsgTimer = null;
+function focusMessage(text) {
+  const m = focusEl.querySelector('.fmsg'); if (!m) return;
+  m.textContent = text; m.hidden = !text;
+  clearTimeout(focusMsgTimer); if (text) focusMsgTimer = setTimeout(() => focusMessage(''), 6000);
+}
+function findGoal(pid, gid) { const p = (W.focus ? W.focus.projects : []).find(x => x.id === pid); return { p, g: p && p.goals.find(x => x.id === gid) }; }
+function renderFocus() {
+  Object.keys(REG).forEach(k => k[0] === 'f' && delete REG[k]);
+  const F = W.focus, plan = `<a class="fplan" href="${PLAN_URL}" data-testid="focus-plan-link">Planen →</a>`;
+  const typed = {}; let active = null;
+  focusEl.querySelectorAll('.fadd input').forEach(i => { typed[i.dataset.p] = i.value; if (document.activeElement === i) active = i.dataset.p; });
+  if (!F) {
+    focusEl.innerHTML = `<div class="ph"><h2>Fokus</h2>${plan}</div><div class="fempty"><p>Noch keine Etappe geplant.</p><p>Lege einen Rhythmus fest und wähle die Projekte, auf die du dich konzentrieren willst.</p></div>`;
+    return;
+  }
+  const left = daysTo(F.stage.end) + 1;
+  const gl = (p, g) => {
+    const k = 'f:' + p.id + ':' + g.id, soon = !g.done && g.due && daysTo(g.due) <= 3;
+    REG[k] = { kind: 'f', item: g, project: p };
+    return `<li class="g ${g.done ? 'done' : ''} ${g.pending ? 'pend' : ''}" data-k="${k}" data-p="${esc(p.id)}" data-g="${esc(g.id)}">` +
+      `<button type="button" class="cb tog" role="checkbox" aria-checked="${g.done}" aria-label="${esc(g.title)}: ${g.done ? 'erledigt' : 'offen'}" ${g.pending ? 'disabled' : ''}>${g.done ? doneIc : ic('circle')}</button>` +
+      `<button type="button" class="gt open" aria-haspopup="dialog" aria-expanded="false" ${g.pending ? 'disabled' : ''}>${esc(g.title)}</button>` +
+      (g.due ? `<span class="gd ${soon ? 'soon' : ''}">bis ${dm(g.due)}</span>` : '<span></span>') + '</li>';
   };
-  document.getElementById('focus').innerHTML =
-    `<div class="ph"><h2>Fokus</h2><span title="${dm(F.stage.start)}–${dm(F.stage.end)}${F.stage.end.slice(0,4)}">${esc(F.stage.name)} · <b>noch ${left} ${left === 1 ? 'Tag' : 'Tage'}</b></span></div><div class="fprojs">${F.projects.map(proj).join('')}</div>`;
-})();
+  const proj = p => `<section class="fp" aria-label="${esc(p.name)}"><h3>${esc(p.name)}<span>${p.goals.filter(g => g.done).length} von ${p.goals.length}</span></h3>` +
+    `<ul>${p.goals.slice().sort(goalOrder).map(g => gl(p, g)).join('')}</ul>` +
+    `<form class="fadd" data-p="${esc(p.id)}" autocomplete="off"><input type="text" maxlength="250" data-p="${esc(p.id)}" placeholder="+ Ziel" aria-label="Neues Ziel für ${esc(p.name)}" enterkeyhint="done"></form></section>`;
+  const body = F.projects.length ? `<div class="fprojs">${F.projects.map(proj).join('')}</div>`
+    : `<div class="fempty"><p>Für diese Etappe sind noch keine Projekte geplant.</p></div>`;
+  focusEl.innerHTML = `<div class="ph"><h2>Fokus</h2><span class="fst" title="${dm(F.stage.start)}–${dm(F.stage.end)}${F.stage.end.slice(0,4)}">${esc(F.stage.name)} · <b>noch ${left} ${left === 1 ? 'Tag' : 'Tage'}</b></span>${plan}</div>` +
+    `<p class="fmsg" role="alert" hidden></p>${body}`;
+  focusEl.querySelectorAll('.fadd input').forEach(i => { if (typed[i.dataset.p]) i.value = typed[i.dataset.p]; if (active === i.dataset.p) i.focus(); });
+}
+async function focusSend(method, url, body) {
+  let r;
+  try {
+    r = await fetch('/api/dashboard/focus' + url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': CSRF }, body: JSON.stringify(body) });
+  } catch (e) { throw new Error('Keine Verbindung. Die Änderung wurde nicht gespeichert.'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.message || 'Die Änderung konnte nicht gespeichert werden.');
+  return data;
+}
+// Applies a change locally, sends it and takes over the server's focus; on errors the change is undone.
+async function focusChange(apply, undo, method, url, body) {
+  apply(); renderFocus();
+  try { const data = await focusSend(method, url, body); W.focus = data.focus || null; renderFocus(); }
+  catch (e) { undo(); renderFocus(); focusMessage(e.message); }
+}
+const goalUrl = (p, g) => '/projects/' + encodeURIComponent(p.id) + '/goals/' + encodeURIComponent(g.id);
+function toggleGoal(pid, gid) {
+  const { p, g } = findGoal(pid, gid); if (!g || g.pending) return;
+  const was = g.done;
+  focusChange(() => { g.done = !was; }, () => { g.done = was; }, 'PUT', goalUrl(p, g) + '/status', { done: !was });
+}
+function setDue(pid, gid, due) {
+  const { p, g } = findGoal(pid, gid); if (!g || g.pending) return;
+  const was = g.due;
+  focusChange(() => { g.due = due || null; }, () => { g.due = was; }, 'PUT', goalUrl(p, g) + '/due', { due: due || null });
+}
+focusEl.addEventListener('click', e => {
+  const t = e.target.closest('.tog'); if (!t) return;
+  e.stopPropagation(); const li = t.closest('.g'); toggleGoal(li.dataset.p, li.dataset.g);
+});
+focusEl.addEventListener('submit', e => {
+  const f = e.target.closest('.fadd'); if (!f) return;
+  e.preventDefault();
+  const input = f.querySelector('input'), text = input.value.trim(), p = W.focus.projects.find(x => x.id === f.dataset.p);
+  if (!text || !p) return;
+  const tmp = { id: 'tmp-' + Date.now(), title: text, due: null, done: false, pending: true };
+  input.value = '';
+  focusChange(() => { p.goals.push(tmp); }, () => {
+    p.goals = p.goals.filter(x => x !== tmp);
+    const again = focusEl.querySelector(`.fadd input[data-p="${CSS.escape(p.id)}"]`); if (again && !again.value) again.value = text;
+  }, 'POST', '/projects/' + encodeURIComponent(p.id) + '/goals', { text });
+});
+renderFocus();
 
 /* detail popover */
 const pop = document.createElement('div'), popbg = document.createElement('div');
@@ -256,7 +326,18 @@ document.body.append(popbg, pop);
 let popA = null, popBtn = null;
 const isSheet = () => innerWidth < 700;
 const popOpen = () => !pop.hidden;
+function focusPopHtml(r) {
+  const g = r.item, p = r.project, pf = (icon, html, cls) => `<div class="pf ${cls||''}">${icon}<span>${html}</span></div>`;
+  let h = `<span class="grab"></span><button type="button" class="pcl" aria-label="Schließen">${ic('x')}</button><h2 id="pop-t">${esc(g.title)}</h2>`;
+  h += pf(ic('list'), `Projekt ${esc(p.name)}`);
+  h += pf(g.done ? ic('check') : ic('circle'), g.done ? 'Erledigt' : 'Offen');
+  if (g.due) h += pf(ic('clock'), `Fällig bis <b>${isoDate(g.due).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</b>`, !g.done && daysTo(g.due) <= 3 ? 'al' : '');
+  h += `<form class="fdue" data-p="${esc(p.id)}" data-g="${esc(g.id)}"><label for="fdue-in">Fälligkeit</label><div><input id="fdue-in" type="date" name="due" value="${g.due || ''}">` +
+    `<button type="submit" class="hb">Speichern</button>${g.due ? '<button type="button" class="hb fdue-clear">Entfernen</button>' : ''}</div></form>`;
+  return h;
+}
 function popHtml(r) {
+  if (r.kind === 'f') return focusPopHtml(r);
   const x = r.item, o = dayObj(r.day), pf = (icon, html, cls) => `<div class="pf ${cls||''}">${icon}<span>${html}</span></div>`;
   const dl = o.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<span class="grab"></span><button type="button" class="pcl" aria-label="Schließen">${ic('x')}</button><h2 id="pop-t">${esc(x.title)}</h2>`;
@@ -307,16 +388,24 @@ document.addEventListener('click', e => {
   if (e.target.closest('.pcl')) { closePop(true); return; }
   if (pop.contains(e.target)) return;
   const a = e.target.closest('[data-k]');
-  if (a && a.closest('#events,#todos')) openPop(a.dataset.k, a); else closePop(false);
+  if (a && a.closest('#events,#todos,#focus') && !e.target.closest('.tog,.fadd')) openPop(a.dataset.k, a); else closePop(false);
 });
 document.addEventListener('keydown', e => {
   if (!popOpen()) return;
   if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closePop(true); }
   else if (e.key === 'Tab' && pop.contains(document.activeElement)) {
-    const f = [...pop.querySelectorAll('button,a[href]')], first = f[0], last = f[f.length - 1];
+    const f = [...pop.querySelectorAll('button,a[href],input')], first = f[0], last = f[f.length - 1];
     if (e.shiftKey && (document.activeElement === pop || document.activeElement === first)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
+});
+pop.addEventListener('submit', e => {
+  const f = e.target.closest('.fdue'); if (!f) return;
+  e.preventDefault(); closePop(true); setDue(f.dataset.p, f.dataset.g, f.elements.due.value);
+});
+pop.addEventListener('click', e => {
+  const c = e.target.closest('.fdue-clear'); if (!c) return;
+  const f = c.closest('.fdue'); closePop(true); setDue(f.dataset.p, f.dataset.g, null);
 });
 addEventListener('resize', place);
 addEventListener('scroll', () => { if (popOpen() && !isSheet()) closePop(false); });

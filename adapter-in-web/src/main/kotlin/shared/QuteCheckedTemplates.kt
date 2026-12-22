@@ -1,8 +1,7 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.personal.PlanPageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
-import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
-import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
 import de.chrgroth.familywall.domain.model.grafana.GrafanaSystem
 import de.chrgroth.familywall.domain.model.weather.WeatherLocation
@@ -61,25 +60,13 @@ object PersonalTemplates {
   external fun overview(planning: PlanningView): TemplateInstance
 
   @JvmStatic
-  external fun planning(planning: PlanningView): TemplateInstance
+  external fun plan(view: PlanPageView): TemplateInstance
 
   @JvmStatic
-  external fun `planning$stages`(planning: PlanningView): TemplateInstance
-
-  @JvmStatic
-  external fun stages(planning: StagePlanningView): TemplateInstance
-
-  @JvmStatic
-  external fun `stages$stage_board`(planning: StagePlanningView): TemplateInstance
-
-  @JvmStatic
-  external fun projects(projects: List<ProjectNodeView>): TemplateInstance
+  external fun `plan$plan_body`(view: PlanPageView): TemplateInstance
 
   @JvmStatic
   external fun connections(connection: NextcloudConnectionView?, grafanaSystems: List<GrafanaSystem>, weatherLocation: WeatherLocation?): TemplateInstance
-
-  @JvmStatic
-  external fun `projects$project_tree`(projects: List<ProjectNodeView>): TemplateInstance
 
 }
 
