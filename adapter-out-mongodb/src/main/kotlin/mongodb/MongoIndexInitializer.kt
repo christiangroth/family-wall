@@ -10,7 +10,6 @@ import mu.KLogging
 @Suppress("UnusedParameter")
 class MongoIndexInitializer(
   private val userDocumentRepository: UserDocumentRepository,
-  private val personalCalendarDocumentRepository: PersonalCalendarDocumentRepository,
   private val projectDocumentRepository: ProjectDocumentRepository,
   private val stagePlanDocumentRepository: StagePlanDocumentRepository,
 ) {
@@ -19,10 +18,6 @@ class MongoIndexInitializer(
     // app_user: speed up findByUsername
     userDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(UserRepositoryAdapter.USERNAME_FIELD),
-    )
-    // personal_calendar: speed up findByOwnerId
-    personalCalendarDocumentRepository.mongoCollection().createIndex(
-      Indexes.ascending(PersonalCalendarRepositoryAdapter.OWNER_ID_FIELD),
     )
     // project: speed up findByOwnerId
     projectDocumentRepository.mongoCollection().createIndex(

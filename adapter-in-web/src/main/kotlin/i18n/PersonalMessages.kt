@@ -8,77 +8,28 @@ interface PersonalMessages {
 
   // -- personal calendars page ---------------------------------------------------
 
-  @Message
-  fun personalCalendarsBreadcrumbLabel(): String
 
-  @Message
-  fun personalCalendarsHeading(): String
 
-  @Message
-  fun personalCalendarsDescription(): String
 
-  @Message
-  fun personalCalendarsEmptyMessage(): String
 
-  @Message
-  fun calendarsSectionHeading(): String
 
-  @Message
-  fun taskListsSectionHeading(): String
 
-  @Message
-  fun taskListsEmptyMessage(): String
 
-  @Message
-  fun addTaskListButtonTitle(): String
 
-  @Message
-  fun editTaskListButtonTitle(): String
 
-  @Message
-  fun deleteTaskListButtonTitle(): String
 
-  @Message
-  fun taskListModalTitle(): String
 
-  @Message
-  fun editTaskListModalTitle(): String
 
-  @Message
-  fun taskListUrlHint(): String
 
-  @Message
-  fun addPersonalCalendarButtonTitle(): String
 
-  @Message
-  fun colorColumnHeader(): String
 
-  @Message
-  fun nameColumnHeader(): String
 
-  @Message
-  fun urlColumnHeader(): String
 
-  @Message
-  fun authColumnHeader(): String
 
-  @Message
-  fun actionsColumnHeader(): String
 
-  @Message
-  fun noAuthLabel(): String
 
-  @Message
-  fun editPersonalCalendarButtonTitle(): String
 
-  @Message
-  fun deletePersonalCalendarButtonTitle(): String
 
-  @Message
-  fun personalCalendarModalTitle(): String
-
-  @Message
-  fun editPersonalCalendarModalTitle(): String
 
   @Message
   fun closeAriaLabel(): String
@@ -86,26 +37,14 @@ interface PersonalMessages {
   @Message
   fun nameLabel(): String
 
-  @Message
-  fun urlLabel(): String
 
-  @Message
-  fun urlHint(): String
 
-  @Message
-  fun colorLabel(): String
 
-  @Message
-  fun authUsernameLabel(): String
 
-  @Message
-  fun authPasswordLabel(): String
 
   @Message
   fun authPasswordKeepHint(): String
 
-  @Message
-  fun testConnectionButtonTitle(): String
 
   @Message
   fun cancelButtonTitle(): String
@@ -113,14 +52,8 @@ interface PersonalMessages {
   @Message
   fun saveButtonTitle(): String
 
-  @Message
-  fun deletePersonalCalendarModalTitle(): String
 
-  @Message
-  fun deletePersonalCalendarConfirmationPrefix(): String
 
-  @Message
-  fun deletePersonalCalendarConfirmationSuffix(): String
 
   @Message
   fun deleteButtonTitle(): String
@@ -131,25 +64,13 @@ interface PersonalMessages {
   @Message
   fun networkErrorMessage(): String
 
-  @Message
-  fun enterUrlFirstMessage(): String
 
-  @Message
-  fun testingConnectionMessage(): String
 
   // -- personal calendar resource messages ---------------------------------------------------
 
-  @Message
-  fun personalCalendarAddedMessage(): String
 
-  @Message
-  fun personalCalendarUpdatedMessage(): String
 
-  @Message
-  fun personalCalendarDeletedMessage(): String
 
-  @Message
-  fun personalCalendarNotFoundError(): String
 
   @Message
   fun userNotFoundError(): String
@@ -157,28 +78,16 @@ interface PersonalMessages {
   @Message
   fun blankInputError(): String
 
-  @Message
-  fun invalidUrlError(): String
 
-  @Message
-  fun invalidColorError(): String
 
-  @Message
-  fun fetchFailedError(): String
 
   @Message
   fun unexpectedError(): String
 
   // -- task list connection test result ---------------------------------------------------
 
-  @Message
-  fun taskListTestResultNoTasksMessage(): String
 
-  @Message
-  fun taskListTestResultSuccessMessage(openTaskCount: Int, undatedTaskCount: Int): String
 
-  @Message
-  fun taskListTestResultRecurringTasksNote(recurringTaskCount: Int): String
 
   // -- personal area & projects ---------------------------------------------------
 
@@ -196,9 +105,6 @@ interface PersonalMessages {
 
   @Message
   fun projectsCardDescription(): String
-
-  @Message
-  fun sourcesCardDescription(): String
 
   @Message
   fun projectsBreadcrumbLabel(): String
@@ -529,77 +435,29 @@ interface PersonalMessages {
 
   // -- working hours ---------------------------------------------------
 
-  @Message
-  fun workingHoursCardTitle(): String
 
-  @Message
-  fun workingHoursCardDescription(): String
 
-  @Message
-  fun workingHoursBreadcrumbLabel(): String
 
-  @Message
-  fun workingHoursHeading(): String
 
-  @Message
-  fun workingHoursDescription(): String
 
-  @Message
-  fun workingHoursPlaceholder(): String
 
-  @Message
-  fun workingHoursFormatHint(): String
 
-  @Message
-  fun workingHoursCopyToWeekdaysTitle(): String
 
-  @Message
-  fun workingHoursSavedMessage(): String
 
-  @Message
-  fun workingHoursInvalidRangeError(): String
 
-  @Message
-  fun workingHoursOverlappingError(): String
 
-  @Message
-  fun workingHoursTooManyError(): String
 
-  @Message
-  fun workingHoursInvalidFormatError(day: String): String
 
   // -- stage calendar ---------------------------------------------------
 
-  @Message
-  fun stageCalendarHeading(): String
 
-  @Message
-  fun stageCalendarDescription(): String
 
-  @Message
-  fun stageCalendarShowCurrent(): String
 
-  @Message
-  fun stageCalendarShowNext(): String
 
-  @Message
-  fun stageCalendarReloadButtonTitle(): String
 
-  @Message
-  fun stageCalendarLoadingMessage(): String
 
-  @Message
-  fun stageCalendarAllDayLabel(): String
 
-  @Message
-  fun stageCalendarDueLabel(): String
 
-  @Message
-  fun stageCalendarWorkingTimeLabel(): String
 
-  @Message
-  fun stageCalendarUndatedTasksHeading(): String
 
-  @Message
-  fun stageCalendarFailedSourcesPrefix(): String
 }

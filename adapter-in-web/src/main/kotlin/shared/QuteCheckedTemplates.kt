@@ -1,11 +1,8 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
-import de.chrgroth.familywall.adapter.`in`.web.personal.PersonalCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
-import de.chrgroth.familywall.adapter.`in`.web.personal.StageCalendarView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StagePlanningView
-import de.chrgroth.familywall.adapter.`in`.web.personal.WorkingDayView
 import de.chrgroth.familywall.domain.model.config.ConfigurationStats
 import de.chrgroth.familywall.domain.model.health.HealthStats
 import de.chrgroth.familywall.domain.model.user.User
@@ -90,12 +87,6 @@ object PersonalTemplates {
   external fun stages(planning: StagePlanningView): TemplateInstance
 
   @JvmStatic
-  external fun `working-hours`(days: List<WorkingDayView>): TemplateInstance
-
-  @JvmStatic
-  external fun `stage-calendar`(calendar: StageCalendarView?, errorMessage: String?): TemplateInstance
-
-  @JvmStatic
   external fun `stages$stage_board`(planning: StagePlanningView): TemplateInstance
 
   @JvmStatic
@@ -104,11 +95,6 @@ object PersonalTemplates {
   @JvmStatic
   external fun `projects$project_tree`(projects: List<ProjectNodeView>): TemplateInstance
 
-  @JvmStatic
-  external fun calendars(calendars: List<PersonalCalendarView>, taskLists: List<PersonalCalendarView>): TemplateInstance
-
-  @JvmStatic
-  external fun `calendars$sources`(calendars: List<PersonalCalendarView>, taskLists: List<PersonalCalendarView>): TemplateInstance
 }
 
 @CheckedTemplate(basePath = "ui/admin")

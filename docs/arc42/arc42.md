@@ -4,14 +4,14 @@
 
 ## Requirements Overview
 
-The application is a personal dashboard shell for login, focus planning, and personal calendar sources.
+The application provides login, user administration, project and goal management, and personal stage planning. See the [personal dashboard concept](https://github.com/christiangroth/family-wall/blob/main/docs/concepts/personal-dashboard/README.md) for the broader direction.
 
 ### Roles
 
 | Role       | Description                                                               |
 |------------|---------------------------------------------------------------------------|
 | Admin      | App administrator. Manages users.                                         |
-| User       | Registered user. Manages personal planning and calendar sources.  |
+| User       | Registered user. Manages personal projects, goals, and stage planning. |
 | Monitoring | Access to the Tools menu (health, config, logs, metrics, MongoDB viewer). |
 
 ### User Management
@@ -20,28 +20,11 @@ The application is a personal dashboard shell for login, focus planning, and per
 - An Admin can: register users, delete accounts, block/unblock accounts, reset passwords.
 - Every account has a unique username, a bcrypt password hash, and one or more roles.
 
-### Personal Settings
+### Personal Planning
 
-- Every user can link their own iCal calendars (e.g. Nextcloud `?export` URLs) once as a **personal setting**, as an individual user: name, URL, colour and optional
-  Basic Auth credentials. A connection test is available, using the stored password when an existing calendar is tested with a blank password field.
-- In the same way, users can link their **task lists** (iCal VTODO, e.g. Nextcloud Tasks). Only open tasks count: tasks with status COMPLETED/CANCELLED or a completion
-  timestamp are ignored; recurring tasks are expanded like recurring events, tasks without any date are kept as undated tasks.
-- Personal calendars and their credentials are only visible to their owner; the stored password is never sent back to the browser.
-- Calendar passwords are stored encrypted (AES-GCM), never in plain text; they are only decrypted right before a calendar is fetched.
-  arbitrary depth (e.g. `IT > Coding > Personal-Dashboard`). Projects can be created, renamed, moved (never into their own subtree), archived/restored (always together with their
-  subtree) and deleted together with their subtree; names are single-line, at most 100 characters and unique among siblings.
-- Every project (on any level) has **goals**: single-line text of at most 250 characters, an optional due date and a status (open/done). The project tree shows
-  the number of open goals and the next due date; overdue open goals are highlighted.
-- A **planning rhythm** per user defines recurring planning periods (*stages*), e.g. two weeks starting Monday or 10 days from a start date, plus optional
-  rules for the stage planning (max. projects per stage, max. goals per project). The rhythm is configured on a sub page of the stage planning
-  (`/ui/me/stages/rhythm`); the current stage is shown on the stage planning tile of the personal area.
-- In the **stage planning** the user picks projects (any level) and optional stage goals for the current and the next stage, within the rules of the rhythm.
-  Open project goals are offered as suggestions; past stages remain visible as history.
-- Typical **working hours** per weekday (none, one or several non-overlapping time ranges) are a personal setting; they are shown in the stage calendar.
-- The **stage calendar** on the stage planning page is a read-only view of the current or next stage: all events and due tasks of the personal calendars and
-  task lists (recurrences expanded over the whole stage), undated tasks separately, and the working hours. "Reload" fetches all sources again.
-  Stages of whole weeks (week rhythms, 7 day rhythms) are laid out as a week grid starting with the stage's first weekday, all others as auto-wrapping day tiles.
-- See [docs/concepts/personal-focus-planning.md](../concepts/personal-focus-planning.md) for the overall concept these settings are part of.
+- Users organize projects and goals, configure a planning rhythm, and plan projects and goals for the current and next stage.
+- Past stages remain available as planning history.
+- See the [personal dashboard concept](../concepts/personal-dashboard/README.md) for the broader direction.
 
 ## Quality Goals
 
@@ -146,23 +129,6 @@ Provided via [`<STARTERS_REPOSITORY_URL>`](<STARTERS_REPOSITORY_URL>) (GitHub Pa
   change never moves an already planned stage: the current stage is the planned one containing today (otherwise derived from the rhythm), the next stage follows it.
 - Deleting a project that is part of a stage starting on or before today archives its subtree instead (stage history stays consistent); future stage plans just lose
   the deleted projects.
-- `WorkingHoursService` (`WorkingHoursPort`) stores the working hours per user (MongoDB collection `working_hours`, user id as `_id`); ranges must end after
-  they start and must not overlap on the same day (at most 5 per day).
-- `StageCalendarService` (`StageCalendarPort`) builds the stage calendar **on demand**, from personal sources on demand: It fetches every personal source live via `ICalFetchPort` with a `FetchWindow` around the stage (the parser
-  expands recurrences within that window), places entries on the days of the stage in the server's time zone (multi-day entries on every covered day) and reports
-  unreachable sources instead of failing. There is no cache; reloading simply requests the calendar again.
-
-**Personal calendar module** (`PersonalCalendarManagementPort` / `PersonalCalendarManagementService`):
-
-- Outbound ports: `PersonalCalendarRepositoryPort` (MongoDB collection `personal_calendar`) and `ICalFetchPort` (`fetch` for VEVENTs, `fetchTasks` for VTODOs; connection tests and on-demand stage planning).
-- `PersonalCalendar.kind` distinguishes calendars (`EVENTS`) from task lists (`TASKS`); the kind is fixed when the source is added.
-- `PersonalCalendar` belongs to exactly one user (`ownerId`); calendars of other users are reported as not found, so their existence is not disclosed.
-- A blank password with an unchanged auth username keeps the stored password on update and connection test.
-- Passwords are encrypted in the domain via `TokenEncryptionPort` (AES-GCM, key `APP_TOKEN_ENCRYPTION_KEY`, same as for session cookies) before a personal calendar is
-  saved: `PersonalCalendar.authCredentials` holds a `StoredPassword.Encrypted`; `CalendarCredentialEncryption` decrypts it into `CalendarAuthCredentials` right before
-  `ICalFetchPort` is called (stage calendar, connection test). The MongoDB document only contains `authCredentials.encryptedPassword`.
-- Documents written before encryption still carry a plain `authCredentials.password`; they are read as `StoredPassword.LegacyPlaintext` and keep working until the starter
-  `CalendarPasswordEncryptionStarter` (`PersonalCalendarCredentialMigrationPort`) has encrypted them once. Saving such a calendar encrypts its password as well.
 
 # Runtime View
 

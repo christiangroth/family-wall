@@ -35,20 +35,6 @@ enum class UserAdminError(override val code: String) : DomainError {
   ;
 }
 
-enum class CalendarError(override val code: String) : DomainError {
-  FETCH_FAILED("CALENDAR-005"),
-  ;
-}
-
-enum class PersonalCalendarError(override val code: String) : DomainError {
-  CALENDAR_NOT_FOUND("PERSONAL-CALENDAR-001"),
-  USER_NOT_FOUND("PERSONAL-CALENDAR-002"),
-  BLANK_INPUT("PERSONAL-CALENDAR-003"),
-  INVALID_URL("PERSONAL-CALENDAR-004"),
-  INVALID_COLOR("PERSONAL-CALENDAR-005"),
-  ;
-}
-
 enum class ProjectError(override val code: String) : DomainError {
   PROJECT_NOT_FOUND("PROJECT-001"),
   USER_NOT_FOUND("PROJECT-002"),
@@ -81,13 +67,5 @@ enum class StagePlanningError(override val code: String) : DomainError {
   BLANK_GOAL("STAGE-009"),
   INVALID_GOAL("STAGE-010"),
   GOAL_NOT_FOUND("STAGE-011"),
-  ;
-}
-
-enum class WorkingHoursError(override val code: String) : DomainError {
-  USER_NOT_FOUND("WORKING-HOURS-001"),
-  INVALID_TIME_RANGE("WORKING-HOURS-002"),
-  OVERLAPPING_TIME_RANGES("WORKING-HOURS-003"),
-  TOO_MANY_TIME_RANGES("WORKING-HOURS-004"),
   ;
 }

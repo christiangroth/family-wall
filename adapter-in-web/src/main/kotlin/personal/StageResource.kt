@@ -8,7 +8,6 @@ import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.StagePlanningError
-import de.chrgroth.familywall.domain.port.`in`.planning.StageCalendarPort
 import de.chrgroth.familywall.domain.port.`in`.planning.StagePlanningPort
 import de.chrgroth.familywall.domain.port.`in`.project.ProjectManagementPort
 import io.quarkus.security.Authenticated
@@ -23,11 +22,9 @@ import jakarta.ws.rs.PUT
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.Produces
-import jakarta.ws.rs.QueryParam
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.format.DateTimeParseException
 
 @Path("/ui/me/stages")
@@ -44,9 +41,6 @@ class StageResource {
 
   @Inject
   private lateinit var projectManagement: ProjectManagementPort
-
-  @Inject
-  private lateinit var stageCalendar: StageCalendarPort
 
   @Inject
   private lateinit var messages: PersonalMessages
@@ -67,23 +61,6 @@ class StageResource {
   @Produces(MediaType.TEXT_HTML)
   fun board(): Response = httpResponseMetrics.timed("fragment.personal.stage-board") {
     Response.ok(PersonalTemplates.`stages$stage_board`(stagePlanningView())).build()
-  }
-
-  /** Read-only calendar of a stage, fetched live from all personal sources on every request ("reload" simply requests it again). */
-  @GET
-  @Path("/calendar")
-  @Produces(MediaType.TEXT_HTML)
-  fun calendar(@QueryParam("start") start: String?): Response = httpResponseMetrics.timed("fragment.personal.stage-calendar") {
-    val stageStart = try {
-      LocalDate.parse(start.orEmpty())
-    } catch (e: DateTimeParseException) {
-      return@timed Response.ok(PersonalTemplates.`stage-calendar`(null, messages.stageNotEditableError())).build()
-    }
-    val today = LocalDate.now()
-    stageCalendar.getStageCalendar(currentUsername(), stageStart, today, ZoneId.systemDefault()).fold(
-      ifLeft = { error -> Response.ok(PersonalTemplates.`stage-calendar`(null, errorMessage(error.code))).build() },
-      ifRight = { calendar -> Response.ok(PersonalTemplates.`stage-calendar`(calendar.toView(messages, today), null)).build() },
-    )
   }
 
   // -- JSON mutation endpoints --------------------------------------------

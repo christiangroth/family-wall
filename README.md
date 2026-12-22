@@ -12,10 +12,9 @@
 
 ## Features
 
-- Personal focus planning with projects, goals, stages, planning rhythm, working hours, and personal iCal calendars/task lists.
+- Personal focus planning with projects, goals, stages, and a configurable planning rhythm.
 - Login, sessions, profile, CSRF protection, rate limiting, and admin user management.
 - Health and monitoring pages, including scheduler, MongoDB, and HTTP metrics.
-- iCal feeds are fetched on demand for personal calendars and stage planning.
 
 ## Quick Start (Local Development)
 
