@@ -566,4 +566,53 @@ interface PersonalMessages {
   @Message fun connectionsWeatherSaveFailedMessage(): String
   @Message fun connectionsWeatherClearFailedMessage(): String
 
+  // -- personal dashboard ------------------------------------------------------
+
+  @Message
+  fun dashboardTitle(): String
+
+  @Message
+  fun dashboardLoadError(): String
+
+  @Message
+  fun dashboardClockAriaLabel(): String
+
+  @Message
+  fun dashboardEventsAriaLabel(): String
+
+  @Message
+  fun dashboardSystemsAriaLabel(): String
+
+  @Message
+  fun dashboardTodosAriaLabel(): String
+
+  @Message
+  fun dashboardLoadAriaLabel(): String
+
+  @Message
+  fun dashboardFocusAriaLabel(): String
+
+  @Message
+  fun dashboardWeatherAriaLabel(): String
+
+  @Message
+  fun dashboardOutlookAriaLabel(): String
+
+  @Message
+  fun dashboardBirthdaysAriaLabel(): String
+
+  @Message
+  fun dashboardLabelToday(): String
+
+  @Message
+  fun dashboardLabelTomorrow(): String
+
+  @Message
+  fun dashboardLoadMethod(): String
+
+  @Message
+  fun dashboardWeekdaysShort(): String
+
+  @Message
+  fun dashboardWeekdaysLong(): String
 }

@@ -1,6 +1,38 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><title>Dashboard</title>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<script src="/dashboard/theme.js"></script>
+<title>{personal:dashboardTitle()}</title>
 <link rel="preload" href="/dashboard/figtree.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face{{font-family:Figtree;src:url('/dashboard/figtree.woff2') format('woff2');font-display:swap}}*{{box-sizing:border-box}}body{{margin:0;padding:1rem;background:#0b0d11;color:#eef1f6;font:16px Figtree,system-ui}}[data-theme=light] body{{background:#e9ecf1;color:#141a24}}.wrap{{max-width:1500px;margin:auto}}.head{{display:flex;justify-content:space-between;align-items:center}}.grid{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem}}.panel{{background:#151922;border-radius:20px;padding:1rem;min-height:180px}}.panel h2{{margin:0 0 .8rem;font-size:1.2rem}}.muted{{opacity:.68}}.row{{display:flex;gap:.8rem;padding:.4rem 0;border-bottom:1px solid #ffffff12}}.actions button,.tab{{border:0;border-radius:20px;padding:.5rem .8rem;background:#252d3b;color:inherit;cursor:pointer}}.days{{display:flex;gap:.3rem;overflow:auto;margin:.8rem 0}}.days button{{min-width:42px;padding:.5rem;border:0;border-radius:9px;color:inherit;background:#252d3b}}.days .sel{{background:#ff6b5b}}.bottom{{display:none}}.todo.done{{text-decoration:line-through;opacity:.5}}@media(max-width:900px){{.grid{{grid-template-columns:1fr 1fr}}}}@media(max-width:699px){{body{{padding:.6rem 0 5rem}}.wrap{{padding:0 .6rem}}.grid{{display:block}}.panel{{margin-bottom:.7rem;min-height:0}}.grid[data-tab=heute] .week,.grid[data-tab=heute] .status,.grid[data-tab=woche] .today,.grid[data-tab=woche] .status,.grid[data-tab=status] .today,.grid[data-tab=status] .week{{display:none}}.bottom{{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-around;padding:.5rem;background:#151922}}.bottom button{{flex:1;text-align:center}}}}
-</style></head><body><main class="wrap"><header class="head"><div><h1>Guten Tag</h1><p class="muted" id="date"></p></div><div class="actions"><button id="theme" aria-label="Farbschema umschalten">◐</button> <a href="/ui/me">Mein Bereich</a> · <a href="/logout">Abmelden</a></div></header><nav class="days" id="days"></nav><section class="grid" id="grid" data-tab="heute"><article class="panel today"><h2>Termine</h2><div id="events"></div></article><article class="panel today"><h2>Aufgaben</h2><div id="todos"></div></article><article class="panel week"><h2>Fokus</h2><p>Jahresende &amp; Start 2027</p><p>Gestaltungsrichtung festlegen · Detailansicht entwerfen</p></article><article class="panel week"><h2>Auslastung · 29 Tage</h2><div id="loads" class="days"></div></article><article class="panel week"><h2>Geburtstage</h2><p>Tante Gabi · Jonas · Markus · Lena</p></article><article class="panel status"><h2>Wetter &amp; Systeme</h2><p>Bedeckt · 3° · Wind 18 km/h</p><p>Systeme: alle ok außer Server (Disk 81 %)</p></article></section></main><nav class="bottom"><button data-tab="heute">Heute</button><button data-tab="woche">Woche</button><button data-tab="status">Status</button></nav><script src="/dashboard/dashboard.js" defer></script></body></html>
+<link rel="stylesheet" href="/dashboard/dashboard.css">
+</head>
+<body>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<main aria-label="{personal:dashboardTitle()}" data-load-error="{personal:dashboardLoadError()}">
+  <div class="col">
+    <header id="clock" aria-label="{personal:dashboardClockAriaLabel()}"></header>
+    <section id="events" class="panel" aria-label="{personal:dashboardEventsAriaLabel()}"></section>
+    <section id="sys" class="panel" aria-label="{personal:dashboardSystemsAriaLabel()}"></section>
+  </div>
+  <div class="col">
+    <section id="todos" class="panel" aria-label="{personal:dashboardTodosAriaLabel()}"></section>
+    <div class="pair">
+      <section id="load" class="panel" aria-label="{personal:dashboardLoadAriaLabel()}"></section>
+      <section id="focus" class="panel" aria-label="{personal:dashboardFocusAriaLabel()}"></section>
+    </div>
+  </div>
+  <div class="col">
+    <section id="weather" class="panel" aria-label="{personal:dashboardWeatherAriaLabel()}"></section>
+    <section id="wxd" class="panel" aria-label="{personal:dashboardWeatherAriaLabel()}" hidden></section>
+    <section id="outlook" class="panel" aria-label="{personal:dashboardOutlookAriaLabel()}"></section>
+    <section id="bdays" class="panel" aria-label="{personal:dashboardBirthdaysAriaLabel()}"></section>
+  </div>
+</main>
+<div id="pv"></div>
+<div id="tp"></div>
+<script src="/dashboard/dashboard.js"></script>
+</body>
+</html>
