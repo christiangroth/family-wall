@@ -15,6 +15,7 @@ class MongoIndexInitializer(
   private val stagePlanDocumentRepository: StagePlanDocumentRepository,
   private val loadSnapshotDocumentRepository: LoadSnapshotDocumentRepository,
   private val deviceTokenDocumentRepository: DeviceTokenDocumentRepository,
+  private val pushSubscriptionDocumentRepository: PushSubscriptionDocumentRepository,
 ) {
 
   fun onStartup(@Observes event: StartupEvent) {
@@ -41,6 +42,10 @@ class MongoIndexInitializer(
     )
     deviceTokenDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(DeviceTokenRepositoryAdapter.OWNER_ID_FIELD),
+    )
+    // push_subscription: speed up findByUser
+    pushSubscriptionDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(PushSubscriptionRepositoryAdapter.USER_ID_FIELD),
     )
     logger.info { "MongoDB indexes ready." }
   }
