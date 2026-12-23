@@ -28,11 +28,14 @@ class WebAppTests {
       .body("icons.sizes", hasItem("192x192"))
       .body("icons.sizes", hasItem("512x512"))
       .body("icons.purpose", hasItem("maskable"))
+      // iOS cannot use SVG for home screen icons and then shows none; only PNG icons are listed.
+      .body("icons.type", not(hasItem("image/svg+xml")))
   }
 
   @Test
   fun `manifest icons, apple touch icon and offline hint are public`() {
-    listOf("/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-192.png", "/icons/icon-maskable-512.png", "/icons/apple-touch-icon.png")
+    listOf("/icons/icon-192.png", "/icons/icon-512.png", "/icons/icon-maskable-192.png", "/icons/icon-maskable-512.png", "/apple-touch-icon.png",
+      "/apple-touch-icon-precomposed.png")
       .forEach { icon -> given().`when`().get(icon).then().statusCode(200).contentType(containsString("image/png")) }
     given().`when`().get("/offline.html").then()
       .statusCode(200)
@@ -79,7 +82,7 @@ class WebAppTests {
     given().`when`().get("/").then()
       .statusCode(200)
       .body(containsString("""<link rel="manifest" href="/manifest.webmanifest">"""))
-      .body(containsString("""<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">"""))
+      .body(containsString("""<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"""))
       .body(containsString("""<meta name="apple-mobile-web-app-capable" content="yes">"""))
       .body(containsString("""<meta name="apple-mobile-web-app-status-bar-style" content="default">"""))
       .body(containsString("""<meta name="apple-mobile-web-app-title" content="Family Wall">"""))
