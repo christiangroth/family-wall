@@ -36,3 +36,15 @@ data class PushResult(
   val devices: Int,
   val delivered: Int,
 )
+
+/** VAPID key pair identifying this server against the push services, both base64url encoded (raw P-256 point and scalar). */
+data class VapidKeys(
+  val publicKey: String,
+  val privateKey: String,
+)
+
+/** Persisted form of [VapidKeys]: the private key is encrypted at rest. */
+data class StoredVapidKeys(
+  val publicKey: String,
+  val encryptedPrivateKey: String,
+)

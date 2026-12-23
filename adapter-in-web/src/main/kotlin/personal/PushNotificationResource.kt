@@ -116,7 +116,7 @@ class PushNotificationResource {
   private fun Either<DomainError, Unit>.toResponse(): Response = fold(ifLeft = { error(it) }, ifRight = { Response.ok(PushStatusResponse("ok")).build() })
 
   private fun error(error: DomainError): Response = when (error) {
-    PushError.NOT_CONFIGURED -> status(Response.Status.SERVICE_UNAVAILABLE, messages.pushNotConfiguredError())
+    PushError.KEYS_UNAVAILABLE -> status(Response.Status.SERVICE_UNAVAILABLE, messages.pushNotConfiguredError())
     PushError.INVALID_SUBSCRIPTION -> status(Response.Status.BAD_REQUEST, messages.pushInvalidSubscriptionError())
     PushError.SUBSCRIPTION_NOT_FOUND -> status(Response.Status.NOT_FOUND, messages.pushSubscriptionNotFoundError())
     PushError.USER_NOT_FOUND -> status(Response.Status.NOT_FOUND, messages.userNotFoundError())

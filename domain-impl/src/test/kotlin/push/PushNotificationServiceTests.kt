@@ -1,16 +1,23 @@
 package de.chrgroth.familywall.domain.push
 
+import arrow.core.left
+import arrow.core.right
 import de.chrgroth.familywall.domain.error.PushError
+import de.chrgroth.familywall.domain.error.TokenError
 import de.chrgroth.familywall.domain.model.push.PushDeliveryResult
 import de.chrgroth.familywall.domain.model.push.PushMessage
 import de.chrgroth.familywall.domain.model.push.PushResult
 import de.chrgroth.familywall.domain.model.push.PushSubscription
+import de.chrgroth.familywall.domain.model.push.StoredVapidKeys
+import de.chrgroth.familywall.domain.model.push.VapidKeys
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import de.chrgroth.familywall.domain.port.push.PushSubscriptionRepositoryPort
+import de.chrgroth.familywall.domain.port.push.VapidKeyRepositoryPort
 import de.chrgroth.familywall.domain.port.push.WebPushPort
 import io.mockk.every
 import io.mockk.justRun
@@ -26,32 +33,98 @@ class PushNotificationServiceTests {
   private val users: UserRepositoryPort = mockk()
   private val subscriptions: PushSubscriptionRepositoryPort = mockk()
   private val webPush: WebPushPort = mockk()
-  private val service = PushNotificationService(users, subscriptions, webPush)
+  private val vapidKeyRepository: VapidKeyRepositoryPort = mockk()
+  private val tokenEncryption: TokenEncryptionPort = mockk()
+  private val service = PushNotificationService(users, subscriptions, webPush, vapidKeyRepository, tokenEncryption)
+  private val keys = VapidKeys("BPublicKey", "private-key")
   private val alice = User(UserId("alice-id"), Username("alice"), "hash", setOf(UserRole.USER), Instant.EPOCH)
   private val message = PushMessage("Titel", "Text", "/ui/dashboard", "tag")
 
   init {
     every { users.findByUsername(alice.username) } returns alice
     every { users.findByUsername(Username("ghost")) } returns null
-    every { webPush.publicKey() } returns "BPublicKey"
+    every { vapidKeyRepository.load() } returns StoredVapidKeys("BPublicKey", "encrypted-private-key")
+    every { tokenEncryption.decrypt("encrypted-private-key") } returns "private-key".right()
   }
 
   private fun subscription(endpoint: String, createdAt: Instant = Instant.EPOCH) =
     PushSubscription(endpoint, alice.id, "p256dh", "auth", "iPhone (Home Screen App)", createdAt)
 
   @Test
-  fun `push is unavailable without vapid keys`() {
-    every { webPush.publicKey() } returns null
+  fun `vapid keys are generated and stored encrypted on first use`() {
+    every { vapidKeyRepository.load() } returns null
+    every { webPush.generateVapidKeys() } returns VapidKeys("BNewPublic", "new-private")
+    every { tokenEncryption.encrypt("new-private") } returns "new-encrypted".right()
+    every { vapidKeyRepository.saveIfAbsent(StoredVapidKeys("BNewPublic", "new-encrypted")) } returns StoredVapidKeys("BNewPublic", "new-encrypted")
+    every { tokenEncryption.decrypt("new-encrypted") } returns "new-private".right()
 
-    assertThat(service.isAvailable()).isFalse()
-    assertThat(service.getPublicKey().leftOrNull()).isEqualTo(PushError.NOT_CONFIGURED)
-    assertThat(service.sendTest("alice").leftOrNull()).isEqualTo(PushError.NOT_CONFIGURED)
+    assertThat(service.getPublicKey().getOrNull()).isEqualTo("BNewPublic")
+    assertThat(service.isAvailable()).isTrue()
+    service.getPublicKey()
+
+    verify(exactly = 1) { webPush.generateVapidKeys() }
+    verify(exactly = 1) { vapidKeyRepository.saveIfAbsent(StoredVapidKeys("BNewPublic", "new-encrypted")) }
   }
 
   @Test
-  fun `public key is handed out when configured`() {
-    assertThat(service.isAvailable()).isTrue()
+  fun `stored vapid keys are reused and decrypted once`() {
+    val device = subscription("https://web.push.apple.com/ok")
+    every { subscriptions.findByUser(alice.id) } returns listOf(device)
+    every { webPush.send(device, message, keys) } returns PushDeliveryResult.DELIVERED
+
     assertThat(service.getPublicKey().getOrNull()).isEqualTo("BPublicKey")
+    assertThat(service.push(alice.id, message)).isEqualTo(PushResult(devices = 1, delivered = 1))
+
+    verify(exactly = 0) { webPush.generateVapidKeys() }
+    verify(exactly = 1) { vapidKeyRepository.load() }
+    verify(exactly = 1) { tokenEncryption.decrypt("encrypted-private-key") }
+  }
+
+  @Test
+  fun `a key pair stored concurrently wins over the generated one`() {
+    every { vapidKeyRepository.load() } returns null
+    every { webPush.generateVapidKeys() } returns VapidKeys("BLoser", "loser-private")
+    every { tokenEncryption.encrypt("loser-private") } returns "loser-encrypted".right()
+    every { vapidKeyRepository.saveIfAbsent(any()) } returns StoredVapidKeys("BPublicKey", "encrypted-private-key")
+
+    assertThat(service.getPublicKey().getOrNull()).isEqualTo("BPublicKey")
+  }
+
+  @Test
+  fun `encryption round trip of the private key goes through the token encryption`() {
+    val vault = mutableMapOf<String, String>()
+    every { vapidKeyRepository.load() } returns null
+    every { webPush.generateVapidKeys() } returns VapidKeys("BNewPublic", "secret-private")
+    every { tokenEncryption.encrypt(any()) } answers { "enc-${vault.size}".also { vault[it] = firstArg() }.right() }
+    every { tokenEncryption.decrypt(any()) } answers { vault.getValue(firstArg()).right() }
+    val saved = slot<StoredVapidKeys>()
+    every { vapidKeyRepository.saveIfAbsent(capture(saved)) } answers { saved.captured }
+    val device = subscription("https://web.push.apple.com/ok")
+    every { subscriptions.findByUser(alice.id) } returns listOf(device)
+    every { webPush.send(device, message, VapidKeys("BNewPublic", "secret-private")) } returns PushDeliveryResult.DELIVERED
+
+    assertThat(service.push(alice.id, message).delivered).isEqualTo(1)
+    assertThat(saved.captured.encryptedPrivateKey).isNotEqualTo("secret-private")
+  }
+
+  @Test
+  fun `push is unavailable when the stored private key cannot be decrypted`() {
+    every { tokenEncryption.decrypt("encrypted-private-key") } returns TokenError.DECRYPTION_FAILED.left()
+
+    assertThat(service.isAvailable()).isFalse()
+    assertThat(service.getPublicKey().leftOrNull()).isEqualTo(PushError.KEYS_UNAVAILABLE)
+    assertThat(service.sendTest("alice").leftOrNull()).isEqualTo(PushError.KEYS_UNAVAILABLE)
+    verify(exactly = 0) { webPush.generateVapidKeys() }
+  }
+
+  @Test
+  fun `push is unavailable when the generated private key cannot be encrypted`() {
+    every { vapidKeyRepository.load() } returns null
+    every { webPush.generateVapidKeys() } returns VapidKeys("BNewPublic", "new-private")
+    every { tokenEncryption.encrypt("new-private") } returns TokenError.ENCRYPTION_FAILED.left()
+
+    assertThat(service.getPublicKey().leftOrNull()).isEqualTo(PushError.KEYS_UNAVAILABLE)
+    verify(exactly = 0) { vapidKeyRepository.saveIfAbsent(any()) }
   }
 
   @Test
@@ -143,9 +216,9 @@ class PushNotificationServiceTests {
     val gone = subscription("https://web.push.apple.com/gone")
     val failing = subscription("https://web.push.apple.com/failing")
     every { subscriptions.findByUser(alice.id) } returns listOf(ok, gone, failing)
-    every { webPush.send(ok, message) } returns PushDeliveryResult.DELIVERED
-    every { webPush.send(gone, message) } returns PushDeliveryResult.SUBSCRIPTION_GONE
-    every { webPush.send(failing, message) } returns PushDeliveryResult.FAILED
+    every { webPush.send(ok, message, keys) } returns PushDeliveryResult.DELIVERED
+    every { webPush.send(gone, message, keys) } returns PushDeliveryResult.SUBSCRIPTION_GONE
+    every { webPush.send(failing, message, keys) } returns PushDeliveryResult.FAILED
     every { subscriptions.delete(alice.id, gone.endpoint) } returns true
 
     val result = service.push(alice.id, message)
@@ -156,21 +229,22 @@ class PushNotificationServiceTests {
   }
 
   @Test
-  fun `push without devices or configuration sends nothing`() {
+  fun `push without devices or keys sends nothing`() {
     every { subscriptions.findByUser(alice.id) } returns emptyList()
     assertThat(service.push(alice.id, message)).isEqualTo(PushResult(devices = 0, delivered = 0))
+    verify(exactly = 0) { vapidKeyRepository.load() }
 
     every { subscriptions.findByUser(alice.id) } returns listOf(subscription("https://web.push.apple.com/ok"))
-    every { webPush.publicKey() } returns null
+    every { tokenEncryption.decrypt(any()) } returns TokenError.DECRYPTION_FAILED.left()
     assertThat(service.push(alice.id, message)).isEqualTo(PushResult(devices = 1, delivered = 0))
-    verify(exactly = 0) { webPush.send(any(), any()) }
+    verify(exactly = 0) { webPush.send(any(), any(), any()) }
   }
 
   @Test
   fun `test notification goes to all devices of the user`() {
     val device = subscription("https://web.push.apple.com/ok")
     every { subscriptions.findByUser(alice.id) } returns listOf(device)
-    every { webPush.send(device, PushNotificationService.TEST_MESSAGE) } returns PushDeliveryResult.DELIVERED
+    every { webPush.send(device, PushNotificationService.TEST_MESSAGE, keys) } returns PushDeliveryResult.DELIVERED
 
     assertThat(service.sendTest("alice").getOrNull()).isEqualTo(PushResult(devices = 1, delivered = 1))
   }

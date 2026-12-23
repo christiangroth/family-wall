@@ -6,11 +6,13 @@ import de.chrgroth.familywall.domain.model.push.PushDeliveryResult
 import de.chrgroth.familywall.domain.model.push.PushMessage
 import de.chrgroth.familywall.domain.model.push.PushResult
 import de.chrgroth.familywall.domain.model.push.PushSubscription
+import de.chrgroth.familywall.domain.model.push.StoredVapidKeys
+import de.chrgroth.familywall.domain.model.push.VapidKeys
 import de.chrgroth.familywall.domain.model.user.UserId
 
 /** Push notification devices of the logged-in user. */
 interface PushSettingsPort {
-  /** Whether push is available at all (VAPID keys are configured). */
+  /** Whether push is available (the VAPID key pair could be loaded or generated). */
   fun isAvailable(): Boolean
 
   /** Public VAPID key the browser needs as `applicationServerKey` to subscribe. */
@@ -38,8 +40,19 @@ interface PushSubscriptionRepositoryPort {
   fun delete(userId: UserId, endpoint: String): Boolean
 }
 
+/** Application-wide VAPID key pair; the private key is stored encrypted. */
+interface VapidKeyRepositoryPort {
+  fun load(): StoredVapidKeys?
+
+  /**
+   * Stores [keys] unless a key pair is stored already and returns the stored pair: [keys] or the pair stored before, e.g. by a
+   * concurrent first use. This way there is only ever one key pair.
+   */
+  fun saveIfAbsent(keys: StoredVapidKeys): StoredVapidKeys
+}
+
 interface WebPushPort {
-  /** Public VAPID key (base64url, raw P-256 point), or null if Web Push is not configured. */
-  fun publicKey(): String?
-  fun send(subscription: PushSubscription, message: PushMessage): PushDeliveryResult
+  /** Generates a new VAPID key pair (P-256). */
+  fun generateVapidKeys(): VapidKeys
+  fun send(subscription: PushSubscription, message: PushMessage, keys: VapidKeys): PushDeliveryResult
 }

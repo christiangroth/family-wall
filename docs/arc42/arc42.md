@@ -160,9 +160,11 @@ Secrets are never stored in deployment configuration – always provided via env
 
 ### Web Push
 
-Push notifications need a VAPID key pair and a subject, provided as `APP_WEBPUSH_PUBLIC_KEY`, `APP_WEBPUSH_PRIVATE_KEY` and `APP_WEBPUSH_SUBJECT`
-(see the README for generating keys). They are optional: without a complete, valid configuration the application starts normally, push is disabled and
-the notification settings page shows a hint. Changing the key pair invalidates all existing browser subscriptions; users then enable push again per device.
+Push notifications need no deployment configuration. The VAPID key pair is generated on first use (P-256, JDK crypto) and stored as a single
+document in the `push_settings` collection: the public key in plain text, the private key encrypted with the token encryption (AES-GCM). Storing is
+insert-if-absent, so concurrent first uses keep one key pair. The VAPID subject defaults to a generic https origin. If the stored private key cannot be
+decrypted (e.g. after changing `APP_TOKEN_ENCRYPTION_KEY`), push is unavailable and the notification settings page shows a hint; deleting the
+document generates a new pair, after which users enable push again per device.
 
 ### Slack System Notifications
 

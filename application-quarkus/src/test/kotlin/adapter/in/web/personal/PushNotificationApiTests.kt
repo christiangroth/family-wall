@@ -4,12 +4,14 @@ import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 import de.chrgroth.familywall.domain.model.push.PushDeliveryResult
 import de.chrgroth.familywall.domain.model.push.PushMessage
 import de.chrgroth.familywall.domain.model.push.PushSubscription
+import de.chrgroth.familywall.domain.model.push.VapidKeys
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import de.chrgroth.familywall.domain.port.push.PushSubscriptionRepositoryPort
+import de.chrgroth.familywall.domain.port.push.VapidKeyRepositoryPort
 import de.chrgroth.familywall.domain.port.push.WebPushPort
 import io.quarkus.test.InjectMock
 import io.quarkus.test.junit.QuarkusTest
@@ -45,6 +47,9 @@ class PushNotificationApiTests {
   @Inject
   lateinit var csrfTokenService: CsrfTokenService
 
+  @Inject
+  lateinit var vapidKeyRepository: VapidKeyRepositoryPort
+
   @InjectMock
   lateinit var webPush: WebPushPort
 
@@ -58,7 +63,7 @@ class PushNotificationApiTests {
   fun setUp() {
     owner = freshUser("push-owner")
     other = freshUser("push-other")
-    `when`(webPush.publicKey()).thenReturn("BTestPublicKey")
+    `when`(webPush.generateVapidKeys()).thenReturn(VapidKeys("BTestPublicKey", "test-private-key"))
   }
 
   private fun freshUser(name: String): User {
@@ -74,6 +79,8 @@ class PushNotificationApiTests {
     ArgumentMatchers.any(PushSubscription::class.java) ?: PushSubscription("", UserId(""), "", "", "", Instant.EPOCH)
 
   private fun anyMessage(): PushMessage = ArgumentMatchers.any(PushMessage::class.java) ?: PushMessage("", "", "", "")
+
+  private fun anyKeys(): VapidKeys = ArgumentMatchers.any(VapidKeys::class.java) ?: VapidKeys("", "")
 
   private fun endpoint() = "https://web.push.apple.com/${UUID.randomUUID()}"
 
@@ -93,13 +100,16 @@ class PushNotificationApiTests {
   }
 
   @Test
-  fun `settings page shows a hint when push is not configured`() {
-    `when`(webPush.publicKey()).thenReturn(null)
-
-    given().`when`().get(base).then()
+  fun `vapid keys are generated on first use and stored with the private key encrypted`() {
+    val publicKey = given().`when`().get("$base/public-key").then()
       .statusCode(200)
-      .body(containsString("push-not-configured"), containsString("VAPID"))
-    given().`when`().get("$base/public-key").then().statusCode(503)
+      .extract().path<String>("publicKey")
+
+    val stored = vapidKeyRepository.load()
+    assertThat(stored).isNotNull
+    assertThat(stored!!.publicKey).isEqualTo(publicKey)
+    assertThat(stored.encryptedPrivateKey).isNotEqualTo("test-private-key")
+    given().`when`().get("$base/public-key").then().statusCode(200).body("publicKey", equalTo(publicKey))
   }
 
   @Test
@@ -107,13 +117,6 @@ class PushNotificationApiTests {
     given().`when`().get("/ui/me").then()
       .statusCode(200)
       .body(containsString("href=\"/ui/me/notifications\""))
-  }
-
-  @Test
-  fun `public key is handed out`() {
-    given().`when`().get("$base/public-key").then()
-      .statusCode(200)
-      .body("publicKey", equalTo("BTestPublicKey"))
   }
 
   @Test
@@ -144,7 +147,7 @@ class PushNotificationApiTests {
       .`when`().post("$base/subscriptions").then().statusCode(403)
 
     assertThat(subscriptionRepository.findByUser(owner.id)).isEmpty()
-    verify(webPush, never()).send(anySubscription(), anyMessage())
+    verify(webPush, never()).send(anySubscription(), anyMessage(), anyKeys())
   }
 
   @Test
@@ -173,7 +176,7 @@ class PushNotificationApiTests {
     val expired = PushSubscription(endpoint(), owner.id, "p", "a", "Alter Laptop", Instant.now())
     val foreign = PushSubscription(endpoint(), other.id, "p", "a", "Fremdes Gerät", Instant.now())
     listOf(active, expired, foreign).forEach { subscriptionRepository.upsert(it) }
-    `when`(webPush.send(anySubscription(), anyMessage())).thenAnswer { invocation ->
+    `when`(webPush.send(anySubscription(), anyMessage(), anyKeys())).thenAnswer { invocation ->
       if ((invocation.arguments[0] as PushSubscription).endpoint == expired.endpoint) PushDeliveryResult.SUBSCRIPTION_GONE else PushDeliveryResult.DELIVERED
     }
 

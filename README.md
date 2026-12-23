@@ -40,26 +40,9 @@ credentials, failed starters and failed scheduled jobs. It is optional; without 
 
 ## Push notifications
 
-Push notifications for the installed web app (iOS 16.4+) and desktop browsers are optional and need three environment variables:
-
-| Variable                  | Content                                                                 |
-|---------------------------|-------------------------------------------------------------------------|
-| `APP_WEBPUSH_PUBLIC_KEY`  | VAPID public key, base64url encoded raw P-256 point (65 bytes)          |
-| `APP_WEBPUSH_PRIVATE_KEY` | VAPID private key, base64url encoded raw P-256 scalar (32 bytes)        |
-| `APP_WEBPUSH_SUBJECT`     | Contact of the operator for the push services: `mailto:` or `https:` URL |
-
-Without them the application starts as usual and push notifications are disabled. Generate a key pair once, e.g. with `npx web-push generate-vapid-keys`
-or with OpenSSL:
-
-```bash
-openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem
-# private key
-openssl ec -in vapid.pem -outform DER 2>/dev/null | tail -c +8 | head -c 32 | base64 | tr -d '\n=' | tr '/+' '_-'
-# public key
-openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | base64 | tr -d '\n=' | tr '/+' '_-'
-```
-
-Keep the key pair stable: a new pair invalidates all existing subscriptions. Users enable push per device under *Persönlicher Bereich → Benachrichtigungen*.
+Push notifications for the installed web app (iOS 16.4+) and desktop browsers need no configuration: the VAPID key pair is generated on first use
+and stored in MongoDB, the private key encrypted with `APP_TOKEN_ENCRYPTION_KEY`. Keep that key stable: if the stored private key can no longer be
+decrypted, push is unavailable. Users enable push per device under *Persönlicher Bereich → Benachrichtigungen*.
 
 ## Documentation
 
