@@ -1,3 +1,12 @@
+# 0.36.6 (2026.12.23)
+
+## Bugfixes / Chore
+* The button to the Nextcloud connection is now also shown on an empty dashboard when loading the Nextcloud data failed.
+
+
+
+---
+
 # 0.36.5 (2026.12.23)
 
 ## Bugfixes / Chore
