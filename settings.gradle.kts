@@ -40,6 +40,7 @@ include("adapter-out-grafana")
 include("adapter-out-sample")
 include("adapter-out-scheduler")
 include("adapter-out-weather")
+include("adapter-out-webpush")
 
 include("application-quarkus")
 include("domain-api")

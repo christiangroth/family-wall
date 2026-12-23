@@ -24,6 +24,10 @@ services:
       - MONGODB_CONNECTION_STRING=${MONGODB_CONNECTION_STRING}
       - APP_TOKEN_ENCRYPTION_KEY=${APP_TOKEN_ENCRYPTION_KEY:?APP_TOKEN_ENCRYPTION_KEY is required}
       - GRAFANA_CLOUD_STACK_URL=${GRAFANA_CLOUD_STACK_URL}
+      # Web Push (optional, see README "Push notifications"); without all three values push notifications are disabled
+      - APP_WEBPUSH_PUBLIC_KEY=${APP_WEBPUSH_PUBLIC_KEY:-}
+      - APP_WEBPUSH_PRIVATE_KEY=${APP_WEBPUSH_PRIVATE_KEY:-}
+      - APP_WEBPUSH_SUBJECT=${APP_WEBPUSH_SUBJECT:-}
     networks:
       - familywall
       - global_router
