@@ -1,3 +1,12 @@
+# 0.36.3 (2026.12.23)
+
+## Bugfixes / Chore
+* Das App-Icon wird beim Hinzufügen zum Home-Bildschirm auf dem iPhone angezeigt.
+
+
+
+---
+
 # 0.36.2 (2026.12.23)
 
 ## Bugfixes / Chore
