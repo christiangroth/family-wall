@@ -33,6 +33,11 @@
 ./gradlew :application-quarkus:quarkusDev
 ```
 
+## Slack system notifications
+
+Set `SLACK_WEBHOOK_URL` (a Slack incoming webhook) to receive system events: application started/stopping with version, generated bootstrap
+credentials, failed starters and failed scheduled jobs. It is optional; without it the application starts normally and sends nothing.
+
 ## Push notifications
 
 Push notifications for the installed web app (iOS 16.4+) and desktop browsers are optional and need three environment variables:

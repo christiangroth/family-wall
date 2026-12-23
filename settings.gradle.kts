@@ -39,6 +39,7 @@ include("adapter-out-nextcloud")
 include("adapter-out-grafana")
 include("adapter-out-sample")
 include("adapter-out-scheduler")
+include("adapter-out-slack")
 include("adapter-out-weather")
 include("adapter-out-webpush")
 
