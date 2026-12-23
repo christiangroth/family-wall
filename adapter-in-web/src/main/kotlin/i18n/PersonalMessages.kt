@@ -441,6 +441,12 @@ interface PersonalMessages {
   fun connectionsStatusDisconnected(): String
 
   @Message
+  fun connectionsStatusPending(): String
+
+  @Message
+  fun connectionsStatusConnected(): String
+
+  @Message
   fun connectionsServerUrlLabel(): String
 
   @Message

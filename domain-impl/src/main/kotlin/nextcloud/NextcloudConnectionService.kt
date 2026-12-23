@@ -9,6 +9,7 @@ import de.chrgroth.familywall.domain.error.NextcloudError
 import de.chrgroth.familywall.domain.model.nextcloud.*
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.nextcloud.*
+import de.chrgroth.familywall.domain.port.out.load.LoadSnapshotRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -20,6 +21,7 @@ class NextcloudConnectionService(
   private val repository: NextcloudRepositoryPort,
   private val client: NextcloudClientPort,
   private val encryption: TokenEncryptionPort,
+  private val loadSnapshots: LoadSnapshotRepositoryPort,
 ) : NextcloudConnectionPort {
   override fun get(username: String): Either<DomainError, NextcloudConnectionView?> = userConnection(username) { it?.view() }
 
@@ -68,7 +70,12 @@ class NextcloudConnectionService(
     connection.copy(defaultRole = role).also(repository::save).view().right()
   }
 
-  override fun disconnect(username: String): Either<DomainError, Unit> = withUser(username) { repository.delete(it.id); Unit.right() }
+  override fun disconnect(username: String): Either<DomainError, Unit> = withUser(username) { user ->
+    repository.delete(user.id)
+    // The load history belongs to the disconnected account; a later connection (possibly another account) builds a fresh baseline.
+    loadSnapshots.deleteAll(user.id)
+    Unit.right()
+  }
 
   private fun defaultRole(calendar: DiscoveredCalendar, fallback: NewCalendarRole): CalendarRole = when {
     calendar.uri.contains("contact_birthdays", ignoreCase = true) -> CalendarRole.BIRTHDAYS

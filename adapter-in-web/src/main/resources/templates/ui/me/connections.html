@@ -10,7 +10,7 @@
     <h1 class="fs-4 fw-semibold mb-3">{personal:connectionsHeading()}</h1>
     <section class="card app-card p-4">
       <h2 class="fs-5">{personal:connectionsNextcloudHeading()}</h2>
-      <div id="nc-status" class="mb-3">{#if connection}{connection.status}{#else}{personal:connectionsStatusDisconnected()}{/if}</div>
+      <div id="nc-status" class="mb-3">{#if connection}{#if connection.status == 'CONNECTED'}{personal:connectionsStatusConnected()}{#else if connection.status == 'PENDING'}{personal:connectionsStatusPending()}{#else}{personal:connectionsStatusDisconnected()}{/if}{#else}{personal:connectionsStatusDisconnected()}{/if}</div>
       <form id="nc-connect" class="d-flex gap-2">
         <label class="visually-hidden" for="nc-server">{personal:connectionsServerUrlLabel()}</label>
         <input id="nc-server" class="form-control" type="url" placeholder="{personal:connectionsServerUrlPlaceholder()}" value="{#if connection}{connection.serverUrl}{/if}" required>
