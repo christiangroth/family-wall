@@ -15,10 +15,13 @@ import de.chrgroth.familywall.domain.model.dashboard.DashboardTodoList
 import de.chrgroth.familywall.domain.model.dashboard.DASHBOARD_MAX_DAYS
 import de.chrgroth.familywall.domain.model.dashboard.DashboardDay
 import de.chrgroth.familywall.domain.model.dashboard.DashboardSnapshot
+import de.chrgroth.familywall.domain.model.dashboard.DashboardDayLoad
+import de.chrgroth.familywall.domain.model.load.DayLoad
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardFocusPort
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardPort
+import de.chrgroth.familywall.domain.port.`in`.load.LoadPort
 import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
@@ -34,6 +37,7 @@ import java.time.temporal.ChronoUnit
  * (sample data only while a connection is not set up).
  * The focus comes from the user's own planning ([DashboardFocusPort]). With a connected Nextcloud, events and TODO lists come from the
  * [AgendaPort]; without a connection the sample agenda stays, and a failing fetch shows empty days (never sample entries) and sets [DashboardSnapshot.agendaUnavailable].
+ * With a connected agenda, load counts and baselines come from the [LoadPort]; a missing baseline (history not filled yet) stays `null`.
  */
 @ApplicationScoped
 class DashboardService @Inject constructor(
@@ -42,11 +46,19 @@ class DashboardService @Inject constructor(
   private val widgets: DashboardWidgets,
   private val focus: DashboardFocusPort,
   private val agenda: AgendaPort,
+  private val load: LoadPort,
 ) : DashboardPort {
   private var clock: Clock = Clock.systemDefaultZone()
 
-  internal constructor(users: UserRepositoryPort, data: DashboardDataPort, widgets: DashboardWidgets, focus: DashboardFocusPort, agenda: AgendaPort, clock: Clock) :
-    this(users, data, widgets, focus, agenda) {
+  internal constructor(
+    users: UserRepositoryPort,
+    data: DashboardDataPort,
+    widgets: DashboardWidgets,
+    focus: DashboardFocusPort,
+    agenda: AgendaPort,
+    load: LoadPort,
+    clock: Clock,
+  ) : this(users, data, widgets, focus, agenda, load) {
     this.clock = clock
   }
 
@@ -63,10 +75,10 @@ class DashboardService @Inject constructor(
     val source = data.load(username, from, to, now)
     val agendaResult = runCatching { agenda.getAgenda(username, from, to) }.getOrNull()
     val agendaUnavailable = agendaResult == null || agendaResult.leftOrNull()?.let { it != NextcloudError.NOT_CONNECTED } == true
-    val baselines = source.days.associate { it.date to it.baseline }
+    val baselines = source.days.mapNotNull { day -> day.baseline?.let { day.date to it } }.toMap()
     val connectedAgenda = agendaResult?.getOrNull()
     val days = when {
-      connectedAgenda != null -> mapAgenda(connectedAgenda, baselines)
+      connectedAgenda != null -> withLoad(username, from, to, mapAgenda(connectedAgenda, baselines))
       agendaUnavailable -> emptyDays(from, to, baselines)
       else -> source.days
     }
@@ -116,6 +128,13 @@ class DashboardService @Inject constructor(
         })
       }
       DashboardDay(day.date, allDay, events, lists, baselines[day.date] ?: DashboardBaseline(0, 0, 0))
+    }
+  }
+
+  private fun withLoad(username: String, from: LocalDate, to: LocalDate, days: List<DashboardDay>): List<DashboardDay> {
+    val loads = runCatching { load.getLoad(username, from, to) }.getOrNull()?.getOrNull()?.associateBy(DayLoad::date).orEmpty()
+    return days.map { day ->
+      loads[day.date]?.let { day.copy(baseline = it.baseline, load = DashboardDayLoad(it.events, it.todos)) } ?: day.copy(baseline = null)
     }
   }
 

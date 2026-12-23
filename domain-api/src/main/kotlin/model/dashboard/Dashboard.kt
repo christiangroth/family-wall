@@ -51,16 +51,22 @@ data class DashboardTodoList(val name: String, val collapsed: Boolean, val todos
 /** What is "normal" for a day: median and typical range (p25..p75) of the item count on the same weekday in the past. */
 data class DashboardBaseline(val median: Int, val p25: Int, val p75: Int)
 
+/** Weighted load counts of a day, computed from the user's calendars independently of the entries shown. */
+data class DashboardDayLoad(val events: Int, val todos: Int)
+
 data class DashboardDay(
   val date: LocalDate,
   val allDay: List<DashboardAllDayEvent>,
   val events: List<DashboardEvent>,
   val todoLists: List<DashboardTodoList>,
-  val baseline: DashboardBaseline,
+  /** `null` while no history exists yet (e.g. right after connecting Nextcloud). */
+  val baseline: DashboardBaseline?,
+  /** Counted load of the day; without it the load is derived from the entries shown. */
+  val load: DashboardDayLoad? = null,
 ) {
-  /** Load counts: timed events, and TODOs of non-collapsed lists. */
-  val eventCount: Int get() = events.size
-  val todoCount: Int get() = todoLists.filterNot(DashboardTodoList::collapsed).sumOf { it.todos.size }
+  /** Load counts: timed events, and TODOs of non-collapsed lists (or the counted [load], if present). */
+  val eventCount: Int get() = load?.events ?: events.size
+  val todoCount: Int get() = load?.todos ?: todoLists.filterNot(DashboardTodoList::collapsed).sumOf { it.todos.size }
 
   fun stripped(): DashboardDay = copy(
     allDay = allDay.map(DashboardAllDayEvent::stripped),
