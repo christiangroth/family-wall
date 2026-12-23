@@ -1,1 +1,0 @@
-* Push-Benachrichtigungen für die installierte Web-App (iPhone ab iOS 16.4) und Desktop-Browser: im persönlichen Bereich unter „Benachrichtigungen“ pro Gerät aktivieren, deaktivieren und eine Test-Benachrichtigung senden.
