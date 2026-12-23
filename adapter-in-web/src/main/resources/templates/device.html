@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>{personal:deviceActivationTitle()}</title>
+<style>body{ font:1.2rem/1.4 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:1rem;text-align:center}</style>
+</head>
+<body>
+<main>
+  <p id="device-status" role="status" data-failed="{personal:deviceActivationFailed()}" data-rate-limited="{personal:deviceActivationRateLimited()}">{personal:deviceActivationPending()}</p>
+</main>
+<script>
+(() => {
+  const status = document.getElementById('device-status');
+  const token = decodeURIComponent(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  if (!token) { status.textContent = status.dataset.failed; return; }
+  fetch('/device/session', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
+    .then(response => {
+      if (response.ok) { location.replace('/ui/dashboard?view=wand'); return; }
+      status.textContent = response.status === 429 ? status.dataset.rateLimited : status.dataset.failed;
+    })
+    .catch(() => { status.textContent = status.dataset.failed; });
+})();
+</script>
+</body>
+</html>

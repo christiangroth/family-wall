@@ -88,3 +88,12 @@ enum class WeatherError(override val code: String) : DomainError {
   REMOTE_FAILURE("WEATHER-005"),
   ;
 }
+
+enum class DeviceError(override val code: String) : DomainError {
+  USER_NOT_FOUND("DEVICE-001"),
+  INVALID_NAME("DEVICE-002"),
+  NOT_FOUND("DEVICE-003"),
+  TOO_MANY("DEVICE-004"),
+  INVALID_VIEW("DEVICE-005"),
+  ;
+}

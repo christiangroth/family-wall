@@ -22,11 +22,13 @@ import java.util.Optional
 class CookieAuthMechanism(
   private val tokenEncryption: TokenEncryptionPort,
   private val userRepository: UserRepositoryPort,
+  private val deviceAuthentication: DeviceAuthentication,
 ) : HttpAuthenticationMechanism {
 
   override fun authenticate(context: RoutingContext, identityProviderManager: IdentityProviderManager): Uni<SecurityIdentity> {
+    // Without a session cookie, a device cookie may grant read-only access to the wall view.
     val cookieValue = context.request().getCookie(COOKIE_NAME)?.value
-      ?: return Uni.createFrom().optional(Optional.empty())
+      ?: return Uni.createFrom().optional(Optional.ofNullable(deviceAuthentication.authenticate(context)))
     val decrypted = tokenEncryption.decrypt(cookieValue).getOrNull()
       ?: return Uni.createFrom().optional(Optional.empty())
     val (username, issuedAt) = parsePayload(decrypted)
