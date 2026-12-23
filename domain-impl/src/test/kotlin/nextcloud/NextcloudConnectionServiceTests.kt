@@ -5,12 +5,14 @@ import de.chrgroth.familywall.domain.error.NextcloudError
 import de.chrgroth.familywall.domain.model.nextcloud.*
 import de.chrgroth.familywall.domain.model.user.*
 import de.chrgroth.familywall.domain.port.nextcloud.*
+import de.chrgroth.familywall.domain.port.out.load.LoadSnapshotRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.mockk.every
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
@@ -20,9 +22,10 @@ class NextcloudConnectionServiceTests {
   private val repository: NextcloudRepositoryPort = mockk()
   private val client: NextcloudClientPort = mockk()
   private val encryption: TokenEncryptionPort = mockk()
+  private val loadSnapshots: LoadSnapshotRepositoryPort = mockk()
   private val owner = User(UserId("owner-id"), Username("alice"), "hash", setOf(UserRole.USER), Instant.EPOCH)
   private val saved = slot<NextcloudConnection>()
-  private val service = NextcloudConnectionService(users, repository, client, encryption)
+  private val service = NextcloudConnectionService(users, repository, client, encryption, loadSnapshots)
 
   init {
     every { users.findByUsername(owner.username) } returns owner
@@ -55,5 +58,26 @@ class NextcloudConnectionServiceTests {
     val result = service.setRole("alice", "foreign-id", CalendarRole.EVENTS, false)
 
     assertThat(result.leftOrNull()).isEqualTo(NextcloudError.CALENDAR_NOT_FOUND)
+  }
+
+  @Test
+  fun `disconnect removes the connection and the load history of the user, also when repeated`() {
+    justRun { repository.delete(owner.id) }
+    justRun { loadSnapshots.deleteAll(owner.id) }
+
+    assertThat(service.disconnect("alice").isRight()).isTrue()
+    assertThat(service.disconnect("alice").isRight()).isTrue()
+
+    verify(exactly = 2) { repository.delete(owner.id) }
+    verify(exactly = 2) { loadSnapshots.deleteAll(owner.id) }
+  }
+
+  @Test
+  fun `disconnect of an unknown user deletes nothing`() {
+    every { users.findByUsername(Username("bob")) } returns null
+
+    assertThat(service.disconnect("bob").isLeft()).isTrue()
+
+    verify(exactly = 0) { loadSnapshots.deleteAll(any()) }
   }
 }

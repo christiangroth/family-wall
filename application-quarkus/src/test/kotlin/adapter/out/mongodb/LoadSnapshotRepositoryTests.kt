@@ -38,5 +38,9 @@ class LoadSnapshotRepositoryTests {
     repository.deleteAll(first)
     assertThat(repository.find(first, day, day.plusDays(30))).isEmpty()
     assertThat(repository.find(second, day, day)).hasSize(1)
+
+    repository.deleteAll(first)
+    assertThat(repository.find(first, day, day.plusDays(30))).isEmpty()
+    assertThat(repository.find(second, day, day)).hasSize(1)
   }
 }
