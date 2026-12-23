@@ -22,6 +22,9 @@ import de.chrgroth.familywall.domain.port.out.load.LoadSnapshotRepositoryPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryFailure
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryRun
+import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.mockk.every
 import io.mockk.just
@@ -42,6 +45,7 @@ class LoadServiceTests {
   private val calendars = mockk<CalendarObjectsPort>()
   private val snapshots = mockk<LoadSnapshotRepositoryPort>()
   private val trigger = mockk<LoadHistoryTriggerPort>()
+  private val notifications = mockk<NotificationPort>()
   private val zone = ZoneId.of("Europe/Berlin")
   private val today = LocalDate.of(2026, 12, 23)
   private val clock = Clock.fixed(today.atTime(10, 0).atZone(zone).toInstant(), zone)
@@ -50,7 +54,7 @@ class LoadServiceTests {
     owner.id, "https://cloud", "alice", "cipher", NextcloudStatus.CONNECTED,
     calendars = listOf(assignment("events", CalendarRole.EVENTS), assignment("todos", CalendarRole.TODOS), assignment("fun", CalendarRole.TODOS_OPTIONAL), assignment("hidden", CalendarRole.HIDDEN)),
   )
-  private val service = LoadService(users, connections, calendars, snapshots, trigger, UnitWeightCountingStrategy(), clock)
+  private val service = LoadService(users, connections, calendars, snapshots, trigger, UnitWeightCountingStrategy(), notifications, clock)
 
   private fun assignment(uri: String, role: CalendarRole) = CalendarAssignment(DiscoveredCalendar(uri, uri, null, setOf("VEVENT", "VTODO"), false, null, null), role, false)
   private fun at(date: LocalDate, hour: Int) = date.atTime(hour, 0).atZone(zone).toInstant()
@@ -61,6 +65,7 @@ class LoadServiceTests {
     every { connections.find(owner.id) } returns connection
     every { trigger.requestFill(any()) } just runs
     every { snapshots.saveAll(any()) } just runs
+    every { notifications.notifyLoadHistoryFailed(any(), any()) } just runs
     every { calendars.fetch(connection, "events", CalendarObjectKind.VEVENT, any()) } returns listOf(
       CalendarObject.Event(FetchedICalEvent("Meeting", at(today, 9), at(today, 10))),
       CalendarObject.Event(FetchedICalEvent("Ganztägig", at(today, 0), at(today.plusDays(1), 0), isAllDay = true)),
@@ -174,7 +179,7 @@ class LoadServiceTests {
   }
 
   @Test
-  fun `fill for all handles connected users only and survives failures`() {
+  fun `fill for all handles connected users only and does not notify without failures`() {
     val bob = User(UserId("u2"), Username("bob2"), "", emptySet(), Instant.EPOCH)
     val carol = User(UserId("u3"), Username("carol"), "", emptySet(), Instant.EPOCH)
     every { users.findAll() } returns listOf(owner, bob, carol)
@@ -184,8 +189,51 @@ class LoadServiceTests {
     every { snapshots.find(owner.id, any(), any()) } returns (2..56).map { LoadSnapshot(owner.id, today.minusDays(it.toLong()), 1, 1) }
 
     assertThat(service.fillHistoryForAll()).isEqualTo(1)
+    verify(exactly = 0) { notifications.notifyLoadHistoryFailed(any(), any()) }
+  }
 
+  @Test
+  fun `fill for all keeps processing after failing users and sends one summary`() {
+    val dave = User(UserId("u4"), Username("dave"), "", emptySet(), Instant.EPOCH)
+    val daveConnection = connection.copy(ownerId = dave.id, calendars = listOf(assignment("dave-events", CalendarRole.EVENTS)))
+    val erin = User(UserId("u5"), Username("erin"), "", emptySet(), Instant.EPOCH)
+    val erinConnection = connection.copy(ownerId = erin.id, calendars = listOf(assignment("erin-events", CalendarRole.EVENTS)))
+    every { users.findAll() } returns listOf(dave, erin, owner)
+    every { users.findByUsername(Username("dave")) } returns dave
+    every { users.findByUsername(Username("erin")) } returns erin
+    every { connections.find(dave.id) } returns daveConnection
+    every { connections.find(erin.id) } returns erinConnection
+    every { snapshots.find(any(), any(), any()) } returns emptyList()
+    every { snapshots.find(owner.id, any(), any()) } returns (2..56).map { LoadSnapshot(owner.id, today.minusDays(it.toLong()), 1, 1) }
+    every { calendars.fetch(daveConnection, "dave-events", any(), any()) } throws IllegalStateException("boom")
+    every { calendars.fetch(erinConnection, "erin-events", any(), any()) } returns NextcloudError.NOT_CONNECTED.left()
+
+    assertThat(service.fillHistoryForAll()).isEqualTo(1)
+
+    verify(exactly = 1) {
+      notifications.notifyLoadHistoryFailed(
+        LoadHistoryRun.NIGHTLY,
+        listOf(LoadHistoryFailure("u4", "IllegalStateException: boom"), LoadHistoryFailure("u5", NextcloudError.NOT_CONNECTED.code)),
+      )
+    }
+  }
+
+  @Test
+  fun `bootstrap reports a failure once and does not throw`() {
+    every { snapshots.find(owner.id, any(), any()) } returns emptyList()
     every { calendars.fetch(connection, "events", any(), any()) } throws IllegalStateException("boom")
-    assertThat(service.fillHistoryForAll()).isEqualTo(0)
+
+    assertThat(service.bootstrapHistory("alice")).isEqualTo(0)
+
+    verify(exactly = 1) { notifications.notifyLoadHistoryFailed(LoadHistoryRun.BOOTSTRAP, listOf(LoadHistoryFailure("u1", "IllegalStateException: boom"))) }
+  }
+
+  @Test
+  fun `successful bootstrap does not notify`() {
+    every { snapshots.find(owner.id, any(), any()) } returns emptyList()
+
+    assertThat(service.bootstrapHistory("alice")).isEqualTo(56)
+
+    verify(exactly = 0) { notifications.notifyLoadHistoryFailed(any(), any()) }
   }
 }

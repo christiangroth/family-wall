@@ -170,7 +170,8 @@ document generates a new pair, after which users enable push again per device.
 
 System events are posted to a Slack incoming webhook configured via `SLACK_WEBHOOK_URL`: application started (with version) and about to stop, the
 generated credentials of bootstrap users (admin, monitoring), starters whose last execution failed (checked after all starters ran on startup) and scheduled
-job runs that ended with an exception. The variable is optional: without it the application starts normally and every notification is a no-op (logged at
+job runs that ended with an exception, and one summary per load history run (nightly or background bootstrap) in which users failed (user id and reason only).
+The variable is optional: without it the application starts normally and every notification is a no-op (logged at
 debug level). Sending is best effort, failures are only logged. Single events can be switched off via `app.slack.system-notifications.*`.
 
 ### Deployment Workflow

@@ -1,5 +1,7 @@
 package de.chrgroth.familywall.adapter.out.slack
 
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryFailure
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryRun
 import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
 import io.quarkus.runtime.ShutdownEvent
 import io.quarkus.runtime.StartupEvent
@@ -42,6 +44,8 @@ class SlackNotificationAdapter(
   private val starterFailedEnabled: Boolean,
   @param:ConfigProperty(name = "app.slack.system-notifications.scheduled-job-failed")
   private val scheduledJobFailedEnabled: Boolean,
+  @param:ConfigProperty(name = "app.slack.system-notifications.load-history-failed")
+  private val loadHistoryFailedEnabled: Boolean,
 ) : NotificationPort {
 
   private val enabled: Boolean = webhookUrl.orElse("").isNotBlank()
@@ -82,6 +86,15 @@ class SlackNotificationAdapter(
 
   override fun notifyScheduledJobFailed(jobId: String, reason: String) {
     if (scheduledJobFailedEnabled) send("$applicationName $version: scheduled job '$jobId' failed (reason: ${reason.ifBlank { "unknown" }})")
+  }
+
+  override fun notifyLoadHistoryFailed(run: LoadHistoryRun, failures: List<LoadHistoryFailure>) {
+    if (loadHistoryFailedEnabled && failures.isNotEmpty()) send(loadHistoryFailedMessage(run, failures))
+  }
+
+  internal fun loadHistoryFailedMessage(run: LoadHistoryRun, failures: List<LoadHistoryFailure>): String = buildString {
+    append("$applicationName $version: load history (${run.name.lowercase()}) failed for ${failures.size} user(s)")
+    failures.forEach { append("\n• user ${it.userId}: ${it.reason.ifBlank { "unknown" }}") }
   }
 
   private fun send(text: String) {

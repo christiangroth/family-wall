@@ -24,6 +24,9 @@ import de.chrgroth.familywall.domain.port.out.load.LoadSnapshotRepositoryPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryFailure
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryRun
+import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
@@ -36,6 +39,7 @@ import mu.KLogging
  * [CalendarRole.TODOS] (optional lists never count), weighted by the [LoadCountingStrategy]. The baseline of a weekday comes from the stored
  * snapshots of the last [LOAD_HISTORY_WEEKS] same weekdays. Without any snapshot the history is filled once in the background, the load is
  * delivered without baseline meanwhile. Snapshots are only added for missing days, so the history stays stable when old TODOs are deleted.
+ * Failed fills in the nightly run and the background bootstrap are reported as one system notification per run.
  */
 @ApplicationScoped
 class LoadService @Inject constructor(
@@ -45,6 +49,7 @@ class LoadService @Inject constructor(
   private val snapshots: LoadSnapshotRepositoryPort,
   private val trigger: LoadHistoryTriggerPort,
   private val strategy: LoadCountingStrategy,
+  private val notifications: NotificationPort,
 ) : LoadPort, LoadHistoryPort {
   private var clock: Clock = Clock.systemDefaultZone()
 
@@ -55,8 +60,9 @@ class LoadService @Inject constructor(
     snapshots: LoadSnapshotRepositoryPort,
     trigger: LoadHistoryTriggerPort,
     strategy: LoadCountingStrategy,
+    notifications: NotificationPort,
     clock: Clock,
-  ) : this(users, connections, calendars, snapshots, trigger, strategy) {
+  ) : this(users, connections, calendars, snapshots, trigger, strategy, notifications) {
     this.clock = clock
   }
 
@@ -95,16 +101,47 @@ class LoadService @Inject constructor(
     }
   }
 
-  override fun fillHistoryForAll(): Int =
-    users.findAll()
+  override fun fillHistoryForAll(): Int {
+    val results = users.findAll()
       .filter { user -> connections.find(user.id)?.status == NextcloudStatus.CONNECTED }
-      .sumOf { user ->
-        runCatching { fillHistory(user.username.value) }
-          .onFailure { logger.warn(it) { "Filling the load history of user ${user.id.value} failed." } }
-          .getOrNull()
-          ?.onLeft { logger.warn { "Filling the load history of user ${user.id.value} failed: ${it.code}" } }
-          ?.getOrNull() ?: 0
-      }
+      .map(::attemptFill)
+    report(LoadHistoryRun.NIGHTLY, results.mapNotNull(FillResult::failure))
+    return results.sumOf(FillResult::stored)
+  }
+
+  override fun bootstrapHistory(username: String): Int {
+    val user = users.findByUsername(Username(username)) ?: return 0
+    val result = attemptFill(user)
+    report(LoadHistoryRun.BOOTSTRAP, listOfNotNull(result.failure))
+    return result.stored
+  }
+
+  /** Fills one user and never throws, so a single failing user cannot abort a run. */
+  private fun attemptFill(user: User): FillResult =
+    runCatching { fillHistory(user.username.value) }.fold(
+      onSuccess = { result ->
+        result.fold(
+          { error ->
+            logger.warn { "Filling the load history of user ${user.id.value} failed: ${error.code}" }
+            FillResult(0, LoadHistoryFailure(user.id.value, error.code))
+          },
+          { stored -> FillResult(stored, null) },
+        )
+      },
+      onFailure = { exception ->
+        logger.warn(exception) { "Filling the load history of user ${user.id.value} failed." }
+        FillResult(0, LoadHistoryFailure(user.id.value, reasonOf(exception)))
+      },
+    )
+
+  private fun report(run: LoadHistoryRun, failures: List<LoadHistoryFailure>) {
+    if (failures.isNotEmpty()) notifications.notifyLoadHistoryFailed(run, failures)
+  }
+
+  private fun reasonOf(exception: Throwable): String =
+    (exception.message?.let { "${exception.javaClass.simpleName}: $it" } ?: exception.javaClass.simpleName).take(MAX_REASON_LENGTH)
+
+  private data class FillResult(val stored: Int, val failure: LoadHistoryFailure?)
 
   private fun resolve(username: String): Either<DomainError, Pair<User, NextcloudConnection>> {
     val user = users.findByUsername(Username(username)) ?: return NextcloudError.USER_NOT_FOUND.left()
@@ -135,5 +172,6 @@ class LoadService @Inject constructor(
 
   companion object : KLogging() {
     private val COUNTED_ROLES = setOf(CalendarRole.EVENTS, CalendarRole.TODOS)
+    private const val MAX_REASON_LENGTH = 200
   }
 }
