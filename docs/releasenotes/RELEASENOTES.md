@@ -1,3 +1,12 @@
+# 0.36.5 (2026.12.23)
+
+## Bugfixes / Chore
+* Ist das Dashboard leer, führt ein Button direkt zur Nextcloud-Verbindung, auch auf kleinen Displays.
+
+
+
+---
+
 # 0.36.4 (2026.12.23)
 
 ## Bugfixes / Chore
