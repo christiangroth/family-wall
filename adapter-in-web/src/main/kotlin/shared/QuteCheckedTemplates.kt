@@ -1,5 +1,7 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.device.DeviceView
+import de.chrgroth.familywall.adapter.`in`.web.device.ViewPresetView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanPageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
@@ -22,6 +24,9 @@ object Templates {
 
   @JvmStatic
   external fun docs(title: String, markdownContent: String): TemplateInstance
+
+  @JvmStatic
+  external fun device(): TemplateInstance
 
   @JvmStatic
   external fun error(statusCode: Int, errorType: String, errorMessage: String?, stackTrace: String?): TemplateInstance
@@ -54,7 +59,10 @@ object ProfileTemplates {
 object PersonalTemplates {
 
   @JvmStatic
-  external fun dashboard(): TemplateInstance
+  external fun dashboard(views: String, wall: Boolean): TemplateInstance
+
+  @JvmStatic
+  external fun devices(views: List<ViewPresetView>, devices: List<DeviceView>): TemplateInstance
 
   @JvmStatic
   external fun overview(planning: PlanningView): TemplateInstance

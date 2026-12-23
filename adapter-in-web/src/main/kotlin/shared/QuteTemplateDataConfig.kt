@@ -1,5 +1,8 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.device.DeviceView
+import de.chrgroth.familywall.adapter.`in`.web.device.ViewPresetView
+import de.chrgroth.familywall.adapter.`in`.web.device.WidgetOptionView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanPageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectGoalView
@@ -55,4 +58,7 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = ProjectOptionView::class)
 @TemplateData(target = StageHistoryView::class)
 @TemplateData(target = PlanPageView::class)
+@TemplateData(target = ViewPresetView::class)
+@TemplateData(target = WidgetOptionView::class)
+@TemplateData(target = DeviceView::class)
 class QuteTemplateDataConfig

@@ -1,0 +1,109 @@
+{#include layout.html}
+  {#title}{appName} – {personal:devicesHeading()}{/title}
+  {#content}
+  <main class="app-page-container py-4 px-3 px-md-4">
+    <nav aria-label="breadcrumb" class="page-breadcrumb"><ol class="breadcrumb">
+      {#breadcrumb-home homeUrl="/ui/me" homeLabel="Family Wall" /}
+      <li class="breadcrumb-item"><a href="/ui/me">{personal:personalAreaBreadcrumbLabel()}</a></li>
+      <li class="breadcrumb-item active" aria-current="page">{personal:devicesHeading()}</li>
+    </ol></nav>
+    <h1 class="fs-4 fw-semibold mb-3">{personal:devicesHeading()}</h1>
+    <section class="card app-card p-4" data-testid="devices-views">
+      <h2 class="fs-5">{personal:devicesViewsHeading()}</h2>
+      <p class="text-secondary small">{personal:devicesViewsDescription()}</p>
+      {#for view in views}
+      <form class="view-preset border-top pt-3 mt-3" data-view="{view.id}" data-testid="view-{view.id}">
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+          <h3 class="fs-6 fw-semibold mb-0 me-auto">{view.label} <code class="small">?view={view.id}</code></h3>
+          <a class="small" href="/ui/dashboard?view={view.id}">{personal:devicesOpenLink()}</a>
+        </div>
+        <div class="d-flex flex-wrap gap-3 mb-2">
+          {#for widget in view.widgets}
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="w-{view.id}-{widget.key}" name="widget" value="{widget.key}" {#if widget.enabled}checked{/if}><label class="form-check-label" for="w-{view.id}-{widget.key}">{widget.label}</label></div>
+          {/for}
+        </div>
+        <div class="d-flex flex-wrap align-items-end gap-2">
+          <div><label class="form-label small mb-1" for="fs-{view.id}">{personal:devicesFontScaleLabel()}</label><input class="form-control" id="fs-{view.id}" name="fontScalePercent" type="number" min="70" max="200" step="5" value="{view.fontScalePercent}" required style="width:7rem"></div>
+          <button class="btn btn-primary" type="submit">{personal:devicesSaveButton()}</button>
+          <button class="btn btn-outline-secondary view-reset" type="button">{personal:devicesResetButton()}</button>
+          <span class="view-status small ms-2" role="status"></span>
+        </div>
+      </form>
+      {/for}
+    </section>
+    <section class="card app-card p-4 mt-4" data-testid="devices-tokens">
+      <h2 class="fs-5">{personal:devicesTokensHeading()}</h2>
+      <p class="text-secondary small">{personal:devicesTokensDescription()}</p>
+      <form id="device-create" class="d-flex gap-2" autocomplete="off">
+        <label class="visually-hidden" for="device-name">{personal:devicesNameLabel()}</label>
+        <input id="device-name" class="form-control" maxlength="60" placeholder="{personal:devicesNamePlaceholder()}" required>
+        <button class="btn btn-primary text-nowrap" type="submit">{personal:devicesCreateButton()}</button>
+      </form>
+      <div id="device-created" class="alert alert-success mt-3" hidden>
+        <p class="mb-2">{personal:devicesCreatedMessage()}</p>
+        <div class="d-flex gap-2"><input id="device-link" class="form-control font-monospace" readonly aria-label="{personal:devicesCreatedMessage()}"><button id="device-copy" class="btn btn-outline-secondary" type="button">{personal:devicesCopyButton()}</button></div>
+      </div>
+      <div id="device-error" class="text-danger mt-2" role="alert"></div>
+      {#if devices}
+      <div class="table-responsive mt-3"><table class="table align-middle"><thead><tr><th>{personal:devicesTableName()}</th><th>{personal:devicesTableCreated()}</th><th>{personal:devicesTableLastUsed()}</th><th></th></tr></thead><tbody>
+        {#for device in devices}
+        <tr data-testid="device-row"><td>{device.name}</td><td>{device.createdAt}</td><td>{device.lastUsedAt ?: personal:devicesNeverUsed()}</td>
+          <td class="text-end"><button class="btn btn-sm btn-outline-danger device-revoke" type="button" data-id="{device.id}">{personal:devicesRevokeButton()}</button></td></tr>
+        {/for}
+      </tbody></table></div>
+      {#else}
+      <p class="text-secondary mt-3 mb-0">{personal:devicesNone()}</p>
+      {/if}
+    </section>
+  </main>
+  <div id="devices-texts" hidden data-saved="{personal:devicesSavedMessage()}" data-failed="{personal:devicesRequestFailed()}" data-confirm="{personal:devicesRevokeConfirm()}"></div>
+  {/content}
+  {#scripts}
+  <script>
+    (() => {
+      const csrf = document.querySelector('meta[name="csrf-token"]').content;
+      const texts = document.getElementById('devices-texts').dataset;
+      const send = async (method, url, body) => {
+        const response = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf }, body: body === undefined ? undefined : JSON.stringify(body) });
+        let data = null; try { data = await response.json(); } catch (e) { data = null; }
+        if (!response.ok) throw new Error((data && data.message) || texts.failed);
+        return data;
+      };
+      const apply = (form, view) => {
+        form.querySelectorAll('input[name="widget"]').forEach(box => { box.checked = view.widgets.includes(box.value); });
+        form.elements.fontScalePercent.value = view.fontScalePercent;
+      };
+      document.querySelectorAll('.view-preset').forEach(form => {
+        const status = form.querySelector('.view-status');
+        const done = (ok, message) => { status.className = 'view-status small ms-2 ' + (ok ? 'text-success' : 'text-danger'); status.textContent = message; };
+        form.addEventListener('submit', async event => {
+          event.preventDefault();
+          const widgets = [...form.querySelectorAll('input[name="widget"]:checked')].map(box => box.value);
+          try { apply(form, await send('PUT', '/ui/me/devices/views/' + form.dataset.view, { widgets, fontScalePercent: Number(form.elements.fontScalePercent.value) })); done(true, texts.saved); }
+          catch (e) { done(false, e.message); }
+        });
+        form.querySelector('.view-reset').addEventListener('click', async () => {
+          try { apply(form, await send('DELETE', '/ui/me/devices/views/' + form.dataset.view)); done(true, texts.saved); }
+          catch (e) { done(false, e.message); }
+        });
+      });
+      const error = document.getElementById('device-error');
+      document.getElementById('device-create').addEventListener('submit', async event => {
+        event.preventDefault(); error.textContent = '';
+        try {
+          const created = await send('POST', '/ui/me/devices/tokens', { name: document.getElementById('device-name').value });
+          document.getElementById('device-link').value = location.origin + created.link;
+          document.getElementById('device-created').hidden = false;
+          document.getElementById('device-name').value = '';
+        } catch (e) { error.textContent = e.message; }
+      });
+      document.getElementById('device-copy').addEventListener('click', () => { const link = document.getElementById('device-link'); link.select(); navigator.clipboard?.writeText(link.value); });
+      document.querySelectorAll('.device-revoke').forEach(button => button.addEventListener('click', async () => {
+        if (!confirm(texts.confirm)) return;
+        try { await send('DELETE', '/ui/me/devices/tokens/' + encodeURIComponent(button.dataset.id)); button.closest('tr').remove(); }
+        catch (e) { error.textContent = e.message; }
+      }));
+    })();
+  </script>
+  {/scripts}
+{/include}
