@@ -97,7 +97,8 @@ Base package: `de.chrgroth.familywall`
 | `adapter-in-web`        | inbound   | HTTP endpoints, Qute SSR templates, cookie auth mechanism                             |
 | `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth, redirects and TZID   |
 | `adapter-out-mongodb`   | outbound  | MongoDB persistence: users, personal calendars, planning data, readiness health check |
-| `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display                           |
+| `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display, reports failed jobs      |
+| `adapter-out-slack`     | outbound  | System notifications (`NotificationPort`) to a Slack incoming webhook                 |
 | `adapter-out-webpush`   | outbound  | Web Push delivery: RFC 8291 payload encryption and VAPID (RFC 8292), JDK crypto only   |
 | `application-quarkus`   | –         | Wiring only: CDI, configuration, integration tests                                    |
 
@@ -162,6 +163,13 @@ Secrets are never stored in deployment configuration – always provided via env
 Push notifications need a VAPID key pair and a subject, provided as `APP_WEBPUSH_PUBLIC_KEY`, `APP_WEBPUSH_PRIVATE_KEY` and `APP_WEBPUSH_SUBJECT`
 (see the README for generating keys). They are optional: without a complete, valid configuration the application starts normally, push is disabled and
 the notification settings page shows a hint. Changing the key pair invalidates all existing browser subscriptions; users then enable push again per device.
+
+### Slack System Notifications
+
+System events are posted to a Slack incoming webhook configured via `SLACK_WEBHOOK_URL`: application started (with version) and about to stop, the
+generated credentials of bootstrap users (admin, monitoring), starters whose last execution failed (checked after all starters ran on startup) and scheduled
+job runs that ended with an exception. The variable is optional: without it the application starts normally and every notification is a no-op (logged at
+debug level). Sending is best effort, failures are only logged. Single events can be switched off via `app.slack.system-notifications.*`.
 
 ### Deployment Workflow
 

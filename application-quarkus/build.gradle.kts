@@ -13,6 +13,7 @@ dependencies {
   implementation(project(":adapter-out-grafana"))
   implementation(project(":adapter-out-sample"))
   implementation(project(":adapter-out-scheduler"))
+  implementation(project(":adapter-out-slack"))
   implementation(project(":adapter-out-weather"))
   implementation(project(":adapter-out-webpush"))
   implementation(project(":domain-impl"))
