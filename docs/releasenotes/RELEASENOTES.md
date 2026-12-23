@@ -1,3 +1,12 @@
+# 0.36.1 (2026.12.23)
+
+## Bugfixes / Chore
+* Fehler beim nächtlichen Aktualisieren der Auslastung werden nach Slack gemeldet.
+
+
+
+---
+
 # 0.36.0 (2026.12.23)
 
 ## New Features
