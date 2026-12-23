@@ -19,6 +19,8 @@ import de.chrgroth.familywall.domain.port.push.PushSubscriptionRepositoryPort
 import de.chrgroth.familywall.domain.port.push.WebPushPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
+import java.net.URI
+import java.net.URISyntaxException
 import java.time.Instant
 
 /**
@@ -85,8 +87,19 @@ class PushNotificationService(
   }
 
   private fun isValidSubscription(endpoint: String, p256dh: String, auth: String): Boolean =
-    endpoint.startsWith("https://") && endpoint.length <= MAX_ENDPOINT_LENGTH &&
+    endpoint.length <= MAX_ENDPOINT_LENGTH && isKnownPushService(endpoint) &&
       p256dh.isNotBlank() && p256dh.length <= MAX_KEY_LENGTH && auth.isNotBlank() && auth.length <= MAX_KEY_LENGTH
+
+  /** The server posts to the endpoint, so only https URLs of the browsers' push services are accepted (no requests to arbitrary hosts). */
+  private fun isKnownPushService(endpoint: String): Boolean {
+    val uri = try {
+      URI(endpoint)
+    } catch (_: URISyntaxException) {
+      return false
+    }
+    val host = uri.host?.lowercase() ?: return false
+    return uri.scheme == "https" && uri.port == -1 && uri.userInfo == null && PUSH_SERVICE_HOSTS.any { host == it || host.endsWith(".$it") }
+  }
 
   private fun <T> withUser(username: String, action: (User) -> Either<DomainError, T>): Either<DomainError, T> =
     users.findByUsername(Username(username))?.let(action) ?: PushError.USER_NOT_FOUND.left()
@@ -96,6 +109,9 @@ class PushNotificationService(
     private const val MAX_ENDPOINT_LENGTH = 2048
     private const val MAX_KEY_LENGTH = 200
     private const val DEFAULT_DEVICE_LABEL = "Unbekanntes Gerät"
+
+    /** Push services of Safari/iOS, Chromium based browsers, Firefox and Edge (the host itself or any subdomain). */
+    internal val PUSH_SERVICE_HOSTS = listOf("push.apple.com", "fcm.googleapis.com", "android.googleapis.com", "push.services.mozilla.com", "notify.windows.com")
     internal val TEST_MESSAGE = PushMessage(
       title = "Family Wall",
       body = "Test-Benachrichtigung: Push funktioniert auf diesem Gerät.",

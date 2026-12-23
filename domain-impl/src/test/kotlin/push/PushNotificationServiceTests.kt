@@ -59,10 +59,10 @@ class PushNotificationServiceTests {
     val saved = slot<PushSubscription>()
     justRun { subscriptions.upsert(capture(saved)) }
 
-    val result = service.subscribe("alice", " https://push.example.org/abc ", "p256dh", "auth", "  Mac (Safari)  ")
+    val result = service.subscribe("alice", " https://web.push.apple.com/abc ", "p256dh", "auth", "  Mac (Safari)  ")
 
     assertThat(result.isRight()).isTrue()
-    assertThat(saved.captured.endpoint).isEqualTo("https://push.example.org/abc")
+    assertThat(saved.captured.endpoint).isEqualTo("https://web.push.apple.com/abc")
     assertThat(saved.captured.userId).isEqualTo(alice.id)
     assertThat(saved.captured.deviceLabel).isEqualTo("Mac (Safari)")
   }
@@ -72,8 +72,8 @@ class PushNotificationServiceTests {
     val saved = mutableListOf<PushSubscription>()
     justRun { subscriptions.upsert(capture(saved)) }
 
-    service.subscribe("alice", "https://push.example.org/1", "p256dh", "auth", " ")
-    service.subscribe("alice", "https://push.example.org/2", "p256dh", "auth", "x".repeat(500))
+    service.subscribe("alice", "https://web.push.apple.com/1", "p256dh", "auth", " ")
+    service.subscribe("alice", "https://web.push.apple.com/2", "p256dh", "auth", "x".repeat(500))
 
     assertThat(saved[0].deviceLabel).isEqualTo("Unbekanntes Gerät")
     assertThat(saved[1].deviceLabel).hasSize(100)
@@ -82,43 +82,66 @@ class PushNotificationServiceTests {
   @Test
   fun `subscribe rejects non https endpoints and missing keys`() {
     assertThat(service.subscribe("alice", "http://push.example.org/abc", "p256dh", "auth", "").leftOrNull()).isEqualTo(PushError.INVALID_SUBSCRIPTION)
-    assertThat(service.subscribe("alice", "https://push.example.org/abc", " ", "auth", "").leftOrNull()).isEqualTo(PushError.INVALID_SUBSCRIPTION)
-    assertThat(service.subscribe("alice", "https://push.example.org/abc", "p256dh", "", "").leftOrNull()).isEqualTo(PushError.INVALID_SUBSCRIPTION)
+    assertThat(service.subscribe("alice", "https://web.push.apple.com/abc", " ", "auth", "").leftOrNull()).isEqualTo(PushError.INVALID_SUBSCRIPTION)
+    assertThat(service.subscribe("alice", "https://web.push.apple.com/abc", "p256dh", "", "").leftOrNull()).isEqualTo(PushError.INVALID_SUBSCRIPTION)
     verify(exactly = 0) { subscriptions.upsert(any()) }
   }
 
   @Test
+  fun `only endpoints of the browsers push services are accepted`() {
+    justRun { subscriptions.upsert(any()) }
+    val accepted = listOf(
+      "https://web.push.apple.com/QGuQyavXutnMH",
+      "https://fcm.googleapis.com/fcm/send/dAbc:APA91",
+      "https://updates.push.services.mozilla.com/wpush/v2/gAAAA",
+      "https://wns2-par02p.notify.windows.com/w/?token=BQYAAA",
+    )
+    val rejected = listOf(
+      "https://localhost/push",
+      "https://10.0.0.1/push",
+      "https://evil-push.apple.com.example.org/x",
+      "https://notpush.apple.com/x",
+      "https://web.push.apple.com:8443/x",
+      "https://user@web.push.apple.com/x",
+      "not a url",
+    )
+
+    accepted.forEach { assertThat(service.subscribe("alice", it, "p256dh", "auth", "").isRight()).describedAs(it).isTrue() }
+    rejected.forEach { assertThat(service.subscribe("alice", it, "p256dh", "auth", "").leftOrNull()).describedAs(it).isEqualTo(PushError.INVALID_SUBSCRIPTION) }
+  }
+
+  @Test
   fun `unknown users are rejected`() {
-    assertThat(service.subscribe("ghost", "https://push.example.org/abc", "p256dh", "auth", "").leftOrNull()).isEqualTo(PushError.USER_NOT_FOUND)
+    assertThat(service.subscribe("ghost", "https://web.push.apple.com/abc", "p256dh", "auth", "").leftOrNull()).isEqualTo(PushError.USER_NOT_FOUND)
     assertThat(service.listSubscriptions("ghost").leftOrNull()).isEqualTo(PushError.USER_NOT_FOUND)
     assertThat(service.sendTest("ghost").leftOrNull()).isEqualTo(PushError.USER_NOT_FOUND)
   }
 
   @Test
   fun `unsubscribe only deletes subscriptions of the user`() {
-    every { subscriptions.delete(alice.id, "https://push.example.org/mine") } returns true
-    every { subscriptions.delete(alice.id, "https://push.example.org/foreign") } returns false
+    every { subscriptions.delete(alice.id, "https://web.push.apple.com/mine") } returns true
+    every { subscriptions.delete(alice.id, "https://web.push.apple.com/foreign") } returns false
 
-    assertThat(service.unsubscribe("alice", "https://push.example.org/mine").isRight()).isTrue()
-    assertThat(service.unsubscribe("alice", "https://push.example.org/foreign").leftOrNull()).isEqualTo(PushError.SUBSCRIPTION_NOT_FOUND)
+    assertThat(service.unsubscribe("alice", "https://web.push.apple.com/mine").isRight()).isTrue()
+    assertThat(service.unsubscribe("alice", "https://web.push.apple.com/foreign").leftOrNull()).isEqualTo(PushError.SUBSCRIPTION_NOT_FOUND)
   }
 
   @Test
   fun `devices are listed oldest first`() {
     every { subscriptions.findByUser(alice.id) } returns listOf(
-      subscription("https://push.example.org/new", Instant.parse("2026-12-20T10:00:00Z")),
-      subscription("https://push.example.org/old", Instant.parse("2026-12-01T10:00:00Z")),
+      subscription("https://web.push.apple.com/new", Instant.parse("2026-12-20T10:00:00Z")),
+      subscription("https://web.push.apple.com/old", Instant.parse("2026-12-01T10:00:00Z")),
     )
 
     assertThat(service.listSubscriptions("alice").getOrNull()!!.map { it.endpoint })
-      .containsExactly("https://push.example.org/old", "https://push.example.org/new")
+      .containsExactly("https://web.push.apple.com/old", "https://web.push.apple.com/new")
   }
 
   @Test
   fun `push delivers to all devices and removes expired subscriptions`() {
-    val ok = subscription("https://push.example.org/ok")
-    val gone = subscription("https://push.example.org/gone")
-    val failing = subscription("https://push.example.org/failing")
+    val ok = subscription("https://web.push.apple.com/ok")
+    val gone = subscription("https://web.push.apple.com/gone")
+    val failing = subscription("https://web.push.apple.com/failing")
     every { subscriptions.findByUser(alice.id) } returns listOf(ok, gone, failing)
     every { webPush.send(ok, message) } returns PushDeliveryResult.DELIVERED
     every { webPush.send(gone, message) } returns PushDeliveryResult.SUBSCRIPTION_GONE
@@ -137,7 +160,7 @@ class PushNotificationServiceTests {
     every { subscriptions.findByUser(alice.id) } returns emptyList()
     assertThat(service.push(alice.id, message)).isEqualTo(PushResult(devices = 0, delivered = 0))
 
-    every { subscriptions.findByUser(alice.id) } returns listOf(subscription("https://push.example.org/ok"))
+    every { subscriptions.findByUser(alice.id) } returns listOf(subscription("https://web.push.apple.com/ok"))
     every { webPush.publicKey() } returns null
     assertThat(service.push(alice.id, message)).isEqualTo(PushResult(devices = 1, delivered = 0))
     verify(exactly = 0) { webPush.send(any(), any()) }
@@ -145,7 +168,7 @@ class PushNotificationServiceTests {
 
   @Test
   fun `test notification goes to all devices of the user`() {
-    val device = subscription("https://push.example.org/ok")
+    val device = subscription("https://web.push.apple.com/ok")
     every { subscriptions.findByUser(alice.id) } returns listOf(device)
     every { webPush.send(device, PushNotificationService.TEST_MESSAGE) } returns PushDeliveryResult.DELIVERED
 

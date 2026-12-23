@@ -2,6 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web.personal
 
 import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 import de.chrgroth.familywall.domain.model.push.PushDeliveryResult
+import de.chrgroth.familywall.domain.model.push.PushMessage
 import de.chrgroth.familywall.domain.model.push.PushSubscription
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
@@ -24,7 +25,7 @@ import org.hamcrest.CoreMatchers.not
 import org.hamcrest.Matchers.anyOf
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -68,7 +69,13 @@ class PushNotificationApiTests {
   private fun withCsrf(): RequestSpecification =
     given().cookie("_csrf-nonce", nonce).header("X-CSRF-Token", csrfTokenService.tokenForNonce(nonce)).contentType(MediaType.APPLICATION_JSON)
 
-  private fun endpoint() = "https://push.example.org/${UUID.randomUUID()}"
+  // Mockito matchers return null, which Kotlin rejects for non-null parameters, so a placeholder is handed over instead.
+  private fun anySubscription(): PushSubscription =
+    ArgumentMatchers.any(PushSubscription::class.java) ?: PushSubscription("", UserId(""), "", "", "", Instant.EPOCH)
+
+  private fun anyMessage(): PushMessage = ArgumentMatchers.any(PushMessage::class.java) ?: PushMessage("", "", "", "")
+
+  private fun endpoint() = "https://web.push.apple.com/${UUID.randomUUID()}"
 
   private fun subscribeBody(endpoint: String, label: String = "iPhone (Web-App)") =
     """{"endpoint":"$endpoint","p256dh":"BKeyOfTheBrowser","auth":"authSecret","deviceLabel":"$label"}"""
@@ -137,7 +144,7 @@ class PushNotificationApiTests {
       .`when`().post("$base/subscriptions").then().statusCode(403)
 
     assertThat(subscriptionRepository.findByUser(owner.id)).isEmpty()
-    verify(webPush, never()).send(any(), any())
+    verify(webPush, never()).send(anySubscription(), anyMessage())
   }
 
   @Test
@@ -166,7 +173,7 @@ class PushNotificationApiTests {
     val expired = PushSubscription(endpoint(), owner.id, "p", "a", "Alter Laptop", Instant.now())
     val foreign = PushSubscription(endpoint(), other.id, "p", "a", "Fremdes Gerät", Instant.now())
     listOf(active, expired, foreign).forEach { subscriptionRepository.upsert(it) }
-    `when`(webPush.send(any(), any())).thenAnswer { invocation ->
+    `when`(webPush.send(anySubscription(), anyMessage())).thenAnswer { invocation ->
       if ((invocation.arguments[0] as PushSubscription).endpoint == expired.endpoint) PushDeliveryResult.SUBSCRIPTION_GONE else PushDeliveryResult.DELIVERED
     }
 
