@@ -354,6 +354,7 @@ main{display:grid;gap:.9rem;padding:.8rem;grid-template-columns:minmax(0,1fr);
 .bds{list-style:none;padding:0}
 .bds li{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;gap:.6rem;align-items:center;padding:.42rem 0;border-top:1px solid var(--hair);line-height:1.2}
 .bds li:first-child{border-top:0}
+.bds li.none{display:block;color:var(--mute)}
 .bds .d{font-weight:600;color:var(--mute)}
 .bds small{color:var(--dim);font-size:.85rem;margin-left:.35rem}
 .bds .in{color:var(--mute);font-size:.9rem;white-space:nowrap}
