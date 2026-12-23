@@ -1,3 +1,17 @@
+# 0.36.0 (2026.12.23)
+
+## New Features
+* Systembenachrichtigungen (Start und Stopp mit Version, Zugangsdaten neu angelegter Systembenutzer, fehlgeschlagene Starter und geplante Jobs) werden wieder an Slack gesendet.
+
+## Bugfixes / Chore
+* Beim Trennen von Nextcloud wird auch die gespeicherte Auslastungs-Historie gelöscht.
+* Der Verbindungsstatus von Nextcloud wird verständlich angezeigt.
+* Push-Benachrichtigungen funktionieren ohne zusätzliche Konfiguration.
+
+
+
+---
+
 # 0.35.0 (2026.12.23)
 
 ## New Features
