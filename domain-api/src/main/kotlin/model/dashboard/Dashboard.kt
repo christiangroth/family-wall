@@ -79,7 +79,8 @@ data class DashboardFocusProject(val id: String, val name: String, val goals: Li
 /** The user's own focus: the current stage with the projects planned for it. */
 data class DashboardFocus(val stage: DashboardFocusStage, val projects: List<DashboardFocusProject>)
 
-data class DashboardBirthday(val date: LocalDate, val name: String, val age: Int)
+/** A birthday; [age] is the age the person turns, unknown (null) without a birth year. */
+data class DashboardBirthday(val date: LocalDate, val name: String, val age: Int?)
 
 enum class DashboardSystemStatus { OK, WARN, DOWN }
 
@@ -104,4 +105,5 @@ data class DashboardSnapshot(
   val birthdays: List<DashboardBirthday>,
   val systems: List<DashboardSystem>,
   val agendaUnavailable: Boolean = false,
+  val systemsUnavailable: Boolean = false,
 )
