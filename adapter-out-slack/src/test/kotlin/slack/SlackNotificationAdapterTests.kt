@@ -1,6 +1,8 @@
 package de.chrgroth.familywall.adapter.out.slack
 
 import com.sun.net.httpserver.HttpServer
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryFailure
+import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryRun
 import io.quarkus.runtime.ShutdownEvent
 import io.quarkus.runtime.StartupEvent
 import org.assertj.core.api.Assertions.assertThat
@@ -52,6 +54,7 @@ class SlackNotificationAdapterTests {
     stoppingEnabled = enabled,
     starterFailedEnabled = enabled,
     scheduledJobFailedEnabled = enabled,
+    loadHistoryFailedEnabled = enabled,
   )
 
   @Test
@@ -84,6 +87,23 @@ class SlackNotificationAdapterTests {
   }
 
   @Test
+  fun `load history failures are posted as one summary with a line per user`() {
+    adapter().notifyLoadHistoryFailed(LoadHistoryRun.NIGHTLY, listOf(LoadHistoryFailure("u1", "IllegalStateException: boom"), LoadHistoryFailure("u2", "")))
+
+    assertThat(received.map { it.second }).containsExactly(
+      "{\"text\": \"Family Wall 1.0.0-TEST: load history (nightly) failed for 2 user(s)\\n• user u1: IllegalStateException: boom\\n• user u2: unknown\", " +
+        "\"username\": \"Family Wall\", \"icon_emoji\": \":robot_face:\"}",
+    )
+  }
+
+  @Test
+  fun `load history summary without failures is not posted`() {
+    adapter().notifyLoadHistoryFailed(LoadHistoryRun.BOOTSTRAP, emptyList())
+
+    assertThat(received).isEmpty()
+  }
+
+  @Test
   fun `disabled toggles suppress events but plain notifications are still sent`() {
     val adapter = adapter(enabled = false)
 
@@ -91,6 +111,7 @@ class SlackNotificationAdapterTests {
     adapter.onShutdown(ShutdownEvent())
     adapter.notifyStarterFailed("starter")
     adapter.notifyScheduledJobFailed("job", "boom")
+    adapter.notifyLoadHistoryFailed(LoadHistoryRun.NIGHTLY, listOf(LoadHistoryFailure("u1", "boom")))
     adapter.notify("Admin user created")
 
     assertThat(received.map { it.second }).containsExactly(

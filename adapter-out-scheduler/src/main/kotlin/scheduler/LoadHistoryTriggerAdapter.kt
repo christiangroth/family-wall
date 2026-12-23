@@ -29,8 +29,8 @@ class LoadHistoryTriggerAdapter(private val history: Provider<LoadHistoryPort>) 
     lastRequest.compute(username) { _, last -> if (last == null || last.plus(RETRY_AFTER).isBefore(now)) now.also { accepted = true } else last }
     if (!accepted) return
     executor.execute {
-      runCatching { history.get().fillHistory(username) }
-        .onSuccess { result -> result.fold({ logger.warn { "Filling the load history failed: ${it.code}" } }, { logger.info { "Load history filled with $it day(s)." } }) }
+      runCatching { history.get().bootstrapHistory(username) }
+        .onSuccess { logger.info { "Load history filled with $it day(s)." } }
         .onFailure { logger.warn(it) { "Filling the load history failed." } }
     }
   }
