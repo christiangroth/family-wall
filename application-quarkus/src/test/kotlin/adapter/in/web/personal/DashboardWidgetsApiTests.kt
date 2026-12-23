@@ -27,7 +27,6 @@ import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.equalTo
-import org.hamcrest.CoreMatchers.hasItem
 import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeEach
@@ -116,13 +115,13 @@ class DashboardWidgetsApiTests {
   }
 
   @Test
-  fun `api keeps the sample tiles without connections`() {
+  fun `api shows empty tiles without connections`() {
     given().`when`().get("/api/dashboard").then()
       .statusCode(200)
       .body("systemsUnavailable", equalTo(false))
-      .body("systems.status", hasItem("warn"))
-      .body("birthdays[0].inDays", equalTo(5))
-      .body("weather.location", equalTo("Zuhause (Beispiel)"))
+      .body("systems", hasSize<Any>(0))
+      .body("birthdays", hasSize<Any>(0))
+      .body("weather", nullValue())
   }
 
   @Test
@@ -136,6 +135,6 @@ class DashboardWidgetsApiTests {
       .body("systems", hasSize<Any>(0))
       .body("birthdays", hasSize<Any>(0))
       .body("load.days", hasSize<Any>(29))
-      .body("weather.location", equalTo("Zuhause (Beispiel)"))
+      .body("weather", nullValue())
   }
 }

@@ -88,6 +88,7 @@ main{display:grid;gap:.9rem;padding:.8rem;grid-template-columns:minmax(0,1fr);
 /* theme toggle */
 #clock{position:relative}
 .tt{position:absolute;top:.15rem;right:.15rem;width:2.25rem;height:2.25rem;display:grid;place-items:center;border-radius:50%;color:var(--mute);opacity:.8;transition:opacity .2s,background .2s,color .2s}
+.tt.st{right:2.5rem}
 .tt:hover{opacity:1;background:var(--panel);color:var(--text)}
 .tt .ic{font-size:1.15rem}
 .tt .i-sun{display:none}[data-theme=dark] .tt .i-sun{display:block}[data-theme=dark] .tt .i-moon{display:none}
