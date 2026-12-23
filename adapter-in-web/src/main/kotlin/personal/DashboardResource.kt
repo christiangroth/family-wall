@@ -1,11 +1,17 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
+import com.fasterxml.jackson.databind.ObjectMapper
+import de.chrgroth.familywall.adapter.`in`.web.DeviceAuthentication
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
+import de.chrgroth.familywall.adapter.`in`.web.device.toDto
 import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DashboardError
 import de.chrgroth.familywall.domain.model.dashboard.DASHBOARD_MAX_DAYS
+import de.chrgroth.familywall.domain.model.device.ViewPreset
+import de.chrgroth.familywall.domain.model.device.ViewPresetId
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardPort
+import de.chrgroth.familywall.domain.port.device.ViewPresetsPort
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -19,18 +25,34 @@ import jakarta.ws.rs.core.Response
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 
-/** The personal dashboard page (start page after login). The page shell is rendered here, the content is loaded by `/dashboard/dashboard.js`. */
+/**
+ * The personal dashboard page (start page after login). The page shell is rendered here, the content is loaded by `/dashboard/dashboard.js`.
+ * The page carries the user's view presets; the script picks one via `?view=` or the choice remembered on the device. A device token
+ * always gets the wall view with editing switched off.
+ */
 @Path("/ui/dashboard")
 @ApplicationScoped
 @Authenticated
 class DashboardResource {
+  @Inject
+  lateinit var identity: SecurityIdentity
+
+  @Inject
+  lateinit var viewPresets: ViewPresetsPort
+
+  @Inject
+  lateinit var objectMapper: ObjectMapper
+
   @Inject
   lateinit var metrics: HttpResponseMetrics
 
   @GET
   @Produces(MediaType.TEXT_HTML)
   fun page(): Response = metrics.timed("page.personal.dashboard") {
-    Response.ok(PersonalTemplates.dashboard()).build()
+    val wall = DeviceAuthentication.isDevice(identity)
+    val presets = viewPresets.getPresets(identity.principal.name).getOrNull() ?: ViewPresetId.entries.map(ViewPreset::default)
+    val shown = if (wall) presets.filter { it.id == ViewPresetId.WALL } else presets
+    Response.ok(PersonalTemplates.dashboard(objectMapper.writeValueAsString(shown.map { it.toDto() }), wall)).build()
   }
 }
 

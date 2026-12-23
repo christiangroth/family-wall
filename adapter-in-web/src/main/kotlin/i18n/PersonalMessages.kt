@@ -608,4 +608,140 @@ interface PersonalMessages {
 
   @Message
   fun planCardDescription(): String
+
+  // -- device views and device tokens ---------------------------------------------
+  @Message
+  fun deviceActivationTitle(): String
+
+  @Message
+  fun deviceActivationPending(): String
+
+  @Message
+  fun deviceActivationFailed(): String
+
+  @Message
+  fun deviceActivationRateLimited(): String
+
+  @Message
+  fun devicesCardTitle(): String
+
+  @Message
+  fun devicesCardDescription(): String
+
+  @Message
+  fun devicesHeading(): String
+
+  @Message
+  fun devicesViewsHeading(): String
+
+  @Message
+  fun devicesViewsDescription(): String
+
+  @Message
+  fun devicesFontScaleLabel(): String
+
+  @Message
+  fun devicesSaveButton(): String
+
+  @Message
+  fun devicesResetButton(): String
+
+  @Message
+  fun devicesSavedMessage(): String
+
+  @Message
+  fun devicesOpenLink(): String
+
+  @Message
+  fun devicesViewPcLandscape(): String
+
+  @Message
+  fun devicesViewPcPortrait(): String
+
+  @Message
+  fun devicesViewPhone(): String
+
+  @Message
+  fun devicesViewWall(): String
+
+  @Message
+  fun devicesWidgetEvents(): String
+
+  @Message
+  fun devicesWidgetTodos(): String
+
+  @Message
+  fun devicesWidgetLoad(): String
+
+  @Message
+  fun devicesWidgetFocus(): String
+
+  @Message
+  fun devicesWidgetWeather(): String
+
+  @Message
+  fun devicesWidgetOutlook(): String
+
+  @Message
+  fun devicesWidgetBirthdays(): String
+
+  @Message
+  fun devicesWidgetSystems(): String
+
+  @Message
+  fun devicesTokensHeading(): String
+
+  @Message
+  fun devicesTokensDescription(): String
+
+  @Message
+  fun devicesNameLabel(): String
+
+  @Message
+  fun devicesNamePlaceholder(): String
+
+  @Message
+  fun devicesCreateButton(): String
+
+  @Message
+  fun devicesCreatedMessage(): String
+
+  @Message
+  fun devicesCopyButton(): String
+
+  @Message
+  fun devicesTableName(): String
+
+  @Message
+  fun devicesTableCreated(): String
+
+  @Message
+  fun devicesTableLastUsed(): String
+
+  @Message
+  fun devicesNeverUsed(): String
+
+  @Message
+  fun devicesRevokeButton(): String
+
+  @Message
+  fun devicesRevokeConfirm(): String
+
+  @Message
+  fun devicesNone(): String
+
+  @Message
+  fun devicesNameInvalidError(): String
+
+  @Message
+  fun devicesTooManyError(): String
+
+  @Message
+  fun devicesViewInvalidError(): String
+
+  @Message
+  fun devicesNotFoundError(): String
+
+  @Message
+  fun devicesRequestFailed(): String
 }

@@ -33,6 +33,31 @@ class LoginRateLimiter {
         }
     }
 
+    /** True if the IP already used up its attempts in the current window; does not count as an attempt itself. */
+    fun isBlocked(ip: String): Boolean {
+        val window = attempts[ip] ?: return false
+        synchronized(window) {
+            prune(window, System.currentTimeMillis())
+            return window.size >= MAX_ATTEMPTS
+        }
+    }
+
+    /** Counts a failed attempt that was not checked via [isAllowed] (e.g. an invalid device token). */
+    fun recordFailure(ip: String) {
+        val window = attempts.computeIfAbsent(ip) { ArrayDeque() }
+        synchronized(window) {
+            val now = System.currentTimeMillis()
+            prune(window, now)
+            window.addLast(now)
+            if (window.size == MAX_ATTEMPTS) logger.warn { "Rate limit reached for IP: $ip" }
+        }
+    }
+
+    private fun prune(window: ArrayDeque<Long>, now: Long) {
+        val cutoff = now - WINDOW_MS
+        while (window.peekFirst()?.let { it < cutoff } == true) window.pollFirst()
+    }
+
     companion object : KLogging() {
         const val MAX_ATTEMPTS = 10
         const val WINDOW_MS = 60_000L
@@ -53,15 +78,11 @@ class LoginRateLimitFilter(
 
     override fun filter(ctx: ContainerRequestContext) {
         if (ctx.method != "POST" || ctx.uriInfo.path != "login") return
-        val ip = ctx.getHeaderString("X-Forwarded-For")?.split(",")?.firstOrNull()?.trim()
-            ?: routingContext.request().remoteAddress()?.host()
-            ?: UNKNOWN_IP
+        val ip = ClientIp.resolve(ctx.getHeaderString(ClientIp.FORWARDED_FOR_HEADER), routingContext.request().remoteAddress()?.host())
         if (!loginRateLimiter.isAllowed(ip)) {
             ctx.abortWith(Response.seeOther(URI.create("/?error=rate-limited")).build())
         }
     }
 
-    companion object : KLogging() {
-        private const val UNKNOWN_IP = "unknown"
-    }
+    companion object : KLogging()
 }

@@ -27,10 +27,10 @@
   --ok-fill:#1a7a50; --ok-on:#ffffff; --warn-fill:#f2c443; --warn-on:#2a1d00; --down-fill:#c9301f; --down-on:#ffffff;
   --band:rgba(20,30,55,.09); --band-edge:rgba(20,30,55,.2); --seg-ev:#1d2a40; --seg-td:#6f7d96; --tick:#141a24;
   color-scheme:light}
-html{font-size:16px;-webkit-text-size-adjust:100%;color-scheme:dark}
+html{font-size:calc(16px * var(--fs, 1));-webkit-text-size-adjust:100%;color-scheme:dark}
 [data-theme=light]{color-scheme:light}
-@media (orientation:portrait) and (min-width:700px){html{font-size:clamp(15px,1.6vw,21px)}}
-@media (orientation:landscape) and (min-width:1100px){html{font-size:clamp(15px,.86vw,21px)}}
+@media (orientation:portrait) and (min-width:700px){html{font-size:calc(clamp(15px,1.6vw,21px) * var(--fs, 1))}}
+@media (orientation:landscape) and (min-width:1100px){html{font-size:calc(clamp(15px,.86vw,21px) * var(--fs, 1))}}
 body{background:var(--bg);color:var(--text);font:400 1rem/1.3 var(--sans);font-variant-numeric:tabular-nums;min-height:100vh}
 ::selection{background:var(--accent);color:var(--on-accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:.5rem}
@@ -452,3 +452,5 @@ html[data-mode=port] .todocols{grid-template-columns:minmax(0,1fr)}
 main.loaderr{display:block;padding:2rem;color:var(--mute);font-size:1.1rem}
 #weather[hidden],#wxd[hidden]{display:none}
 .agendahint{position:fixed;left:50%;bottom:.6rem;transform:translateX(-50%);margin:0;padding:.3rem .8rem;border-radius:.4rem;background:var(--panel-2);color:var(--mute);font-size:.85rem;z-index:5}
+/* view presets: tiles switched off in the current view */
+.vw-off{display:none!important}

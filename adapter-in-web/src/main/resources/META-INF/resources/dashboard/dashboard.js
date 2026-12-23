@@ -1,5 +1,27 @@
 // Personal dashboard frontend, ported from the approved mockup (docs/concepts/personal-dashboard/mockup/dashboard.html).
 // Only the data source differs: the mockup's window.WALL now comes from GET /api/dashboard (same shape), starting at the browser's today.
+// View presets (tiles and font size): ?view= (remembered on this device), else the remembered choice, else one by screen shape.
+// A device token (wall monitor) always gets the wall view. The wall view is read-only: no quick capture in the focus panel.
+(function(){
+  const main = document.querySelector('main'), root = document.documentElement, KEY = 'fw-view';
+  let views = []; try { views = JSON.parse(main.dataset.views || '[]'); } catch (e) { views = []; }
+  const wall = main.dataset.wall === 'true', byId = id => views.find(v => v.id === id);
+  const q = (location.search.match(/[?&]view=([a-z-]+)/) || [])[1];
+  let id = null;
+  try {
+    if (byId(q)) { id = q; localStorage.setItem(KEY, q); }
+    else if (byId(localStorage.getItem(KEY))) id = localStorage.getItem(KEY);
+  } catch (e) { id = byId(q) ? q : null; }
+  if (wall) id = 'wand';
+  if (!id) id = innerWidth < 700 ? 'phone' : (innerHeight >= innerWidth ? 'pc-hoch' : 'pc-quer');
+  root.toggleAttribute('data-readonly', wall || id === 'wand');
+  const v = byId(id); if (!v) return;
+  root.dataset.view = v.id;
+  root.style.setProperty('--fs', String(v.fontScalePercent / 100));
+  const off = ['events', 'todos', 'load', 'focus', 'weather', 'outlook', 'bdays', 'sys'].filter(w => !v.widgets.includes(w));
+  if (off.includes('weather')) off.push('wxd');
+  off.forEach(w => { const el = document.getElementById(w); if (el) el.classList.add('vw-off'); });
+})();
 (function(){
 const p2 = n => String(n).padStart(2, '0');
 const isoDay = o => o.getFullYear() + '-' + p2(o.getMonth() + 1) + '-' + p2(o.getDate());
@@ -247,6 +269,7 @@ document.getElementById('bdays').addEventListener('click', e => { const b = e.ta
   el.addEventListener('click', e => { const b = e.target.closest('.syok button'); if (b) b.setAttribute('aria-expanded', el.classList.toggle('exp')); });
 })();
 /* focus: the own stage plan with quick capture (tick a goal, "+ Ziel", due date in the detail card); changes are optimistic and rolled back on errors */
+const READONLY = document.documentElement.hasAttribute('data-readonly');
 const PLAN_URL = '/ui/me/planning', CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
 const focusEl = document.getElementById('focus');
 const isoDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
@@ -261,7 +284,7 @@ function focusMessage(text) {
 function findGoal(pid, gid) { const p = (W.focus ? W.focus.projects : []).find(x => x.id === pid); return { p, g: p && p.goals.find(x => x.id === gid) }; }
 function renderFocus() {
   Object.keys(REG).forEach(k => k[0] === 'f' && delete REG[k]);
-  const F = W.focus, plan = `<a class="fplan" href="${PLAN_URL}" data-testid="focus-plan-link">Planen →</a>`;
+  const F = W.focus, plan = READONLY ? '' : `<a class="fplan" href="${PLAN_URL}" data-testid="focus-plan-link">Planen →</a>`;
   const typed = {}; let active = null;
   focusEl.querySelectorAll('.fadd input').forEach(i => { typed[i.dataset.p] = i.value; if (document.activeElement === i) active = i.dataset.p; });
   if (!F) {
@@ -273,13 +296,13 @@ function renderFocus() {
     const k = 'f:' + p.id + ':' + g.id, soon = !g.done && g.due && daysTo(g.due) <= 3;
     REG[k] = { kind: 'f', item: g, project: p };
     return `<li class="g ${g.done ? 'done' : ''} ${g.pending ? 'pend' : ''}" data-k="${k}" data-p="${esc(p.id)}" data-g="${esc(g.id)}">` +
-      `<button type="button" class="cb tog" role="checkbox" aria-checked="${g.done}" aria-label="${esc(g.title)}: ${g.done ? 'erledigt' : 'offen'}" ${g.pending ? 'disabled' : ''}>${g.done ? doneIc : ic('circle')}</button>` +
+      `<button type="button" class="cb tog" role="checkbox" aria-checked="${g.done}" aria-label="${esc(g.title)}: ${g.done ? 'erledigt' : 'offen'}" ${g.pending || READONLY ? 'disabled' : ''}>${g.done ? doneIc : ic('circle')}</button>` +
       `<button type="button" class="gt open" aria-haspopup="dialog" aria-expanded="false" ${g.pending ? 'disabled' : ''}>${esc(g.title)}</button>` +
       (g.due ? `<span class="gd ${soon ? 'soon' : ''}">bis ${dm(g.due)}</span>` : '<span></span>') + '</li>';
   };
   const proj = p => `<section class="fp" aria-label="${esc(p.name)}"><h3>${esc(p.name)}<span>${p.goals.filter(g => g.done).length} von ${p.goals.length}</span></h3>` +
     `<ul>${p.goals.slice().sort(goalOrder).map(g => gl(p, g)).join('')}</ul>` +
-    `<form class="fadd" data-p="${esc(p.id)}" autocomplete="off"><input type="text" maxlength="250" data-p="${esc(p.id)}" placeholder="+ Ziel" aria-label="Neues Ziel für ${esc(p.name)}" enterkeyhint="done"></form></section>`;
+    (READONLY ? '' : `<form class="fadd" data-p="${esc(p.id)}" autocomplete="off"><input type="text" maxlength="250" data-p="${esc(p.id)}" placeholder="+ Ziel" aria-label="Neues Ziel für ${esc(p.name)}" enterkeyhint="done"></form>`) + '</section>';
   const body = F.projects.length ? `<div class="fprojs">${F.projects.map(proj).join('')}</div>`
     : `<div class="fempty"><p>Für diese Etappe sind noch keine Projekte geplant.</p></div>`;
   focusEl.innerHTML = `<div class="ph"><h2>Fokus</h2>${plan}</div>` +
@@ -314,7 +337,7 @@ function setDue(pid, gid, due) {
   focusChange(() => { g.due = due || null; }, () => { g.due = was; }, 'PUT', goalUrl(p, g) + '/due', { due: due || null });
 }
 focusEl.addEventListener('click', e => {
-  const t = e.target.closest('.tog'); if (!t) return;
+  const t = e.target.closest('.tog'); if (!t || READONLY) return;
   e.stopPropagation(); const li = t.closest('.g'); toggleGoal(li.dataset.p, li.dataset.g);
 });
 focusEl.addEventListener('submit', e => {
@@ -345,6 +368,7 @@ function focusPopHtml(r) {
   h += pf(ic('list'), `Projekt ${esc(p.name)}`);
   h += pf(g.done ? ic('check') : ic('circle'), g.done ? 'Erledigt' : 'Offen');
   if (g.due) h += pf(ic('clock'), `Fällig bis <b>${isoDate(g.due).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</b>`, !g.done && daysTo(g.due) <= 3 ? 'al' : '');
+  if (READONLY) return h;
   h += `<form class="fdue" data-p="${esc(p.id)}" data-g="${esc(g.id)}"><label for="fdue-in">Fälligkeit</label><div><input id="fdue-in" type="date" name="due" value="${g.due || ''}">` +
     `<button type="submit" class="hb">Speichern</button>${g.due ? '<button type="button" class="hb fdue-clear">Entfernen</button>' : ''}</div></form>`;
   return h;

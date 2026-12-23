@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.out.mongodb
 
+import com.mongodb.client.model.IndexOptions
 import com.mongodb.client.model.Indexes
 import io.quarkus.runtime.StartupEvent
 import jakarta.enterprise.context.ApplicationScoped
@@ -13,6 +14,7 @@ class MongoIndexInitializer(
   private val projectDocumentRepository: ProjectDocumentRepository,
   private val stagePlanDocumentRepository: StagePlanDocumentRepository,
   private val loadSnapshotDocumentRepository: LoadSnapshotDocumentRepository,
+  private val deviceTokenDocumentRepository: DeviceTokenDocumentRepository,
 ) {
 
   fun onStartup(@Observes event: StartupEvent) {
@@ -31,6 +33,14 @@ class MongoIndexInitializer(
     // load_snapshot: speed up the history range per user
     loadSnapshotDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(LoadSnapshotRepositoryAdapter.OWNER_ID_FIELD, LoadSnapshotRepositoryAdapter.DATE_FIELD),
+    )
+    // device_token: lookup by token hash on every wall request, list by owner
+    deviceTokenDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(DeviceTokenRepositoryAdapter.TOKEN_HASH_FIELD),
+      IndexOptions().unique(true),
+    )
+    deviceTokenDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(DeviceTokenRepositoryAdapter.OWNER_ID_FIELD),
     )
     logger.info { "MongoDB indexes ready." }
   }

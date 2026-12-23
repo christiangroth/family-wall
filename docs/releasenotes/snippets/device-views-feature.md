@@ -1,0 +1,2 @@
+* Ansichten für PC quer, PC hoch, Handy und Wand: pro Ansicht lassen sich Kacheln ausblenden und die Schriftgröße einstellen. Gewählt wird per `?view=` in der Adresse, das Gerät merkt sich die Wahl.
+* Geräte-Links für den Wandmonitor: Die Tagesübersicht lässt sich ohne Anmeldung in der Wand-Ansicht anzeigen, nur lesend. Links werden unter „Ansichten und Geräte“ erstellt und lassen sich einzeln widerrufen.

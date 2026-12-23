@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<meta name="csrf-token" content="{csrfToken}">
+{#if !wall}<meta name="csrf-token" content="{csrfToken}">{/if}
 {#web-app-head/}
 <script src="/dashboard/theme.js"></script>
 <title>{personal:dashboardTitle()}</title>
@@ -14,7 +14,7 @@
 </head>
 <body>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
-<main aria-label="{personal:dashboardTitle()}" data-load-error="{personal:dashboardLoadError()}" data-agenda-unavailable="{personal:dashboardAgendaUnavailable()}" data-systems-unavailable="{personal:dashboardSystemsUnavailable()}" data-birthdays-none="{personal:dashboardBirthdaysNone()}">
+<main aria-label="{personal:dashboardTitle()}" data-views="{views}" data-wall="{wall}" data-load-error="{personal:dashboardLoadError()}" data-agenda-unavailable="{personal:dashboardAgendaUnavailable()}" data-systems-unavailable="{personal:dashboardSystemsUnavailable()}" data-birthdays-none="{personal:dashboardBirthdaysNone()}">
   <div class="col">
     <header id="clock" aria-label="{personal:dashboardClockAriaLabel()}"></header>
     <section id="events" class="panel" aria-label="{personal:dashboardEventsAriaLabel()}"></section>
