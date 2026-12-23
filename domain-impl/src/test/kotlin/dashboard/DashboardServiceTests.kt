@@ -32,6 +32,8 @@ import de.chrgroth.familywall.domain.model.weather.WeatherLocation
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardFocusPort
 import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
 import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
+import de.chrgroth.familywall.domain.port.`in`.load.LoadPort
+import de.chrgroth.familywall.domain.model.load.DayLoad
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import de.chrgroth.familywall.domain.port.weather.WeatherQueryPort
 import de.chrgroth.familywall.domain.port.grafana.GetSystemStatusForUserPort
@@ -60,11 +62,12 @@ class DashboardServiceTests {
   private val weather: WeatherQueryPort = mockk()
   private val focusPort: DashboardFocusPort = mockk()
   private val agenda: AgendaPort = mockk()
+  private val load: LoadPort = mockk()
   private val zone = ZoneId.of("Europe/Berlin")
   private val clock = Clock.fixed(Instant.parse("2026-12-22T09:40:12Z"), zone)
   private val systemStatus: GetSystemStatusForUserPort = mockk()
   private val birthdaysPort: BirthdaysPort = mockk()
-  private val service = DashboardService(users, data, DashboardWidgets(weather, systemStatus, birthdaysPort), focusPort, agenda, clock)
+  private val service = DashboardService(users, data, DashboardWidgets(weather, systemStatus, birthdaysPort), focusPort, agenda, load, clock)
   private val owner = User(UserId("owner-id"), Username("alice"), "hash", setOf(UserRole.USER), Instant.EPOCH)
   private val today = LocalDate.of(2026, 12, 22)
   private val now = LocalDateTime.of(2026, 12, 22, 10, 40)
@@ -119,6 +122,7 @@ class DashboardServiceTests {
     every { birthdaysPort.getBirthdays("alice") } returns NextcloudError.NOT_CONNECTED.left()
     every { focusPort.getFocus("alice", today) } returns focus.right()
     every { agenda.getAgenda("alice", any(), any()) } returns NextcloudError.NOT_CONNECTED.left()
+    every { load.getLoad("alice", any(), any()) } returns NextcloudError.NOT_CONNECTED.left()
   }
 
   @Test
@@ -160,6 +164,39 @@ class DashboardServiceTests {
   }
 
   @Test
+  fun `takes load counts and baselines from the load port when the agenda is connected`() {
+    connectedAgenda(today.plusDays(1)) { offset -> AgendaDay(today.plusDays(offset), listOf(agendaEvent(offset, 9, "Termin $offset")), emptyList()) }
+    every { load.getLoad("alice", today, today.plusDays(1)) } returns listOf(
+      DayLoad(today, 3, 4, DashboardBaseline(5, 4, 8)),
+      DayLoad(today.plusDays(1), 1, 0, null),
+    ).right()
+
+    val days = service.getDashboard("alice", today, today.plusDays(1)).getOrNull()!!.days
+
+    assertThat(days.map { it.eventCount to it.todoCount }).containsExactly(3 to 4, 1 to 0)
+    assertThat(days.map { it.baseline }).containsExactly(DashboardBaseline(5, 4, 8), null)
+  }
+
+  @Test
+  fun `shows connected days without baseline when the load cannot be computed`() {
+    connectedAgenda(today) { offset -> AgendaDay(today.plusDays(offset), listOf(agendaEvent(offset, 9, "Termin")), emptyList()) }
+    every { load.getLoad("alice", today, today) } returns NextcloudError.REMOTE_FAILURE.left()
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.baseline).isNull()
+    assertThat(day.eventCount).isEqualTo(1)
+  }
+
+  @Test
+  fun `keeps the sample load without connection`() {
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.baseline).isEqualTo(DashboardBaseline(20, 15, 25))
+    verify(exactly = 0) { load.getLoad(any(), any(), any()) }
+  }
+
+  @Test
   fun `takes events per day from the connected agenda for today, the outlook and the navigation`() {
     connectedAgenda(today.plusDays(28)) { offset ->
       AgendaDay(today.plusDays(offset), listOf(agendaEvent(offset, 9, "Termin $offset")), emptyList())
@@ -177,14 +214,14 @@ class DashboardServiceTests {
   }
 
   @Test
-  fun `separates all day events and keeps the baseline of the day`() {
+  fun `separates all day events and takes the baseline from the load, never from sample data`() {
     connectedAgenda(today) { AgendaDay(today, listOf(agendaEvent(0, 0, "Urlaub", allDay = true), agendaEvent(0, 8, "Daily")), emptyList()) }
 
     val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
 
     assertThat(day.allDay).containsExactly(DashboardAllDayEvent("Urlaub", "Arbeit"))
     assertThat(day.events.map { it.title }).containsExactly("Daily")
-    assertThat(day.baseline).isEqualTo(DashboardBaseline(20, 15, 25))
+    assertThat(day.baseline).isNull()
   }
 
   @Test

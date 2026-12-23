@@ -98,12 +98,13 @@ document.querySelector('.tt').addEventListener('click', () => window.__setTheme(
 /* load */
 const LD = {};
 (function(){
-  const L = W.load, max = Math.max(...L.days.map(d => Math.max(d.events + d.todos, d.baseline.p75))) * 1.04;
+  const L = W.load, max = Math.max(1, ...L.days.map(d => Math.max(d.events + d.todos, d.baseline ? d.baseline.p75 : 0))) * 1.04;
   const pc = v => (v / max * 100).toFixed(2) + '%';
-  const info = d => { const tot = d.events + d.todos, b = d.baseline, k = tot > b.p75 ? 'hi' : (tot < b.p25 ? 'lo' : 'mid'); return { tot, b, k, word: {hi:'über normal', mid:'normal', lo:'ruhig'}[k] }; };
-  const bars = (d, i) => `<span class="pl" aria-hidden="true"><span class="band" style="bottom:${pc(d.baseline.p25)};height:${((d.baseline.p75-d.baseline.p25)/max*100).toFixed(2)}%"></span><span class="med" style="bottom:${pc(d.baseline.median)}"></span>` +
+  // Without baseline (history still being built) the day is shown neutral, without band and median.
+  const info = d => { const tot = d.events + d.todos, b = d.baseline, k = !b ? 'nb' : (tot > b.p75 ? 'hi' : (tot < b.p25 ? 'lo' : 'mid')); return { tot, b, k, word: {hi:'über normal', mid:'normal', lo:'ruhig', nb:'noch ohne Normalwert'}[k] }; };
+  const bars = (d, i) => `<span class="pl" aria-hidden="true">` + (d.baseline ? `<span class="band" style="bottom:${pc(d.baseline.p25)};height:${((d.baseline.p75-d.baseline.p25)/max*100).toFixed(2)}%"></span><span class="med" style="bottom:${pc(d.baseline.median)}"></span>` : '') +
     `<span class="stk" style="height:${pc(d.events + d.todos)}"><i style="flex:${d.events} 1 0"></i><i style="flex:${d.todos} 1 0"></i></span></span>`;
-  const full = (d, n) => `${d.weekday} ${dm(d.date)}: ${n.tot} (${d.events} Termine, ${d.todos} TODOs), ${n.word}; normal ${n.b.p25} bis ${n.b.p75}, Median ${n.b.median}`;
+  const full = (d, n) => `${d.weekday} ${dm(d.date)}: ${n.tot} (${d.events} Termine, ${d.todos} TODOs), ${n.word}` + (n.b ? `; normal ${n.b.p25} bis ${n.b.p75}, Median ${n.b.median}` : '');
   const rows = L.days.slice(0, 7).map((d, i) => {
     const n = info(d), k = n.k;
     const lab = i < 2 || !/^\w\w \d/.test(d.label) ? d.label : '';
@@ -122,7 +123,7 @@ const LD = {};
   const sumEl = () => document.getElementById('ldsum');
   LD.sum = i => {
     const d = L.days[i], n = info(d), el = sumEl(); if (!el) return;
-    el.innerHTML = `<b>${i === 0 ? 'Heute' : esc(d.weekday) + ' ' + dm(d.date)}</b> · <b>${n.tot}</b> = ${d.events} Termine + ${d.todos} TODOs · <span class="k-${n.k}">${n.word}</span> <small>(normal ${n.b.p25}–${n.b.p75})</small>`;
+    el.innerHTML = `<b>${i === 0 ? 'Heute' : esc(d.weekday) + ' ' + dm(d.date)}</b> · <b>${n.tot}</b> = ${d.events} Termine + ${d.todos} TODOs · <span class="k-${n.k}">${n.word}</span>` + (n.b ? ` <small>(normal ${n.b.p25}–${n.b.p75})</small>` : '');
   };
   document.getElementById('load').innerHTML =
     `<div class="ph"><h2 title="${esc(L.method)}">Auslastung</h2><span class="ld-leg"><span><i class="e"></i>Termine</span><span><i class="t"></i>TODOs</span><span><i class="n"></i>normal</span></span></div>` +

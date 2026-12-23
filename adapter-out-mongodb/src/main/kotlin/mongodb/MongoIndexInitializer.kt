@@ -12,6 +12,7 @@ class MongoIndexInitializer(
   private val userDocumentRepository: UserDocumentRepository,
   private val projectDocumentRepository: ProjectDocumentRepository,
   private val stagePlanDocumentRepository: StagePlanDocumentRepository,
+  private val loadSnapshotDocumentRepository: LoadSnapshotDocumentRepository,
 ) {
 
   fun onStartup(@Observes event: StartupEvent) {
@@ -26,6 +27,10 @@ class MongoIndexInitializer(
     // stage_plan: speed up findByOwnerId
     stagePlanDocumentRepository.mongoCollection().createIndex(
       Indexes.ascending(StagePlanRepositoryAdapter.OWNER_ID_FIELD),
+    )
+    // load_snapshot: speed up the history range per user
+    loadSnapshotDocumentRepository.mongoCollection().createIndex(
+      Indexes.ascending(LoadSnapshotRepositoryAdapter.OWNER_ID_FIELD, LoadSnapshotRepositoryAdapter.DATE_FIELD),
     )
     logger.info { "MongoDB indexes ready." }
   }

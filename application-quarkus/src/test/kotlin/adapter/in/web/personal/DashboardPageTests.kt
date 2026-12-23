@@ -11,6 +11,9 @@ import de.chrgroth.familywall.domain.model.calendar.AgendaEvent
 import de.chrgroth.familywall.domain.model.calendar.AgendaTodo
 import de.chrgroth.familywall.domain.model.calendar.AgendaTodoList
 import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
+import de.chrgroth.familywall.domain.port.`in`.load.LoadPort
+import de.chrgroth.familywall.domain.model.dashboard.DashboardBaseline
+import de.chrgroth.familywall.domain.model.load.DayLoad
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -59,11 +62,15 @@ class DashboardPageTests {
   @InjectMock
   lateinit var agenda: AgendaPort
 
+  @InjectMock
+  lateinit var load: LoadPort
+
   @BeforeEach
   fun setUp() {
     `when`(users.findByUsername(Username("test-user"))).thenReturn(testUser)
     `when`(weather.getWeather("test-user")).thenReturn(WeatherError.LOCATION_NOT_CONFIGURED.left())
     `when`(agenda.getAgenda(anyString(), anyDate(), anyDate())).thenReturn(NextcloudError.NOT_CONNECTED.left())
+    `when`(load.getLoad(anyString(), anyDate(), anyDate())).thenReturn(NextcloudError.NOT_CONNECTED.left())
   }
 
   @Test
@@ -177,6 +184,38 @@ class DashboardPageTests {
       .body("days", hasSize<Any>(28))
       .body("days[0].events[0].title", equalTo("Nextcloud-Termin"))
       .body(not(containsString("Arzt")), not(containsString("Praxis")), not(containsString("Routinen")))
+  }
+
+  @Test
+  fun `api takes the load from the load port when nextcloud is connected`() {
+    val today = LocalDate.now()
+    connectedAgenda { day -> AgendaDay(day, emptyList(), emptyList()) }
+    `when`(load.getLoad("test-user", today, today.plusDays(28))).thenReturn(
+      (0L..28L).map { offset -> DayLoad(today.plusDays(offset), 2, 3, DashboardBaseline(4, 3, 6).takeIf { offset != 1L }) }.right(),
+    )
+
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("load.days", hasSize<Any>(29))
+      .body("load.days[0].events", equalTo(2))
+      .body("load.days[0].todos", equalTo(3))
+      .body("load.days[0].baseline.median", equalTo(4))
+      .body("load.days[0].baseline.p25", equalTo(3))
+      .body("load.days[0].baseline.p75", equalTo(6))
+      .body("load.days[1].events", equalTo(2))
+      .body("load.days[1].baseline", nullValue())
+  }
+
+  @Test
+  fun `api delivers the load without baseline while the history is built`() {
+    connectedAgenda { day -> AgendaDay(day, emptyList(), emptyList()) }
+    `when`(load.getLoad(anyString(), anyDate(), anyDate())).thenReturn(NextcloudError.REMOTE_FAILURE.left())
+
+    given().`when`().get("/api/dashboard").then()
+      .statusCode(200)
+      .body("load.days", hasSize<Any>(29))
+      .body("load.days[0].events", equalTo(0))
+      .body("load.days.baseline", everyItem(nullValue()))
   }
 
   @Test
