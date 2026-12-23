@@ -31,7 +31,6 @@ import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.endsWith
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.everyItem
-import org.hamcrest.CoreMatchers.hasItem
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.CoreMatchers.notNullValue
 import org.hamcrest.CoreMatchers.nullValue
@@ -116,7 +115,7 @@ class DashboardPageTests {
   }
 
   @Test
-  fun `api delivers 29 days in the mockup shape by default`() {
+  fun `api delivers 29 empty days without any example data by default`() {
     val today = LocalDate.now()
     given().`when`().get("/api/dashboard").then()
       .statusCode(200)
@@ -126,19 +125,16 @@ class DashboardPageTests {
       .body("load.days[0].label", equalTo("Heute"))
       .body("load.days[1].label", equalTo("Morgen"))
       .body("load.days[0].date", equalTo(today.toString()))
-      .body("load.days[0].baseline.median", notNullValue())
+      .body("load.days[0].baseline", nullValue())
       .body("days", hasSize<Any>(28))
       .body("outlook", hasSize<Any>(3))
       .body("outlook[0].label", equalTo("Morgen"))
-      .body("eventsToday", hasSize<Any>(6))
-      .body("eventsToday[0].start", equalTo("08:00"))
-      .body("todoLists.name", hasItem("Routinen"))
-      .body("weather.location", equalTo("Zuhause (Beispiel)"))
-      .body("weather.hourly", hasSize<Any>(6))
+      .body("eventsToday", hasSize<Any>(0))
+      .body("todoLists", hasSize<Any>(0))
+      .body("weather", nullValue())
       .body("focus", nullValue())
-      .body("birthdays[0].inDays", equalTo(5))
-      .body("systems.name", not(hasItem("Alerts")))
-      .body("systems.status", hasItem("warn"))
+      .body("birthdays", hasSize<Any>(0))
+      .body("systems", hasSize<Any>(0))
   }
 
   private fun at(day: LocalDate, hour: Int) = day.atTime(hour, 0).atZone(ZoneId.systemDefault()).toInstant()
@@ -228,8 +224,8 @@ class DashboardPageTests {
       .body("eventsToday", hasSize<Any>(0))
       .body("todoLists", hasSize<Any>(0))
       .body("days", hasSize<Any>(28))
-      .body("weather.location", equalTo("Zuhause (Beispiel)"))
-      .body("birthdays[0].inDays", equalTo(5))
+      .body("weather", nullValue())
+      .body("birthdays", hasSize<Any>(0))
   }
 
   @Test
@@ -237,21 +233,6 @@ class DashboardPageTests {
     given().`when`().get("/api/dashboard").then()
       .statusCode(200)
       .body("agendaUnavailable", equalTo(false))
-  }
-
-  @Test
-  fun `api delivers private entries without text`() {
-    given().`when`().get("/api/dashboard").then()
-      .statusCode(200)
-      .body("eventsToday.findAll { it.private }", hasSize<Any>(1))
-      .body("eventsToday.findAll { it.private }.title", everyItem(nullValue()))
-      .body("eventsToday.findAll { it.private }.description", everyItem(nullValue()))
-      .body("eventsToday.findAll { it.private }[0].start", equalTo("16:30"))
-      .body("eventsToday.findAll { it.private }[0].calendar", equalTo("Privat"))
-      .body("todoLists.todos.flatten().findAll { it.private }", hasSize<Any>(2))
-      .body("todoLists.todos.flatten().findAll { it.private }.title", everyItem(nullValue()))
-      .body("todoLists.todos.flatten().findAll { it.private }.description", everyItem(nullValue()))
-      .body(not(containsString("Geheimes Geschenk")), not(containsString("Privater Termin")), not(containsString("Wird im Backend entfernt")))
   }
 
   @Test
