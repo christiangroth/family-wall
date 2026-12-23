@@ -5,6 +5,7 @@
 // - Pages are always loaded from the network (they carry personal data and the CSRF token, so they are never cached);
 //   only when the network is unavailable the precached offline hint is shown instead.
 // - Everything else, in particular /api/** (authenticated JSON, server-sent events) and form posts, is not touched.
+// - Web Push messages are shown as notifications; tapping one focuses an open window of the app (or opens one) at the linked page.
 'use strict';
 
 var VERSION = '__APP_VERSION__';
@@ -107,3 +108,42 @@ function staleWhileRevalidate(event, request) {
     });
   });
 }
+
+var DEFAULT_NOTIFICATION_URL = '/ui/dashboard';
+
+self.addEventListener('push', function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(self.registration.showNotification(data.title || 'Family Wall', {
+    body: data.body || '',
+    tag: data.tag || undefined,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    data: { url: data.link || DEFAULT_NOTIFICATION_URL }
+  }));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var target = new URL((event.notification.data && event.notification.data.url) || DEFAULT_NOTIFICATION_URL, self.location.origin);
+  // only ever navigate within the app
+  var url = target.origin === self.location.origin ? target.href : new URL(DEFAULT_NOTIFICATION_URL, self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+      for (var i = 0; i < clients.length; i++) {
+        var client = clients[i];
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+          return client.focus().then(function (focused) {
+            var windowClient = focused || client;
+            return 'navigate' in windowClient ? windowClient.navigate(url) : windowClient;
+          });
+        }
+      }
+      return self.clients.openWindow(url);
+    })
+  );
+});

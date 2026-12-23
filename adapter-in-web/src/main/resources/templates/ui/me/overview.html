@@ -36,6 +36,12 @@
                     {/if}
                 </a>
             </div>
+            <div class="col-12 col-md-6">
+                <a href="/ui/me/notifications" class="card app-card p-4 h-100 text-decoration-none" data-testid="personal-area-notifications-card">
+                    <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-bell me-2" aria-hidden="true"></i>{personal:pushCardTitle()}</h2>
+                    <p class="text-secondary small mb-0">{personal:pushCardDescription()}</p>
+                </a>
+            </div>
         </div>
     </div>
     {/content}

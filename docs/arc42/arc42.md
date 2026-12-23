@@ -98,6 +98,7 @@ Base package: `de.chrgroth.familywall`
 | `adapter-out-ical`      | outbound  | Fetches and parses iCal feeds (RFC 5545), incl. HTTP Basic Auth, redirects and TZID   |
 | `adapter-out-mongodb`   | outbound  | MongoDB persistence: users, personal calendars, planning data, readiness health check |
 | `adapter-out-scheduler` | outbound  | Reads Quarkus scheduler metadata for health/cronjob display                           |
+| `adapter-out-webpush`   | outbound  | Web Push delivery: RFC 8291 payload encryption and VAPID (RFC 8292), JDK crypto only   |
 | `application-quarkus`   | –         | Wiring only: CDI, configuration, integration tests                                    |
 
 ### External Dependencies
@@ -155,6 +156,12 @@ probes `localhost:9000/q/health/live` and Grafana Alloy scrapes `quarkus:9000/q/
 ## Infrastructure Level 2
 
 Secrets are never stored in deployment configuration – always provided via environment variables from a `.env` file that is not checked into Git.
+
+### Web Push
+
+Push notifications need a VAPID key pair and a subject, provided as `APP_WEBPUSH_PUBLIC_KEY`, `APP_WEBPUSH_PRIVATE_KEY` and `APP_WEBPUSH_SUBJECT`
+(see the README for generating keys). They are optional: without a complete, valid configuration the application starts normally, push is disabled and
+the notification settings page shows a hint. Changing the key pair invalidates all existing browser subscriptions; users then enable push again per device.
 
 ### Deployment Workflow
 

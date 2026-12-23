@@ -65,6 +65,16 @@ class WebAppTests {
   }
 
   @Test
+  fun `service worker shows push notifications and opens the app on click`() {
+    given().`when`().get("/sw.js").then()
+      .statusCode(200)
+      .body(containsString("self.addEventListener('push'"))
+      .body(containsString("self.registration.showNotification("))
+      .body(containsString("self.addEventListener('notificationclick'"))
+      .body(containsString("self.clients.openWindow(url)"))
+  }
+
+  @Test
   fun `shared layout carries manifest, icons and iOS web app meta tags`() {
     given().`when`().get("/").then()
       .statusCode(200)

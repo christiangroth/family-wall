@@ -8,6 +8,8 @@ import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectGoalView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectNodeView
 import de.chrgroth.familywall.adapter.`in`.web.personal.ProjectOptionView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PushDeviceView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PushPageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageCardView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageEntryView
 import de.chrgroth.familywall.adapter.`in`.web.personal.StageGoalView
@@ -37,6 +39,8 @@ import io.quarkus.qute.TemplateData
 // virtual call, not reflection - no registration needed. The one exception is explicit `.name` navigation (e.g.
 // `field.fieldType.name`), which needs its own fix - see EnumTemplateExtensions.kt.
 @TemplateData(target = HealthStats::class)
+@TemplateData(target = PushPageView::class)
+@TemplateData(target = PushDeviceView::class)
 @TemplateData(target = CronjobStats::class)
 @TemplateData(target = User::class)
 @TemplateData(target = NextcloudConnectionView::class)

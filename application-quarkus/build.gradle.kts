@@ -14,6 +14,7 @@ dependencies {
   implementation(project(":adapter-out-sample"))
   implementation(project(":adapter-out-scheduler"))
   implementation(project(":adapter-out-weather"))
+  implementation(project(":adapter-out-webpush"))
   implementation(project(":domain-impl"))
 
   implementation(libs.quarkusStartersDomainApi)

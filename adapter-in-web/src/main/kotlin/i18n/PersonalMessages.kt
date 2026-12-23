@@ -744,4 +744,88 @@ interface PersonalMessages {
 
   @Message
   fun devicesRequestFailed(): String
+
+  @Message
+  fun pushCardTitle(): String
+
+  @Message
+  fun pushCardDescription(): String
+
+  @Message
+  fun pushBreadcrumbLabel(): String
+
+  @Message
+  fun pushHeading(): String
+
+  @Message
+  fun pushDescription(): String
+
+  @Message
+  fun pushNotConfigured(): String
+
+  @Message
+  fun pushThisDeviceHeading(): String
+
+  @Message
+  fun pushThisDeviceDescription(): String
+
+  @Message
+  fun pushEnableButton(): String
+
+  @Message
+  fun pushDisableButton(): String
+
+  @Message
+  fun pushTestButton(): String
+
+  @Message
+  fun pushStatusEnabled(): String
+
+  @Message
+  fun pushStatusDisabled(): String
+
+  @Message
+  fun pushStatusUnsupported(): String
+
+  @Message
+  fun pushStatusDenied(): String
+
+  @Message
+  fun pushEnabledSuccess(): String
+
+  @Message
+  fun pushDisabledSuccess(): String
+
+  @Message
+  fun pushDevicesHeading(): String
+
+  @Message
+  fun pushDevicesEmpty(): String
+
+  @Message
+  fun pushThisDeviceBadge(): String
+
+  @Message
+  fun pushRemoveDeviceButton(): String
+
+  @Message
+  fun pushDeviceRemoved(): String
+
+  @Message
+  fun pushTestNoDevices(): String
+
+  @Message
+  fun pushTestResult(delivered: Int, devices: Int): String
+
+  @Message
+  fun pushRequestFailed(): String
+
+  @Message
+  fun pushNotConfiguredError(): String
+
+  @Message
+  fun pushInvalidSubscriptionError(): String
+
+  @Message
+  fun pushSubscriptionNotFoundError(): String
 }
