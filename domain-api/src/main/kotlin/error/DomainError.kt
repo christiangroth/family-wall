@@ -100,7 +100,7 @@ enum class DeviceError(override val code: String) : DomainError {
 
 enum class PushError(override val code: String) : DomainError {
   USER_NOT_FOUND("PUSH-001"),
-  NOT_CONFIGURED("PUSH-002"),
+  KEYS_UNAVAILABLE("PUSH-002"),
   INVALID_SUBSCRIPTION("PUSH-003"),
   SUBSCRIPTION_NOT_FOUND("PUSH-004"),
   ;

@@ -3,6 +3,7 @@ package de.chrgroth.familywall.adapter.out.webpush
 import de.chrgroth.familywall.domain.model.push.PushDeliveryResult
 import de.chrgroth.familywall.domain.model.push.PushMessage
 import de.chrgroth.familywall.domain.model.push.PushSubscription
+import de.chrgroth.familywall.domain.model.push.VapidKeys
 import de.chrgroth.familywall.domain.port.push.WebPushPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
@@ -11,73 +12,75 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
-import java.security.Signature
+import java.security.interfaces.ECPrivateKey
+import java.security.interfaces.ECPublicKey
 import java.time.Duration
 import java.time.Instant
-import java.util.Optional
 
 /**
- * Delivers encrypted Web Push messages to the push service endpoint of each subscribed browser. The VAPID key pair and subject come from
- * the configuration; without a complete and valid configuration Web Push is disabled ([publicKey] returns null).
+ * Delivers encrypted Web Push messages to the push service endpoint of each subscribed browser and generates the VAPID key pair, which
+ * the domain stores. The VAPID subject has a working default, so Web Push needs no configuration.
  */
 @ApplicationScoped
 @Suppress("TooGenericExceptionCaught")
 class WebPushAdapter(
-  @param:ConfigProperty(name = "app.webpush.public-key")
-  private val configuredPublicKey: Optional<String>,
-  @param:ConfigProperty(name = "app.webpush.private-key")
-  private val configuredPrivateKey: Optional<String>,
-  @param:ConfigProperty(name = "app.webpush.subject")
-  private val configuredSubject: Optional<String>,
+  @ConfigProperty(name = "app.webpush.subject", defaultValue = DEFAULT_SUBJECT)
+  configuredSubject: String,
 ) : WebPushPort {
 
-  private val vapid: VapidConfig? by lazy { vapidConfig(configuredPublicKey.orElse(""), configuredPrivateKey.orElse(""), configuredSubject.orElse("")) }
-
-  override fun publicKey(): String? = vapid?.publicKey
-
-  override fun send(subscription: PushSubscription, message: PushMessage): PushDeliveryResult {
-    val config = vapid ?: return PushDeliveryResult.FAILED
-    return try {
-      val endpoint = URI.create(subscription.endpoint)
-      val body = WebPushCrypto.encrypt(
-        payload = payload(message).toByteArray(),
-        uaPublic = WebPushCrypto.decodeBase64(subscription.p256dh),
-        authSecret = WebPushCrypto.decodeBase64(subscription.auth),
-      )
-      val authorization = WebPushCrypto.vapidAuthorization(
-        audience = "${endpoint.scheme}://${endpoint.authority}",
-        subject = config.subject,
-        publicKey = WebPushCrypto.decodeBase64(config.publicKey),
-        privateKey = WebPushCrypto.decodeBase64(config.privateKey),
-        expiresAtEpochSeconds = Instant.now().plus(TOKEN_VALIDITY).epochSecond,
-      )
-      val request = HttpRequest.newBuilder(endpoint)
-        .timeout(REQUEST_TIMEOUT)
-        .header("Authorization", authorization)
-        .header("Content-Encoding", "aes128gcm")
-        .header("Content-Type", "application/octet-stream")
-        .header("TTL", TIME_TO_LIVE_SECONDS.toString())
-        .header("Urgency", "normal")
-        .POST(HttpRequest.BodyPublishers.ofByteArray(body))
-        .build()
-      val response = httpClient.value.send(request, HttpResponse.BodyHandlers.ofString())
-      when (response.statusCode()) {
-        in HTTP_SUCCESS -> PushDeliveryResult.DELIVERED
-        HTTP_NOT_FOUND, HTTP_GONE -> PushDeliveryResult.SUBSCRIPTION_GONE
-        else -> {
-          logger.warn { "Push to device '${subscription.deviceLabel}' failed with status ${response.statusCode()}: ${response.body().take(MAX_LOGGED_BODY)}" }
-          PushDeliveryResult.FAILED
-        }
-      }
-    } catch (e: Exception) {
-      logger.error(e) { "Failed to send push notification to device '${subscription.deviceLabel}'" }
-      PushDeliveryResult.FAILED
-    }
+  private val subject: String = vapidSubject(configuredSubject) ?: DEFAULT_SUBJECT.also {
+    logger.warn { "Invalid VAPID subject '$configuredSubject' (mailto: or https: URL expected), using $DEFAULT_SUBJECT" }
   }
 
-  internal data class VapidConfig(val publicKey: String, val privateKey: String, val subject: String)
+  override fun generateVapidKeys(): VapidKeys {
+    val keyPair = WebPushCrypto.generateKeyPair()
+    return VapidKeys(
+      publicKey = WebPushCrypto.base64Url(WebPushCrypto.encodePublicKey(keyPair.public as ECPublicKey)),
+      privateKey = WebPushCrypto.base64Url(WebPushCrypto.encodePrivateKey(keyPair.private as ECPrivateKey)),
+    )
+  }
+
+  override fun send(subscription: PushSubscription, message: PushMessage, keys: VapidKeys): PushDeliveryResult = try {
+    val endpoint = URI.create(subscription.endpoint)
+    val body = WebPushCrypto.encrypt(
+      payload = payload(message).toByteArray(),
+      uaPublic = WebPushCrypto.decodeBase64(subscription.p256dh),
+      authSecret = WebPushCrypto.decodeBase64(subscription.auth),
+    )
+    val authorization = WebPushCrypto.vapidAuthorization(
+      audience = "${endpoint.scheme}://${endpoint.authority}",
+      subject = subject,
+      publicKey = WebPushCrypto.decodeBase64(keys.publicKey),
+      privateKey = WebPushCrypto.decodeBase64(keys.privateKey),
+      expiresAtEpochSeconds = Instant.now().plus(TOKEN_VALIDITY).epochSecond,
+    )
+    val request = HttpRequest.newBuilder(endpoint)
+      .timeout(REQUEST_TIMEOUT)
+      .header("Authorization", authorization)
+      .header("Content-Encoding", "aes128gcm")
+      .header("Content-Type", "application/octet-stream")
+      .header("TTL", TIME_TO_LIVE_SECONDS.toString())
+      .header("Urgency", "normal")
+      .POST(HttpRequest.BodyPublishers.ofByteArray(body))
+      .build()
+    val response = httpClient.value.send(request, HttpResponse.BodyHandlers.ofString())
+    when (response.statusCode()) {
+      in HTTP_SUCCESS -> PushDeliveryResult.DELIVERED
+      HTTP_NOT_FOUND, HTTP_GONE -> PushDeliveryResult.SUBSCRIPTION_GONE
+      else -> {
+        logger.warn { "Push to device '${subscription.deviceLabel}' failed with status ${response.statusCode()}: ${response.body().take(MAX_LOGGED_BODY)}" }
+        PushDeliveryResult.FAILED
+      }
+    }
+  } catch (e: Exception) {
+    logger.error(e) { "Failed to send push notification to device '${subscription.deviceLabel}'" }
+    PushDeliveryResult.FAILED
+  }
 
   companion object : KLogging() {
+    /** Push services only need a way to identify the sender; without a configured contact this generic https origin is used. */
+    internal const val DEFAULT_SUBJECT = "https://github.com"
+
     private val HTTP_SUCCESS = 200..299
     private const val HTTP_NOT_FOUND = 404
     private const val HTTP_GONE = 410
@@ -93,27 +96,7 @@ class WebPushAdapter(
       """{"title":${jsonString(message.title)},"body":${jsonString(message.body)},"link":${jsonString(message.link)},"tag":${jsonString(message.tag)}}"""
     }
 
-    /**
-     * Validates the configured VAPID values: both keys must be a matching raw P-256 key pair (base64url) and the subject a `mailto:` or
-     * `https:` URL (an https URL is reduced to its origin, as push services expect). Returns null, with a hint in the log, otherwise.
-     */
-    internal fun vapidConfig(publicKey: String, privateKey: String, subject: String): VapidConfig? {
-      if (publicKey.isBlank() && privateKey.isBlank() && subject.isBlank()) {
-        logger.info { "Web Push is disabled: set APP_WEBPUSH_PUBLIC_KEY, APP_WEBPUSH_PRIVATE_KEY and APP_WEBPUSH_SUBJECT to enable it" }
-        return null
-      }
-      val normalizedSubject = vapidSubject(subject)
-      if (normalizedSubject == null) {
-        logger.warn { "Web Push is disabled: APP_WEBPUSH_SUBJECT must be a mailto: or https: URL" }
-        return null
-      }
-      if (!isMatchingKeyPair(publicKey, privateKey)) {
-        logger.warn { "Web Push is disabled: APP_WEBPUSH_PUBLIC_KEY and APP_WEBPUSH_PRIVATE_KEY are missing or not a matching P-256 key pair" }
-        return null
-      }
-      return VapidConfig(publicKey.trim(), privateKey.trim(), normalizedSubject)
-    }
-
+    /** Push services require a `mailto:` or an `https:` URL; an https URL is reduced to its origin. Returns null for other values. */
     internal fun vapidSubject(configured: String): String? {
       val value = configured.trim()
       return when {
@@ -125,23 +108,6 @@ class WebPushAdapter(
         }
         else -> null
       }
-    }
-
-    private fun isMatchingKeyPair(publicKey: String, privateKey: String): Boolean = try {
-      val data = "vapid-key-check".toByteArray()
-      val signature = Signature.getInstance("SHA256withECDSAinP1363Format").run {
-        initSign(WebPushCrypto.decodePrivateKey(WebPushCrypto.decodeBase64(privateKey)))
-        update(data)
-        sign()
-      }
-      Signature.getInstance("SHA256withECDSAinP1363Format").run {
-        initVerify(WebPushCrypto.decodePublicKey(WebPushCrypto.decodeBase64(publicKey)))
-        update(data)
-        verify(signature)
-      }
-    } catch (e: Exception) {
-      logger.debug(e) { "Invalid VAPID key pair" }
-      false
     }
   }
 }
