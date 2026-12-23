@@ -455,3 +455,4 @@ main.loaderr{display:block;padding:2rem;color:var(--mute);font-size:1.1rem}
 .agendahint{position:fixed;left:50%;bottom:.6rem;transform:translateX(-50%);margin:0;padding:.3rem .8rem;border-radius:.4rem;background:var(--panel-2);color:var(--mute);font-size:.85rem;z-index:5}
 /* view presets: tiles switched off in the current view */
 .vw-off{display:none!important}
+.nodata{margin:1rem .6rem;padding:1rem;border-radius:.6rem;background:var(--panel);color:var(--mute);text-align:center}.nodata p{margin:0 0 .8rem}.nodata .btn{display:inline-block;padding:.7rem 1.2rem;min-height:2.75rem;border-radius:.5rem;background:var(--text);color:var(--bg);font-weight:600;text-decoration:none}

@@ -49,6 +49,15 @@ if (W.agendaUnavailable) {
   hint.textContent = document.querySelector('main').dataset.agendaUnavailable;
   document.body.append(hint);
 }
+/* nothing connected / nothing to show: offer a way to the connection settings, also on small screens */
+if (!wall && !W.agendaUnavailable && !W.eventsToday.length && !W.allDayToday.length && !W.todoLists.length && !W.birthdays.length && !W.systems.length
+  && W.days.every(d => !d.events.length && !d.allDay.length && !d.todoLists.length)) {
+  const empty = document.createElement('div');
+  empty.className = 'nodata';
+  empty.setAttribute('role', 'status');
+  empty.innerHTML = '<p>Noch keine Daten vorhanden. Verbinde Nextcloud, um Termine und TODOs zu sehen.</p><a class="btn" href="/ui/me/connections">Nextcloud verbinden</a>';
+  document.body.append(empty);
+}
 const P = {
   lock:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   repeat:'<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/>',
