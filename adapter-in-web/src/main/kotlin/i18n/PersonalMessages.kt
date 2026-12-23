@@ -247,6 +247,9 @@ interface PersonalMessages {
   fun overdueLabel(): String
 
   @Message
+  fun goalDoneAtLabel(date: String): String
+
+  @Message
   fun goalAddedMessage(): String
 
   @Message

@@ -160,6 +160,7 @@
               <input type="checkbox" class="goal-status-toggle" data-project-id="{project.id}" data-goal-id="{goal.id}"{#if goal.isDone} checked{/if} title="{personal:toggleGoalDoneTitle()}" aria-label="{personal:toggleGoalDoneTitle()}" data-testid="goal-status-toggle">
               <span class="goal-text" data-testid="goal-text">{goal.text}</span>
               {#if goal.dueDate}<span class="goal-due{#if goal.isOverdue} over{/if}" data-testid="goal-due-date">{goal.dueDate}{#if goal.isOverdue} ({personal:overdueLabel()}){/if}</span>{/if}
+              {#if goal.isDone && goal.doneAt}<span class="goal-due" data-testid="goal-done-at">{personal:goalDoneAtLabel(goal.doneAt)}</span>{/if}
               <span class="node-actions">
                 <button type="button" class="ib sm goal-edit-open" data-project-id="{project.id}" data-goal-id="{goal.id}" data-goal-text="{goal.text}" data-goal-due="{goal.dueDateIso}" data-testid="edit-goal-button" title="{personal:editGoalButtonTitle()}" aria-label="{personal:editGoalButtonTitle()}"><svg class="ic"><use href="#i-edit"/></svg></button>
                 <button type="button" class="ib sm danger goal-delete-button" data-project-id="{project.id}" data-goal-id="{goal.id}" data-testid="delete-goal-button" title="{personal:deleteGoalButtonTitle()}" aria-label="{personal:deleteGoalButtonTitle()}"><svg class="ic"><use href="#i-x"/></svg></button>

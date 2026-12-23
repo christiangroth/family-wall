@@ -11,6 +11,7 @@ import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.port.out.project.ProjectRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
+import java.time.Instant
 import java.time.LocalDate
 
 @ApplicationScoped
@@ -57,6 +58,7 @@ class ProjectRepositoryAdapter(
         text = goal.text,
         dueDate = goal.dueDate?.let { LocalDate.parse(it) },
         status = ProjectGoalStatus.valueOf(goal.status),
+        doneAt = goal.doneAt?.let { Instant.parse(it) },
       )
     },
   )
@@ -73,6 +75,7 @@ class ProjectRepositoryAdapter(
         it.text = goal.text
         it.dueDate = goal.dueDate?.toString()
         it.status = goal.status.name
+        it.doneAt = goal.doneAt?.toString()
       }
     }
   }

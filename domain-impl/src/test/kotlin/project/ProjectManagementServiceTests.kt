@@ -28,15 +28,18 @@ import io.mockk.slot
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 class ProjectManagementServiceTests {
 
   private val projectRepository: ProjectRepositoryPort = mockk()
   private val userRepository: UserRepositoryPort = mockk()
   private val stagePlanRepository: StagePlanRepositoryPort = mockk()
-  private val service = ProjectManagementService(projectRepository, userRepository, stagePlanRepository)
+  private val now = Instant.parse("2026-10-07T18:30:00Z")
+  private val service = ProjectManagementService(projectRepository, userRepository, stagePlanRepository, Clock.fixed(now, ZoneOffset.UTC))
   private val today = LocalDate.parse("2026-10-07")
 
   private val owner = User(UserId("owner"), Username("owner"), "hash", setOf(UserRole.USER), Instant.now())
@@ -244,6 +247,7 @@ class ProjectManagementServiceTests {
 
     service.setGoalStatus("owner", server.id.value, goal.id.value, ProjectGoalStatus.DONE)
     assertThat(saved.captured.goals.single().status).isEqualTo(ProjectGoalStatus.DONE)
+    assertThat(saved.captured.goals.single().doneAt).isEqualTo(now)
 
     service.deleteGoal("owner", server.id.value, goal.id.value)
     assertThat(saved.captured.goals).isEmpty()
@@ -271,5 +275,38 @@ class ProjectManagementServiceTests {
     assertThat(service.deleteGoal("stranger", server.id.value, goal.id.value)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
     assertThat(service.setGoalDueDate("owner", server.id.value, "unknown", today)).isEqualTo(ProjectError.GOAL_NOT_FOUND.left())
     assertThat(service.setGoalDueDate("stranger", server.id.value, goal.id.value, today)).isEqualTo(ProjectError.PROJECT_NOT_FOUND.left())
+  }
+
+  @Test
+  fun `ticking a goal records the completion moment, un-ticking clears it, the due date stays untouched`() {
+    withGoal()
+
+    service.setGoalStatus("owner", server.id.value, goal.id.value, ProjectGoalStatus.DONE)
+    assertThat(saved.captured.goals.single()).isEqualTo(goal.copy(status = ProjectGoalStatus.DONE, doneAt = now))
+
+    every { projectRepository.findById(server.id) } returns saved.captured
+    service.setGoalStatus("owner", server.id.value, goal.id.value, ProjectGoalStatus.OPEN)
+    assertThat(saved.captured.goals.single()).isEqualTo(goal)
+  }
+
+  @Test
+  fun `ticking an already done goal keeps its completion moment`() {
+    val earlier = Instant.parse("2026-09-01T08:00:00Z")
+    val done = goal.copy(status = ProjectGoalStatus.DONE, doneAt = earlier)
+    val legacy = goal.copy(status = ProjectGoalStatus.DONE, doneAt = null)
+
+    assertThat(done.withStatus(ProjectGoalStatus.DONE, now)).isEqualTo(done)
+    assertThat(legacy.withStatus(ProjectGoalStatus.DONE, now)).isEqualTo(legacy)
+    assertThat(goal.withStatus(ProjectGoalStatus.OPEN, now)).isEqualTo(goal)
+  }
+
+  @Test
+  fun `a goal can be ticked before, on or after its due date without changing it`() {
+    listOf("2026-10-06", "2026-10-07", "2026-10-08").map(LocalDate::parse).forEach { due ->
+      val ticked = goal.copy(dueDate = due).withStatus(ProjectGoalStatus.DONE, now)
+      assertThat(ticked.dueDate).isEqualTo(due)
+      assertThat(ticked.doneAt).isEqualTo(now)
+    }
+    assertThat(goal.copy(dueDate = LocalDate.parse("2026-01-01")).isDone).isFalse
   }
 }

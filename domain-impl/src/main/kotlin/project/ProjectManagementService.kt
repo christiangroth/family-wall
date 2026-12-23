@@ -21,17 +21,30 @@ import de.chrgroth.familywall.domain.port.out.planning.StagePlanRepositoryPort
 import de.chrgroth.familywall.domain.port.out.project.ProjectRepositoryPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
 import mu.KLogging
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 
 @ApplicationScoped
 @Suppress("Unused", "TooManyFunctions")
-class ProjectManagementService(
+class ProjectManagementService @Inject constructor(
   private val projectRepository: ProjectRepositoryPort,
   private val userRepository: UserRepositoryPort,
   private val stagePlanRepository: StagePlanRepositoryPort,
 ) : ProjectManagementPort {
+
+  private var clock: Clock = Clock.systemUTC()
+
+  internal constructor(
+    projectRepository: ProjectRepositoryPort,
+    userRepository: UserRepositoryPort,
+    stagePlanRepository: StagePlanRepositoryPort,
+    clock: Clock,
+  ) : this(projectRepository, userRepository, stagePlanRepository) {
+    this.clock = clock
+  }
 
   override fun listProjects(username: String): Either<DomainError, List<Project>> {
     val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()
@@ -124,7 +137,7 @@ class ProjectManagementService(
     updateGoal(username, projectId, goalId) { it.copy(dueDate = dueDate) }
 
   override fun setGoalStatus(username: String, projectId: String, goalId: String, status: ProjectGoalStatus): Either<DomainError, Project> =
-    updateGoal(username, projectId, goalId) { it.copy(status = status) }
+    updateGoal(username, projectId, goalId) { it.withStatus(status, clock.instant()) }
 
   override fun deleteGoal(username: String, projectId: String, goalId: String): Either<DomainError, Project> {
     val user = findUser(username) ?: return ProjectError.USER_NOT_FOUND.left()

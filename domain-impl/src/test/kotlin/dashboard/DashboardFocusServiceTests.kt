@@ -24,24 +24,28 @@ import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 class DashboardFocusServiceTests {
   private val stagePlanning: StagePlanningPort = mockk()
   private val projectManagement: ProjectManagementPort = mockk()
-  private val service = DashboardFocusService(stagePlanning, projectManagement)
+  private val zone = ZoneId.of("Europe/Berlin")
+  private val service = DashboardFocusService(stagePlanning, projectManagement, Clock.fixed(Instant.parse("2026-12-22T10:00:00Z"), zone))
 
   private val owner = UserId("owner")
   private val today = LocalDate.parse("2026-12-22")
   private val current = Stage(LocalDate.parse("2026-12-14"), LocalDate.parse("2026-12-28"))
   private val next = Stage(current.endExclusive, LocalDate.parse("2027-01-11"))
 
-  private fun goal(id: String, due: String? = null, done: Boolean = false) =
-    ProjectGoal(ProjectGoalId(id), "Ziel $id", due?.let(LocalDate::parse), if (done) ProjectGoalStatus.DONE else ProjectGoalStatus.OPEN)
+  private fun goal(id: String, due: String? = null, doneAt: String? = null) =
+    ProjectGoal(ProjectGoalId(id), "Ziel $id", due?.let(LocalDate::parse), if (doneAt != null) ProjectGoalStatus.DONE else ProjectGoalStatus.OPEN, doneAt?.let(Instant::parse))
 
   private val wall = Project(
     ProjectId("wall"), owner, null, "Wall",
-    goals = listOf(goal("done", done = true), goal("undated"), goal("late", due = "2026-12-30"), goal("soon", due = "2026-12-23")),
+    goals = listOf(goal("done", doneAt = "2026-12-20T08:00:00Z"), goal("undated"), goal("late", due = "2026-12-30"), goal("soon", due = "2026-12-23")),
   )
   private val health = Project(ProjectId("health"), owner, null, "gesundheit")
   private val unplanned = Project(ProjectId("other"), owner, null, "Anderes", goals = listOf(goal("x")))
@@ -93,5 +97,27 @@ class DashboardFocusServiceTests {
 
     assertThat(service.getFocus("bob", today)).isEqualTo(StagePlanningError.USER_NOT_FOUND.left())
     assertThat(service.getFocus("alice", today)).isEqualTo(ProjectError.USER_NOT_FOUND.left())
+  }
+
+  @Test
+  fun `shows done goals only when they were completed within the current stage`() {
+    val project = Project(
+      ProjectId("wall"), owner, null, "Wall",
+      goals = listOf(
+        goal("open"),
+        // stage starts 2026-12-14 in Europe/Berlin, i.e. 2026-12-13T23:00Z
+        goal("first-moment", doneAt = "2026-12-13T23:00:00Z"),
+        goal("last-moment", doneAt = "2026-12-27T22:59:59Z"),
+        goal("before-stage", doneAt = "2026-12-13T22:59:59Z"),
+        goal("long-ago", due = "2026-12-24", doneAt = "2026-10-01T12:00:00Z"),
+        ProjectGoal(ProjectGoalId("legacy"), "Ziel legacy", status = ProjectGoalStatus.DONE),
+      ),
+    )
+    every { projectManagement.listProjects("alice") } returns listOf(project).right()
+    every { stagePlanning.getOverview("alice", today) } returns overview(plan("wall")).right()
+
+    val goals = service.getFocus("alice", today).getOrNull()!!.projects.single().goals
+
+    assertThat(goals.map { it.id }).containsExactly("open", "first-moment", "last-moment")
   }
 }
