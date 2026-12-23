@@ -6,7 +6,6 @@ import arrow.core.right
 import de.chrgroth.familywall.domain.error.DashboardError
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.NextcloudError
-import de.chrgroth.familywall.domain.error.WeatherError
 import de.chrgroth.familywall.domain.model.calendar.Agenda
 import de.chrgroth.familywall.domain.model.dashboard.DashboardAllDayEvent
 import de.chrgroth.familywall.domain.model.dashboard.DashboardBaseline
@@ -17,13 +16,11 @@ import de.chrgroth.familywall.domain.model.dashboard.DASHBOARD_MAX_DAYS
 import de.chrgroth.familywall.domain.model.dashboard.DashboardDay
 import de.chrgroth.familywall.domain.model.dashboard.DashboardSnapshot
 import de.chrgroth.familywall.domain.model.user.Username
-import de.chrgroth.familywall.domain.model.weather.WeatherForecast
 import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardFocusPort
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardPort
 import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
-import de.chrgroth.familywall.domain.port.weather.WeatherQueryPort
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import java.time.Clock
@@ -33,7 +30,8 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Assembles the personal dashboard: validates the requested range, loads the content from the [DashboardDataPort], strips private entries
- * down to time, calendar/list and the private flag, and adds the real weather when the user configured a location (sample weather otherwise).
+ * down to time, calendar/list and the private flag. Weather, systems and birthdays come from their own connections via [DashboardWidgets]
+ * (sample data only while a connection is not set up).
  * The focus comes from the user's own planning ([DashboardFocusPort]). With a connected Nextcloud, events and TODO lists come from the
  * [AgendaPort]; without a connection the sample agenda stays, and a failing fetch shows empty days (never sample entries) and sets [DashboardSnapshot.agendaUnavailable].
  */
@@ -41,14 +39,14 @@ import java.time.temporal.ChronoUnit
 class DashboardService @Inject constructor(
   private val users: UserRepositoryPort,
   private val data: DashboardDataPort,
-  private val weather: WeatherQueryPort,
+  private val widgets: DashboardWidgets,
   private val focus: DashboardFocusPort,
   private val agenda: AgendaPort,
 ) : DashboardPort {
   private var clock: Clock = Clock.systemDefaultZone()
 
-  internal constructor(users: UserRepositoryPort, data: DashboardDataPort, weather: WeatherQueryPort, focus: DashboardFocusPort, agenda: AgendaPort, clock: Clock) :
-    this(users, data, weather, focus, agenda) {
+  internal constructor(users: UserRepositoryPort, data: DashboardDataPort, widgets: DashboardWidgets, focus: DashboardFocusPort, agenda: AgendaPort, clock: Clock) :
+    this(users, data, widgets, focus, agenda) {
     this.clock = clock
   }
 
@@ -72,24 +70,20 @@ class DashboardService @Inject constructor(
       agendaUnavailable -> emptyDays(from, to, baselines)
       else -> source.days
     }
+    val systems = widgets.systems(username, source.systems)
     return DashboardSnapshot(
       now = now,
       from = from,
       to = to,
       days = days.filter { !it.date.isBefore(from) && !it.date.isAfter(to) }.sortedBy(DashboardDay::date).map(DashboardDay::stripped),
-      weather = weatherFor(username, source.sampleWeather),
+      weather = widgets.weather(username, source.sampleWeather),
       focus = focus.getFocus(username, now.toLocalDate()).getOrNull(),
-      birthdays = source.birthdays.filter { ChronoUnit.DAYS.between(now.toLocalDate(), it.date) in 0 until DASHBOARD_MAX_DAYS }.sortedBy { it.date },
-      systems = source.systems,
+      birthdays = widgets.birthdays(username, source.birthdays).filter { ChronoUnit.DAYS.between(now.toLocalDate(), it.date) in 0 until DASHBOARD_MAX_DAYS }.sortedBy { it.date },
+      systems = systems.systems,
       agendaUnavailable = agendaUnavailable,
+      systemsUnavailable = systems.unavailable,
     ).right()
   }
-
-  private fun weatherFor(username: String, sample: WeatherForecast?): WeatherForecast? =
-    weather.getWeather(username).fold(
-      ifLeft = { error -> if (error == WeatherError.LOCATION_NOT_CONFIGURED) sample else null },
-      ifRight = { it },
-    )
 
   private fun mapAgenda(agenda: Agenda, baselines: Map<LocalDate, DashboardBaseline>): List<DashboardDay> {
     val zone = clock.zone

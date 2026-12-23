@@ -217,28 +217,32 @@ document.getElementById('todos').addEventListener('click', e => {
   W.outlook.forEach(d => {
     h += `<div class="og" data-date="${d.date}"><h3><button type="button" class="oh" data-i="${DAYS.findIndex(x => x.date === d.date)}" aria-pressed="false">${esc(d.label)}<span>${esc(d.weekday)} ${dm(d.date)}</span></button></h3>`;
     (d.allDay||[]).filter(a => a.toLowerCase() !== d.label.toLowerCase()).forEach(a => h += `<div class="oad">${esc(a)}</div>`);
-    W.birthdays.filter(b => b.date === d.date && b.inDays <= 3).forEach(b => h += `<div class="ob">${ic('gift')}<span>Geburtstag ${esc(b.name)} <small>wird ${b.age}</small></span></div>`);
+    W.birthdays.filter(b => b.date === d.date && b.inDays <= 3).forEach(b => h += `<div class="ob">${ic('gift')}<span>Geburtstag ${esc(b.name)}${b.age != null ? ` <small>wird ${b.age}</small>` : ''}</span></div>`);
     d.events.forEach(e => h += `<div class="oe"><span class="t">${e.start}</span><span class="dot ${calCls(e.calendar)}"></span><span>${e.private ? ic('lock') : esc(e.title)}</span></div>`);
     h += `</div>`;
   });
   document.getElementById('outlook').innerHTML = h;
 })();
 
-/* birthdays */
+/* birthdays: the age is unknown without a birth year; an empty list keeps the tile with a short note */
+const bdIn = n => n === 0 ? 'heute' : n === 1 ? 'morgen' : `in ${n} Tagen`;
 document.getElementById('bdays').innerHTML =
   `<div class="ph"><h2>Geburtstage</h2><span>nächste 4 Wochen</span></div><ul class="bds">` +
-  W.birthdays.map(x => `<li><span class="d">${dm(x.date)}</span><span>${esc(x.name)}<small>wird ${x.age}</small></span><span class="in ${x.inDays<=7?'soon':''}">in ${x.inDays} Tagen</span></li>`).join('') + (W.birthdays.length > 2 ? `<li class="more"><button type="button" aria-expanded="false"><span class="t1">+${W.birthdays.length - 2} weitere</span><span class="t2">weniger</span></button></li>` : '') + '</ul>';
+  (W.birthdays.length ? '' : `<li class="none">${esc(document.querySelector('main').dataset.birthdaysNone || '')}</li>`) +
+  W.birthdays.map(x => `<li><span class="d">${dm(x.date)}</span><span>${esc(x.name)}${x.age != null ? `<small>wird ${x.age}</small>` : ''}</span><span class="in ${x.inDays<=7?'soon':''}">${bdIn(x.inDays)}</span></li>`).join('') + (W.birthdays.length > 2 ? `<li class="more"><button type="button" aria-expanded="false"><span class="t1">+${W.birthdays.length - 2} weitere</span><span class="t2">weniger</span></button></li>` : '') + '</ul>';
 
 document.getElementById('bdays').addEventListener('click', e => { const b = e.target.closest('.more button'); if (b) b.setAttribute('aria-expanded', document.getElementById('bdays').classList.toggle('exp')); });
 
-/* systems */
+/* systems: only systems with a hint are expanded; an unreachable Grafana shows a calm line, no systems to show hide the tile */
 (function(){
   const lab = {ok:'check', warn:'alert', down:'x'}, el = document.getElementById('sys');
+  if (W.systemsUnavailable) { el.classList.add('allok', 'unavail'); el.innerHTML = `<div class="sline" role="status"><span><b>Systeme</b> · ${esc(document.querySelector('main').dataset.systemsUnavailable || '')}</span></div>`; return; }
+  if (!SYS.length) { el.hidden = true; return; }
   const bad = SYS.filter(x => x.status !== 'ok'), good = SYS.filter(x => x.status === 'ok');
   const tile = x => `<li class="sy ${x.status}"><div class="n" title="${x.status}">${ic(lab[x.status])}<span>${esc(x.name)}</span></div><div class="m">${esc(x.metric)}</div><div class="l">${esc(x.label)}</div><div class="x">${esc(x.detail)}</div></li>`;
   if (!bad.length) { el.classList.add('allok'); el.innerHTML = `<div class="sline" role="status">${ic('check')}<span><b>Systeme</b> · alle ok</span></div>`; return; }
   el.innerHTML = `<div class="ph"><h2>Systeme</h2><span><b>${bad.length}</b> mit Hinweis</span></div><ul class="syss">${bad.map(tile).join('')}` +
-    `<li class="syok"><button type="button" aria-expanded="false"><span class="t1">+${good.length} ok</span><span class="t2">weniger</span></button></li>${good.map(tile).join('')}</ul>`;
+    (good.length ? `<li class="syok"><button type="button" aria-expanded="false"><span class="t1">+${good.length} ok</span><span class="t2">weniger</span></button></li>${good.map(tile).join('')}` : '') + '</ul>';
   el.addEventListener('click', e => { const b = e.target.closest('.syok button'); if (b) b.setAttribute('aria-expanded', el.classList.toggle('exp')); });
 })();
 /* focus: the own stage plan with quick capture (tick a goal, "+ Ziel", due date in the detail card); changes are optimistic and rolled back on errors */

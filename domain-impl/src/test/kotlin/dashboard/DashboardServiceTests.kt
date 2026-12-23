@@ -34,6 +34,14 @@ import de.chrgroth.familywall.domain.port.out.dashboard.DashboardDataPort
 import de.chrgroth.familywall.domain.port.`in`.calendar.AgendaPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import de.chrgroth.familywall.domain.port.weather.WeatherQueryPort
+import de.chrgroth.familywall.domain.port.grafana.GetSystemStatusForUserPort
+import de.chrgroth.familywall.domain.port.`in`.birthday.BirthdaysPort
+import de.chrgroth.familywall.domain.error.GrafanaError
+import de.chrgroth.familywall.domain.model.birthday.Birthday
+import de.chrgroth.familywall.domain.model.dashboard.DashboardSystem
+import de.chrgroth.familywall.domain.model.dashboard.DashboardSystemStatus
+import de.chrgroth.familywall.domain.model.grafana.SystemStatus
+import de.chrgroth.familywall.domain.model.grafana.SystemStatusView
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -54,7 +62,9 @@ class DashboardServiceTests {
   private val agenda: AgendaPort = mockk()
   private val zone = ZoneId.of("Europe/Berlin")
   private val clock = Clock.fixed(Instant.parse("2026-12-22T09:40:12Z"), zone)
-  private val service = DashboardService(users, data, weather, focusPort, agenda, clock)
+  private val systemStatus: GetSystemStatusForUserPort = mockk()
+  private val birthdaysPort: BirthdaysPort = mockk()
+  private val service = DashboardService(users, data, DashboardWidgets(weather, systemStatus, birthdaysPort), focusPort, agenda, clock)
   private val owner = User(UserId("owner-id"), Username("alice"), "hash", setOf(UserRole.USER), Instant.EPOCH)
   private val today = LocalDate.of(2026, 12, 22)
   private val now = LocalDateTime.of(2026, 12, 22, 10, 40)
@@ -105,6 +115,8 @@ class DashboardServiceTests {
     every { users.findByUsername(Username("bob")) } returns null
     every { data.load(any(), any(), any(), any()) } answers { source(secondArg(), thirdArg()) }
     every { weather.getWeather("alice") } returns WeatherError.LOCATION_NOT_CONFIGURED.left()
+    every { systemStatus.getSystemStatus("alice") } returns GrafanaError.NOT_CONNECTED.left()
+    every { birthdaysPort.getBirthdays("alice") } returns NextcloudError.NOT_CONNECTED.left()
     every { focusPort.getFocus("alice", today) } returns focus.right()
     every { agenda.getAgenda("alice", any(), any()) } returns NextcloudError.NOT_CONNECTED.left()
   }
@@ -315,6 +327,30 @@ class DashboardServiceTests {
     every { weather.getWeather("alice") } returns WeatherError.REMOTE_FAILURE.left()
 
     assertThat(service.getDashboard("alice", today, today).getOrNull()!!.weather).isNull()
+  }
+
+  @Test
+  fun `uses real systems and birthdays when Grafana and Nextcloud are connected`() {
+    every { systemStatus.getSystemStatus("alice") } returns listOf(SystemStatusView("NAS", SystemStatus.DOWN, "0%", "Verfügbarkeit", "nicht erreichbar")).right()
+    every { birthdaysPort.getBirthdays("alice") } returns listOf(Birthday("Oma", today.plusDays(2), 2, 80)).right()
+
+    val result = service.getDashboard("alice", today, today).getOrNull()!!
+
+    assertThat(result.systems).containsExactly(DashboardSystem("NAS", DashboardSystemStatus.DOWN, "0%", "Verfügbarkeit", "nicht erreichbar"))
+    assertThat(result.systemsUnavailable).isFalse()
+    assertThat(result.birthdays).containsExactly(DashboardBirthday(today.plusDays(2), "Oma", 80))
+  }
+
+  @Test
+  fun `flags the systems as unavailable but still renders the rest when Grafana fails`() {
+    every { systemStatus.getSystemStatus("alice") } returns GrafanaError.REMOTE_FAILURE.left()
+
+    val result = service.getDashboard("alice", today, today).getOrNull()!!
+
+    assertThat(result.systems).isEmpty()
+    assertThat(result.systemsUnavailable).isTrue()
+    assertThat(result.days).hasSize(1)
+    assertThat(result.birthdays).isNotEmpty()
   }
 
   @Test

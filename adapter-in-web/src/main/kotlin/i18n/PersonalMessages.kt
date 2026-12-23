@@ -548,6 +548,12 @@ interface PersonalMessages {
   fun dashboardAgendaUnavailable(): String
 
   @Message
+  fun dashboardSystemsUnavailable(): String
+
+  @Message
+  fun dashboardBirthdaysNone(): String
+
+  @Message
   fun dashboardClockAriaLabel(): String
 
   @Message
