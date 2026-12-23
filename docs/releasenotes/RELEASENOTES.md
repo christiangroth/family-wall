@@ -1,3 +1,13 @@
+# 0.36.4 (2026.12.23)
+
+## Bugfixes / Chore
+* Das Dashboard zeigt ohne angebundene Quellen keine Beispieldaten mehr, sondern leere Kacheln.
+* Vom Dashboard führt jetzt ein Zahnrad-Symbol zu den Einstellungen.
+
+
+
+---
+
 # 0.36.3 (2026.12.23)
 
 ## Bugfixes / Chore
