@@ -26,6 +26,7 @@ import io.restassured.specification.RequestSpecification
 import jakarta.inject.Inject
 import jakarta.ws.rs.core.MediaType
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.within
 import org.hamcrest.CoreMatchers.endsWith
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.hasItem
@@ -34,8 +35,10 @@ import org.hamcrest.CoreMatchers.nullValue
 import org.hamcrest.Matchers.hasSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 @QuarkusTest
@@ -70,7 +73,7 @@ class DashboardFocusApiTests {
     project = Project(
       ProjectId(UUID.randomUUID().toString()), owner.id, null, "Family-Wall",
       goals = listOf(
-        ProjectGoal(ProjectGoalId("g-done"), "Konzept schreiben", null, ProjectGoalStatus.DONE),
+        ProjectGoal(ProjectGoalId("g-done"), "Konzept schreiben", null, ProjectGoalStatus.DONE, Instant.now()),
         ProjectGoal(ProjectGoalId("g-soon"), "Fokus-Kachel bauen", today.plusDays(2)),
       ),
     ).also { projectRepository.save(it) }
@@ -112,6 +115,21 @@ class DashboardFocusApiTests {
       .body("focus.projects[0].goals.id", equalTo(listOf("g-soon", "g-done")))
       .body("focus.projects[0].goals[0].due", equalTo(today.plusDays(2).toString()))
       .body("focus.projects[0].goals[1].done", equalTo(true))
+  }
+
+  @Test
+  fun `focus hides goals completed before the current stage or without a completion moment`() {
+    val older = project.copy(
+      goals = project.goals + listOf(
+        ProjectGoal(ProjectGoalId("g-legacy"), "Altes Ziel", null, ProjectGoalStatus.DONE),
+        ProjectGoal(ProjectGoalId("g-old"), "Früheres Ziel", null, ProjectGoalStatus.DONE, Instant.now().minus(Duration.ofDays(30))),
+      ),
+    ).also { projectRepository.save(it) }
+    planCurrentStage(older)
+
+    given().`when`().get("/api/dashboard/focus").then()
+      .statusCode(200)
+      .body("focus.projects[0].goals.id", equalTo(listOf("g-soon", "g-done")))
   }
 
   @Test
@@ -165,11 +183,15 @@ class DashboardFocusApiTests {
 
     withCsrf().body("""{"done":true}""").`when`().put(goalsUrl() + "/g-soon/status").then()
       .statusCode(200)
-      .body("focus.projects[0].goals.findAll { it.done }", hasSize<Any>(2))
-    assertThat(storedGoals().first { it.id.value == "g-soon" }.status).isEqualTo(ProjectGoalStatus.DONE)
+      .body("focus.projects[0].goals.findAll { it.done }.id", equalTo(listOf("g-soon", "g-done")))
+    val ticked = storedGoals().first { it.id.value == "g-soon" }
+    assertThat(ticked.status).isEqualTo(ProjectGoalStatus.DONE)
+    assertThat(ticked.doneAt).isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES))
+    assertThat(ticked.dueDate).isEqualTo(today.plusDays(2))
 
     withCsrf().body("""{"done":false}""").`when`().put(goalsUrl() + "/g-done/status").then().statusCode(200)
     assertThat(storedGoals().first { it.id.value == "g-done" }.status).isEqualTo(ProjectGoalStatus.OPEN)
+    assertThat(storedGoals().first { it.id.value == "g-done" }.doneAt).isNull()
 
     withCsrf().body("""{}""").`when`().put(goalsUrl() + "/g-done/status").then().statusCode(400)
   }
