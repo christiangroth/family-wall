@@ -5,6 +5,7 @@ import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.user.AdminUserInitializerPort
+import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import mu.KLogging
@@ -16,6 +17,7 @@ import java.util.UUID
 @Suppress("Unused")
 class AdminUserInitializerService(
   private val userRepository: UserRepositoryPort,
+  private val notificationPort: NotificationPort,
 ) : AdminUserInitializerPort {
 
   override fun initializeAdminUser() {
@@ -44,6 +46,7 @@ class AdminUserInitializerService(
     userRepository.save(admin)
 
     val message = "Admin user created. Username: $ADMIN_USERNAME, Password: $password"
+    notificationPort.notify(message)
     logger.info { "Admin bootstrap user created and credentials sent via notification" }
   }
 
