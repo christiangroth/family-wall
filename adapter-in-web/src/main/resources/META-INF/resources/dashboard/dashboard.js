@@ -50,7 +50,7 @@ if (W.agendaUnavailable) {
   document.body.append(hint);
 }
 /* nothing connected / nothing to show: offer a way to the connection settings, also on small screens */
-if (!wall && !W.agendaUnavailable && !W.eventsToday.length && !W.allDayToday.length && !W.todoLists.length && !W.birthdays.length && !W.systems.length
+if (!wall && !W.eventsToday.length && !W.allDayToday.length && !W.todoLists.length && !W.birthdays.length && !W.systems.length
   && W.days.every(d => !d.events.length && !d.allDay.length && !d.todoLists.length)) {
   const empty = document.createElement('div');
   empty.className = 'nodata';
