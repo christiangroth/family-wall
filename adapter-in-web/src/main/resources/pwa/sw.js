@@ -15,7 +15,7 @@ var OFFLINE_URL = '/offline.html';
 var SHELL_URLS = [
   OFFLINE_URL,
   '/favicon.svg',
-  '/icons/apple-touch-icon.png',
+  '/apple-touch-icon.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/sw-register.js',
