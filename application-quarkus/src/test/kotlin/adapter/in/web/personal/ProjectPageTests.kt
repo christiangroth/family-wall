@@ -20,6 +20,8 @@ import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @QuarkusTest
@@ -191,6 +193,10 @@ class ProjectPageTests {
     given().contentType("application/x-www-form-urlencoded").formParam("status", "DONE")
       .`when`().post("$base/${goal.id.value}/status").then().body(containsString(""""ok":true"""))
     assertThat(projectRepository.findById(project.id)!!.goals.single().status).isEqualTo(ProjectGoalStatus.DONE)
+    val doneAt = projectRepository.findById(project.id)!!.goals.single().doneAt!!
+    assertThat(projectRepository.findById(project.id)!!.goals.single().dueDate).isEqualTo(LocalDate.parse("2020-01-31"))
+    given().`when`().get("/ui/me/planning/body").then()
+      .body(containsString("erledigt am " + doneAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
 
     given().contentType("application/x-www-form-urlencoded").formParam("text", "Release 2.0").formParam("dueDate", "")
       .`when`().post("$base/${goal.id.value}").then().body(containsString(""""ok":true"""))

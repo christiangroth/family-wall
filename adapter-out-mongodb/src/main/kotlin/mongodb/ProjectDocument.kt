@@ -12,6 +12,9 @@ class ProjectGoalDocument {
   // ISO-8601 date (yyyy-MM-dd)
   var dueDate: String? = null
   lateinit var status: String
+
+  // ISO-8601 instant, null for open goals and for goals completed before the completion moment was recorded
+  var doneAt: String? = null
 }
 
 @MongoEntity(collection = "project")

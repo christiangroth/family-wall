@@ -7,6 +7,7 @@ import de.chrgroth.familywall.domain.model.project.ProjectId
 import de.chrgroth.familywall.domain.model.project.ProjectStatus
 import de.chrgroth.familywall.domain.model.project.descendantIdsOf
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
@@ -34,6 +35,7 @@ data class ProjectGoalView(
   val dueDateIso: String,
   val isDone: Boolean,
   val isOverdue: Boolean,
+  val doneAt: String = "",
 )
 
 private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -48,6 +50,7 @@ private fun List<ProjectGoal>.toViews(today: LocalDate): List<ProjectGoalView> =
       dueDateIso = goal.dueDate?.toString().orEmpty(),
       isDone = goal.status == ProjectGoalStatus.DONE,
       isOverdue = goal.status == ProjectGoalStatus.OPEN && goal.dueDate?.isBefore(today) == true,
+      doneAt = goal.doneAt?.atZone(ZoneId.systemDefault())?.format(dateFormatter).orEmpty(),
     )
   }
 
