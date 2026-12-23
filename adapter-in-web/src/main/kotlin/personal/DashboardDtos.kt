@@ -85,7 +85,8 @@ data class DashboardOutlookDayDto(val date: String, val label: String, val weekd
 data class DashboardBaselineDto(val median: Int, val p25: Int, val p75: Int)
 
 @RegisterForReflection
-data class DashboardLoadDayDto(val date: String, val weekday: String, val label: String, val events: Int, val todos: Int, val baseline: DashboardBaselineDto)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class DashboardLoadDayDto(val date: String, val weekday: String, val label: String, val events: Int, val todos: Int, val baseline: DashboardBaselineDto?)
 
 @RegisterForReflection
 data class DashboardLoadDto(val method: String, val days: List<DashboardLoadDayDto>)
@@ -170,7 +171,7 @@ object DashboardDtoMapper {
             1 -> labels.tomorrow
             else -> day.allDay.firstNotNullOfOrNull { it.title?.takeIf { title -> title.length <= LOAD_LABEL_MAX_LENGTH } } ?: "${shortDay(day.date)} ${"%02d.%02d.".format(day.date.dayOfMonth, day.date.monthValue)}"
           }
-          DashboardLoadDayDto(day.date.toString(), shortDay(day.date), label, day.eventCount, day.todoCount, baseline(day.baseline))
+          DashboardLoadDayDto(day.date.toString(), shortDay(day.date), label, day.eventCount, day.todoCount, day.baseline?.let(::baseline))
         },
       ),
       systems = snapshot.systems.map { DashboardSystemDto(it.name, it.status.name.lowercase(), it.metric, it.label, it.detail) },
