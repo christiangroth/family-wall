@@ -2,9 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.adapter.`in`.web.device.DeviceView
 import de.chrgroth.familywall.adapter.`in`.web.device.ViewPresetView
-import de.chrgroth.familywall.adapter.`in`.web.personal.PlanBackTarget
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanPageView
-import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PushPageView
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
 import de.chrgroth.familywall.domain.model.grafana.GrafanaSystem
@@ -67,10 +65,7 @@ object PersonalTemplates {
   external fun devices(views: List<ViewPresetView>, devices: List<DeviceView>): TemplateInstance
 
   @JvmStatic
-  external fun overview(planning: PlanningView): TemplateInstance
-
-  @JvmStatic
-  external fun plan(view: PlanPageView, back: PlanBackTarget): TemplateInstance
+  external fun plan(view: PlanPageView): TemplateInstance
 
   @JvmStatic
   external fun `plan$plan_body`(view: PlanPageView): TemplateInstance

@@ -90,6 +90,11 @@ class DashboardPageTests {
   }
 
   @Test
+  fun `dashboard page tells the header menu that the user is no admin`() {
+    given().`when`().get("/ui/dashboard").then().statusCode(200).body(containsString("data-admin=\"false\""))
+  }
+
+  @Test
   fun `dashboard page links the web app manifest and registers the service worker`() {
     given().`when`().get("/ui/dashboard").then()
       .statusCode(200)

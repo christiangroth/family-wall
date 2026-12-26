@@ -265,10 +265,10 @@ immediately. The dashboard (`dashboard.css`) and the planning page (`planning.cs
 `templates/tags/`. See `docs/coding-guidelines/role-frontend-developer.md` for the class reference.
 
 **Navigation concept:** Every page has one back link at the top left (`{#back}` insert of `shell.html`, class `.shell-back`, `data-testid="back-link"`) that leads to where
-the page belongs: the settings overview (`/ui/me`) leads back to the dashboard, pages under the settings (connections, devices, notifications, profile, administration,
-technical pages) lead back to the settings, the user list leads back to the administration overview. The planning page is reached from the dashboard and from the settings;
-the linking page names itself with `?from=dashboard` or `?from=settings`, and only these fixed targets are accepted (no URL is taken from the request, unknown values fall back
-to the settings). Page actions (profile, theme, language, technical menu, logout) sit at the top right.
+the page belongs: every page (planning, connections, devices, notifications, profile, administration, technical pages) leads back to the dashboard, the user list leads
+back to the administration overview. There is no separate settings overview: the dashboard header carries a bell (notifications), the theme toggle and a gear menu with
+planning, devices, connections and, for admins, the administration; the former `/ui/me` redirects to the dashboard. Page actions (profile, theme, language, technical menu,
+logout) sit at the top right.
 
 ## Documentation and Release Notes Serving
 

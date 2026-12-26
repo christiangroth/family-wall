@@ -42,7 +42,7 @@ fetch('/api/dashboard?from=' + isoDay(t0) + '&to=' + isoDay(t1), { headers: { Ac
     /* the installed web app has no address bar: always leave a way out */
     if (m.dataset.wall !== 'true') {
       const out = document.createElement('p');
-      out.innerHTML = '<a class="btn" href="/ui/me">Einstellungen</a>';
+      out.innerHTML = '<a class="btn" href="/ui/me/connections">Verbindungen</a>';
       out.prepend(Object.assign(document.createElement("a"), { className: "btn", href: location.pathname + location.search, textContent: "Neu laden" }), " ");
       m.append(out);
     }
@@ -95,7 +95,11 @@ const P = {
   week:'<path d="M5 20v-7M12 20V5M19 20v-10"/>',
   pulse:'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M12 9v11M4 13.5h16M12 9C10 5 6.5 6 7.8 8c.7 1 4.2 1 4.2 1zM12 9c2-4 5.5-3 4.2-1-.7 1-4.2 1-4.2 1z"/>',
-  sunrise:'<path d="M12 4v5M9 7l3-3 3 3M3 20h18M6 17a6 6 0 0 1 12 0"/>'
+  sunrise:'<path d="M12 4v5M9 7l3-3 3 3M3 20h18M6 17a6 6 0 0 1 12 0"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'
 };
 const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const REG = {};
@@ -121,6 +125,9 @@ const nextEv = evs.find(e => mins(e.start) > nowMin);
 const diff = nextEv ? mins(nextEv.start) - nowMin : 0;
 const dayObj = i => { const [y,m,d] = DAYS[i].date.split('-').map(Number); return new Date(y, m-1, d); };
 const wdShort = o => o.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','');
+/* short date "Sa, 26. Dez": fixed month abbreviations, because the locale ones carry dots (except "Mai") and differ between engines */
+const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+const shortDate = o => wdShort(o) + ', ' + o.getDate() + '. ' + MON[o.getMonth()];
 const dayData = i => {
   if (i === 0) return { allDay: W.allDayToday, events: evs, lists: W.todoLists };
   const d = W.days.find(x => x.date === DAYS[i].date);
@@ -128,15 +135,42 @@ const dayData = i => {
 };
 const openTodos = lists => lists.filter(l => !l.collapsed).reduce((a,l) => a + l.todos.length, 0);
 
-/* clock */
+/* clock: date, then bell (notifications), theme toggle and the gear menu; bell and menu are not shown on the read-only wall */
+const ADMIN = document.querySelector('main').dataset.admin === 'true';
+const MENU = [['/ui/me/planning', 'Planen'], ['/ui/me/devices', 'Geräte'], ['/ui/me/connections', 'Verbindungen']].concat(ADMIN ? [['/ui/admin/dashboard', 'Verwaltung']] : []);
 document.getElementById('clock').innerHTML =
-  `<div class="date" id="dtx"></div>` +
-  (wall ? '' : `<a class="tt st" href="/ui/me" aria-label="Einstellungen" title="Einstellungen"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>`) +
-  `<button class="tt" type="button" aria-label="Farbschema wechseln" title="Hell/Dunkel">${ic('sun').replace('class="ic"','class="ic i-sun"')}${ic('moon').replace('class="ic"','class="ic i-moon"')}</button>` +
+  `<div class="ctop"><div class="date" id="dtx"></div><div class="hdi">` +
+  (wall ? '' : `<a class="tt" href="/ui/me/notifications" aria-label="Benachrichtigungen" title="Benachrichtigungen" data-testid="header-notifications">${ic('bell')}</a>`) +
+  `<button class="tt" id="theme-btn" type="button" aria-label="Farbschema wechseln" title="Hell/Dunkel" data-testid="theme-toggle-button">${ic('sun').replace('class="ic"','class="ic i-sun"')}${ic('moon').replace('class="ic"','class="ic i-moon"')}</button>` +
+  (wall ? '' : `<div class="mn"><button class="tt" id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="hmenu" aria-label="Menü" title="Menü" data-testid="header-menu-button">${ic('gear')}</button>` +
+    `<ul class="hmenu" id="hmenu" role="menu" aria-labelledby="menu-btn" hidden>${MENU.map(m => `<li role="none"><a role="menuitem" tabindex="-1" href="${m[0]}">${m[1]}</a></li>`).join('')}</ul></div>`) +
+  `</div></div>` +
   `<div class="dn"><span class="dnb"><button class="nb" type="button" data-d="-1" aria-label="Vorheriger Tag" title="Vorheriger Tag">${ic('left')}</button><button class="nb" type="button" data-d="1" aria-label="Nächster Tag" title="Nächster Tag">${ic('right')}</button></span><button type="button" class="hb" data-go="0" hidden>Heute</button></div>` +
   `<div class="upnext" id="upn"></div>`;
-/* the settings link shares the .tt look, so bind the button itself */
-document.querySelector('button.tt').addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+document.getElementById('theme-btn').addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+(function(){
+  const btn = document.getElementById('menu-btn'); if (!btn) return;
+  const menu = document.getElementById('hmenu'), items = () => [...menu.querySelectorAll('a')];
+  const open = () => menu.hidden === false;
+  const show = first => { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); const it = items(); (first === 'last' ? it[it.length - 1] : it[0]).focus(); };
+  const hide = back => { if (!open()) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
+  btn.addEventListener('click', () => open() ? hide(false) : show());
+  btn.parentElement.addEventListener('keydown', e => {
+    const it = items(), i = it.indexOf(document.activeElement), k = e.key;
+    if (e.target === btn && !open()) {
+      if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); show(k === 'ArrowUp' ? 'last' : 'first'); }
+      return;
+    }
+    if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(true); }
+    else if (k === 'Tab') hide(false);
+    else if (i >= 0 && (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End')) {
+      e.preventDefault(); e.stopPropagation();
+      const j = k === 'Home' ? 0 : k === 'End' ? it.length - 1 : (i + (k === 'ArrowDown' ? 1 : it.length - 1)) % it.length;
+      it[j].focus();
+    } else if (k === 'ArrowLeft' || k === 'ArrowRight') e.stopPropagation();
+  });
+  document.addEventListener('click', e => { if (!btn.parentElement.contains(e.target)) hide(false); });
+})();
 
 /* load */
 const LD = {};
@@ -171,7 +205,7 @@ const LD = {};
   document.getElementById('load').innerHTML =
     `<div class="ph"><h2 title="${esc(L.method)}">Auslastung</h2><span class="ld-leg"><span><i class="e"></i>Termine</span><span><i class="t"></i>TODOs</span><span><i class="n"></i>normal</span></span></div>` +
     `<div class="ld-sum" id="ldsum"></div><div class="l29"><ul class="lcs">${cols}</ul><div class="brk" aria-hidden="true"><i></i><span>Di ${dm(L.days[0].date)} bis Di ${dm(L.days[last].date)} · 4 Wochen</span></div></div>` +
-    `<ul class="lds">${rows}</ul><p class="ld-note">${esc(L.method)}. Band = typischer Bereich, Strich = Median, unten Termine + TODOs.</p>`;
+    `<ul class="lds">${rows}</ul>`;
   LD.sum(0);
 })();
 
@@ -180,7 +214,7 @@ function renderEvents(i) {
   const D = dayData(i), today = i === 0, list = D.events;
   const title = today ? 'Termine heute' : `Termine <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
   let h = `<div class="ph"><h2>${title}</h2><span><b>${list.length}</b> ${list.length === 1 ? 'Termin' : 'Termine'}</span></div>`;
-  if (D.allDay.length) h += `<div class="allday">${D.allDay.map(a => `<span class="chip"><span class="dot ${calCls(a.calendar)}"></span>${a.private ? ic('lock') : esc(a.title)}<small>ganztägig</small></span>`).join('')}</div>`;
+  if (D.allDay.length) h += `<div class="allday">${D.allDay.map(a => `<span class="chip"${a.private ? '' : ` title="${esc(a.title)}"`}><span class="dot ${calCls(a.calendar)}"></span>${a.private ? ic('lock') : `<span class="ct">${esc(a.title)}</span>`}<small>ganztägig</small></span>`).join('')}</div>`;
   h += `<ul class="evs">`;
   let marked = false;
   Object.keys(REG).forEach(k => k[0] === 'e' && delete REG[k]);
@@ -198,15 +232,21 @@ function renderEvents(i) {
   document.getElementById('events').innerHTML = h + '</ul>';
 }
 
-/* todos (re-rendered per selected day) */
+/* todos (re-rendered per selected day); one switch per device hides done TODOs in all lists, lists left without open TODOs disappear */
+const HIDE_KEY = 'fw-hide-done';
+let hideDone = false; try { hideDone = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { hideDone = false; }
+let todoDay = 0;
 function renderTodos(i) {
-  const today = i === 0, lists = dayData(i).lists;
+  todoDay = i;
+  const today = i === 0, lists = dayData(i).lists, ro = document.documentElement.hasAttribute('data-readonly');
   const all = lists.flatMap(l => l.todos);
   const done = all.filter(t => t.done).length, over = all.filter(t => t.overdue).length;
-  const wgt = l => l.collapsed ? 1.6 : l.todos.length + 2;
-  const total = lists.reduce((a,l) => a + wgt(l), 0);
+  const shown = l => hideDone ? l.todos.filter(t => !t.done).length : l.todos.length;
+  const visible = lists.map((l, k) => ({ l, k })).filter(x => !hideDone || shown(x.l) > 0);
+  const wgt = x => x.l.collapsed ? 1.6 : shown(x.l) + 2;
+  const total = visible.reduce((a,x) => a + wgt(x), 0);
   const cols = [[],[]]; let acc = 0;
-  lists.forEach(l => { cols[acc < total/2 - wgt(l)/2 ? 0 : 1].push(l); acc += wgt(l); });
+  visible.forEach(x => { cols[acc < total/2 - wgt(x)/2 ? 0 : 1].push(x); acc += wgt(x); });
   Object.keys(REG).forEach(k => k[0] === 't' && delete REG[k]);
   const row = (t, l, k, j) => {
     const key = 't' + k + '_' + j;
@@ -219,20 +259,25 @@ function renderTodos(i) {
     else if (t.due) mt += `<span>${t.due}</span>`;
     return `<li class="row ${cls}"${t.private ? '' : ` data-k="${key}"`}><span class="cb" role="img" aria-label="${t.done?'erledigt':'offen'}">${t.done ? doneIc : ic('circle')}</span>${ti}<span class="mt">${mt}</span></li>`;
   };
-  let idx = 0;
-  const list = l => {
-    const n = l.todos.length, d = l.todos.filter(t => t.done).length, open = !l.collapsed, k = idx++;
+  const list = x => {
+    const l = x.l, k = x.k, n = l.todos.length, d = l.todos.filter(t => t.done).length, open = !l.collapsed;
     return `<section class="list ${open?'open':''} ${l.collapsed?'coll':''}"><button class="lh" aria-expanded="${open}" aria-controls="tl${k}"><span>${esc(l.name)}</span>` +
-      `<span class="cnt">${l.collapsed ? n : (today ? `${d} von ${n}` : n)}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map((t, j) => row(t, l, k, j)).join('')}${d ? `<li class="dtog"><button type="button" aria-expanded="false"><span>${d} erledigt</span><span class="chev">${ic('chevron')}</span></button></li>` : ''}</ul></section>`;
+      `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : (today ? `${d} von ${n}` : n)}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map((t, j) => hideDone && t.done ? '' : row(t, l, k, j)).join('')}</ul></section>`;
   };
-  const colHtml = cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('');
+  const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`;
   const title = today ? 'TODOs heute' : `TODOs <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
   const meta = today ? `<b>${done}</b> von ${all.length} erledigt${over ? ` · <b style="color:var(--accent)">${over}</b> überfällig` : ''}` : `<b>${openTodos(lists)}</b> TODOs`;
-  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2><span>${meta}</span></div><div class="todocols">${colHtml}</div>`;
+  const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}<span>Erledigte</span></button>`;
+  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2><span class="tmeta">${meta}</span>${tog}</div>${colHtml}`;
 }
 document.getElementById('todos').addEventListener('click', e => {
-  const dt = e.target.closest('.dtog button');
-  if (dt) { const o = dt.closest('.list').classList.toggle('showdone'); dt.setAttribute('aria-expanded', o); return; }
+  if (e.target.closest('.hdtog')) {
+    hideDone = !hideDone;
+    try { localStorage.setItem(HIDE_KEY, hideDone ? '1' : '0'); } catch (err) { /* private mode: the choice lasts until reload */ }
+    closePop(false); renderTodos(todoDay);
+    const b = document.querySelector('#todos .hdtog'); if (b) b.focus();
+    return;
+  }
   const b = e.target.closest('button.lh'); if (!b) return;
   const o = b.parentElement.classList.toggle('open'); b.setAttribute('aria-expanded', o);
 });
@@ -260,7 +305,8 @@ document.getElementById('todos').addEventListener('click', e => {
   let h = `<div class="ph"><h2>Ausblick</h2><span>nächste ${W.outlook.length} Tage</span></div>`;
   W.outlook.forEach(d => {
     h += `<div class="og" data-date="${d.date}"><h3><button type="button" class="oh" data-i="${DAYS.findIndex(x => x.date === d.date)}" aria-pressed="false">${esc(d.label)}<span>${esc(d.weekday)} ${dm(d.date)}</span></button></h3>`;
-    (d.allDay||[]).filter(a => a.toLowerCase() !== d.label.toLowerCase()).forEach(a => h += `<div class="oad">${esc(a)}</div>`);
+    const ad = (d.allDay||[]).filter(a => a.toLowerCase() !== d.label.toLowerCase());
+    if (ad.length) h += `<div class="allday oads">${ad.map(a => `<span class="chip oad" title="${esc(a)}"><span class="ct">${esc(a)}</span></span>`).join('')}</div>`;
     W.birthdays.filter(b => b.date === d.date && b.inDays <= 3).forEach(b => h += `<div class="ob">${ic('gift')}<span>Geburtstag ${esc(b.name)}${b.age != null ? ` <small>wird ${b.age}</small>` : ''}</span></div>`);
     d.events.forEach(e => h += `<div class="oe"><span class="t">${e.start}</span><span class="dot ${calCls(e.calendar)}"></span><span>${e.private ? ic('lock') : esc(e.title)}</span></div>`);
     h += `</div>`;
@@ -305,7 +351,7 @@ function focusMessage(text) {
 function findGoal(pid, gid) { const p = (W.focus ? W.focus.projects : []).find(x => x.id === pid); return { p, g: p && p.goals.find(x => x.id === gid) }; }
 function renderFocus() {
   Object.keys(REG).forEach(k => k[0] === 'f' && delete REG[k]);
-  const F = W.focus, plan = READONLY ? '' : `<a class="fplan" href="${PLAN_URL}?from=dashboard" data-testid="focus-plan-link">Planen →</a>`;
+  const F = W.focus, plan = READONLY ? '' : `<a class="fplan" href="${PLAN_URL}" data-testid="focus-plan-link">Planen →</a>`;
   const typed = {}; let active = null;
   focusEl.querySelectorAll('.fadd input').forEach(i => { typed[i.dataset.p] = i.value; if (document.activeElement === i) active = i.dataset.p; });
   if (!F) {
@@ -473,7 +519,7 @@ const $ = id => document.getElementById(id);
 const pv = $('pv'), tp = $('tp'), mainEl = document.querySelector('main'), cols = mainEl.querySelectorAll('.col'), pair = mainEl.querySelector('.pair');
 pv.setAttribute('aria-label', 'Tagesübersicht');
 pv.innerHTML = '<div class="pL"></div><div class="pR"></div>';
-const TABS = [['heute', 'Heute', 'today'], ['woche', 'Woche', 'week'], ['status', 'Status', 'pulse']];
+const TABS = [['heute', 'Heute', 'today'], ['woche', 'Woche', 'week'], ['fokus', 'Fokus', 'target'], ['status', 'Status', 'pulse']];
 const worst = (() => { const s = SYS.map(x => x.status); return s.includes('down') ? 'down' : (s.includes('warn') ? 'warn' : ''); })();
 tp.innerHTML = TABS.map(t => `<section class="tabpanel" id="tp-${t[0]}" role="tabpanel" aria-labelledby="tab-${t[0]}" tabindex="-1" ${t[0] === 'heute' ? '' : 'hidden'}></section>`).join('') +
   `<nav class="tabs" role="tablist" aria-label="Bereiche">${TABS.map(t => `<button type="button" class="tab" role="tab" id="tab-${t[0]}" aria-controls="tp-${t[0]}" aria-selected="${t[0] === 'heute'}" tabindex="${t[0] === 'heute' ? 0 : -1}" data-tab="${t[0]}"><span class="ti2">${ic(t[2])}${t[0] === 'status' ? `<span class="tdot ${worst}" ${worst ? '' : 'hidden'}></span>` : ''}</span><span>${t[1]}</span>${t[0] === 'status' && worst ? `<span class="sr">${worst === 'down' ? 'Störung' : 'Hinweis'}</span>` : ''}</button>`).join('')}</nav>`;
@@ -493,7 +539,7 @@ tp.addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) s
 tp.addEventListener('keydown', e => {
   const b = e.target.closest('.tab'); if (!b) return;
   const i = TABS.findIndex(t => t[0] === b.dataset.tab), k = e.key;
-  const j = k === 'ArrowRight' ? (i + 1) % 3 : k === 'ArrowLeft' ? (i + 2) % 3 : k === 'Home' ? 0 : k === 'End' ? 2 : -1;
+  const n = TABS.length, j = k === 'ArrowRight' ? (i + 1) % n : k === 'ArrowLeft' ? (i + n - 1) % n : k === 'Home' ? 0 : k === 'End' ? n - 1 : -1;
   if (j >= 0) { e.preventDefault(); showTab(TABS[j][0], true); }
 });
 function arrange() {
@@ -502,14 +548,14 @@ function arrange() {
   mode = m; document.documentElement.dataset.mode = m; document.documentElement.toggleAttribute('data-compact', m === 'port' || m === 'phone');
   const g = id => $(id), put = (el, ids) => el.append(...ids.map(g).filter(Boolean));
   if (m === 'port') { put(pv.children[0], ['clock', 'events', 'todos']); put(pv.children[1], ['weather', 'outlook', 'focus', 'bdays']); put(pv, ['load', 'sys']); }
-  else if (m === 'phone') { put($('tp-heute'), ['clock', 'nodata', 'weather', 'events', 'todos']); put($('tp-woche'), ['load', 'outlook', 'bdays', 'focus']); put($('tp-status'), ['wxd', 'sys']); $('tp-' + curTab).scrollTop = scrollPos[curTab] || 0; }
+  else if (m === 'phone') { put($('tp-heute'), ['clock', 'nodata', 'weather', 'events', 'todos']); put($('tp-woche'), ['load', 'outlook', 'bdays']); put($('tp-fokus'), ['focus']); put($('tp-status'), ['wxd', 'sys']); $('tp-' + curTab).scrollTop = scrollPos[curTab] || 0; }
   else { put(cols[0], ['clock', 'events', 'sys']); put(cols[2], ['weather', 'outlook', 'bdays']); put(pair, ['load', 'focus']); cols[1].prepend(g('todos')); }
   if (m !== 'phone' && g('nodata')) document.body.append(g('nodata'));
   pv.hidden = m !== 'port'; tp.hidden = m !== 'phone'; $('wxd').hidden = m !== 'phone' || !W.weather;
 }
 arrange();
 addEventListener('resize', arrange);
-showTab(((location.search.match(/[?&]tab=(heute|woche|status)/) || [])[1]) || 'heute');
+showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1]) || 'heute');
 
 /* day navigation */
 (function(){
@@ -523,7 +569,7 @@ showTab(((location.search.match(/[?&]tab=(heute|woche|status)/) || [])[1]) || 'h
     if (i === sel) { arm(); return; }
     sel = i;
     const o = dayObj(i), D = dayData(i), today = i === 0;
-    dtx.textContent = wdShort(o) + ', ' + o.toLocaleDateString('de-DE',{day:'numeric',month:'long'});
+    dtx.textContent = shortDate(o);
     const nTodo = openTodos(D.lists);
     upn.innerHTML = today
       ? (nextEv ? `<span class="dot"></span><span>Als Nächstes in <b>${diff} Min</b>: ${nextEv.title ? esc(nextEv.title) : 'Privater Termin'}</span>` : '')
