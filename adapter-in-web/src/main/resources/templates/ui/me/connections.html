@@ -10,15 +10,15 @@
     <h1 class="fs-4 fw-semibold mb-3">{personal:connectionsHeading()}</h1>
     <section class="card app-card p-4">
       <h2 class="fs-5">{personal:connectionsNextcloudHeading()}</h2>
-      <div id="nc-status" class="mb-3">{#if connection}{#if connection.status == 'CONNECTED'}{personal:connectionsStatusConnected()}{#else if connection.status == 'PENDING'}{personal:connectionsStatusPending()}{#else}{personal:connectionsStatusDisconnected()}{/if}{#else}{personal:connectionsStatusDisconnected()}{/if}</div>
+      <div id="nc-status" class="mb-3">{#if connection}{#if connection.status.name == 'CONNECTED'}{personal:connectionsStatusConnected()}{#else if connection.status.name == 'PENDING'}{personal:connectionsStatusPending()}{#else}{personal:connectionsStatusDisconnected()}{/if}{#else}{personal:connectionsStatusDisconnected()}{/if}</div>
       <form id="nc-connect" class="d-flex gap-2">
         <label class="visually-hidden" for="nc-server">{personal:connectionsServerUrlLabel()}</label>
         <input id="nc-server" class="form-control" type="url" placeholder="{personal:connectionsServerUrlPlaceholder()}" value="{#if connection}{connection.serverUrl}{/if}" required>
         <button class="btn btn-primary" type="submit">{personal:connectionsConnectButton()}</button>
       </form>
-      <div id="nc-login" class="my-3" data-pending-message="{personal:connectionsLoginPendingMessage()}" data-login-button="{personal:connectionsLoginButton()}"></div>
+      <div id="nc-login" class="my-3" data-pending-message="{personal:connectionsLoginPendingMessage()}" data-login-button="{personal:connectionsLoginButton()}"{#if connection}{#if connection.status.name == 'PENDING'}{#if connection.loginUrl} data-resume-url="{connection.loginUrl}"{/if}{/if}{/if}></div>
       {#if connection}
-      {#if connection.status == 'CONNECTED'}
+      {#if connection.status.name == 'CONNECTED'}
       <div class="d-flex gap-2 my-3">
         <button id="nc-discover" class="btn btn-outline-primary" type="button">{personal:connectionsDiscoverButton()}</button>
         <button id="nc-disconnect" class="btn btn-outline-danger" type="button">{personal:connectionsDisconnectButton()}</button>
@@ -100,11 +100,19 @@
         error.textContent = '';
         if (!response.ok) { let code = null; try { code = (await response.json()).error; } catch (e) { code = null; } error.textContent = code === 'NEXTCLOUD-002' ? error.dataset.invalidUrlMessage : error.dataset.connectFailedMessage; return; }
         const result = await response.json(); window.open(result.loginUrl, '_blank', 'noopener');
-        // the popup may be blocked (it is opened after the request, e.g. in the installed iPhone web app), so always offer a link as well
-        const link = Object.assign(document.createElement('a'), { className: 'btn btn-primary mt-2', href: result.loginUrl, target: '_blank', rel: 'noopener', textContent: login.dataset.loginButton });
-        login.replaceChildren(document.createTextNode(login.dataset.pendingMessage), document.createElement('br'), link);
-        const timer = setInterval(async () => { const poll = await send('poll'); if (!poll.ok) return; const state = await poll.json(); if (state.status === 'CONNECTED') { clearInterval(timer); location.reload(); } }, 2000);
+        awaitLogin(result.loginUrl);
       });
+      // The popup may be blocked (it is opened after the request, e.g. in the installed iPhone web app), so always offer a link as well.
+      // iOS suspends or reloads the web app while the login runs in Safari: polling resumes on reload (status PENDING) and on return.
+      let timer = 0;
+      const check = async () => { const poll = await send('poll'); if (!poll.ok) return; const state = await poll.json(); if (state.status === 'CONNECTED') { clearInterval(timer); location.reload(); } };
+      function awaitLogin(url) {
+        const link = Object.assign(document.createElement('a'), { className: 'btn btn-primary mt-2', href: url, target: '_blank', rel: 'noopener', textContent: login.dataset.loginButton });
+        login.replaceChildren(document.createTextNode(login.dataset.pendingMessage), document.createElement('br'), link);
+        clearInterval(timer); timer = setInterval(check, 2000);
+      }
+      document.addEventListener('visibilitychange', () => { if (timer && document.visibilityState === 'visible') check(); });
+      if (login.dataset.resumeUrl) awaitLogin(login.dataset.resumeUrl);
       document.getElementById('nc-discover')?.addEventListener('click', async () => { await send('discover'); location.reload(); });
       document.getElementById('nc-disconnect')?.addEventListener('click', async () => { await send('disconnect'); location.reload(); });
       document.querySelectorAll('.nc-role, .nc-private').forEach(element => element.addEventListener('change', async () => {
