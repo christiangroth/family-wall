@@ -1,3 +1,13 @@
+# 0.36.7 (2026.12.26)
+
+## Bugfixes / Chore
+* Die Tagesübersicht lädt wieder, auch in der installierten Web-App auf dem iPhone.
+* Schlägt das Laden fehl, gibt es Knöpfe zum Neuladen und zu den Einstellungen.
+
+
+
+---
+
 # 0.36.6 (2026.12.23)
 
 ## Bugfixes / Chore
