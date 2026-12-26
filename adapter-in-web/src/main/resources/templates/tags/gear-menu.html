@@ -1,5 +1,23 @@
 {! Gear menu of the page header, the same on the dashboard and on all other pages; call it as {#gear-menu isAdmin=isAdmin isMonitoring=isMonitoring version=appBuildVersion /}. Behaviour in /dashboard/gear-menu.js, styles in /dashboard/gear-menu.css. !}
 <div class="gm">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="icon-nav-health" viewBox="0 0 16 16">
+    <path d="M6 2a.5.5 0 0 1 .47.33L10 12.036l1.53-4.208A.5.5 0 0 1 12 7.5h3.5a.5.5 0 0 1 0 1h-3.15l-1.88 5.17a.5.5 0 0 1-.94 0L6 3.964 4.47 8.171A.5.5 0 0 1 4 8.5H.5a.5.5 0 0 1 0-1h3.15l1.88-5.17A.5.5 0 0 1 6 2"/>
+    </symbol>
+    <symbol id="icon-nav-mongodb" viewBox="0 0 16 16">
+    <path d="M4.318 2.687C5.234 2.271 6.536 2 8 2s2.766.27 3.682.687C12.644 3.125 13 3.627 13 4c0 .374-.356.875-1.318 1.313C10.766 5.729 9.464 6 8 6s-2.766-.27-3.682-.687C3.356 4.875 3 4.373 3 4c0-.374.356-.875 1.318-1.313M13 5.698V7c0 .374-.356.875-1.318 1.313C10.766 8.729 9.464 9 8 9s-2.766-.27-3.682-.687C3.356 8.875 3 8.373 3 8V5.698c.271.202.58.378.904.525C5.109 6.702 6.498 7 8 7s2.89-.298 4.096-.777A5 5 0 0 0 13 5.698M14 4c0-1.007-.875-1.755-1.904-2.223C11.022 1.289 9.573 1 8 1s-3.022.289-4.096.777C2.875 2.245 2 2.993 2 4v9c0 1.007.875 1.755 1.904 2.223C4.978 15.71 6.427 16 8 16s3.022-.289 4.096-.777C13.125 14.755 14 14.007 14 13zm-1 4.698V10c0 .374-.356.875-1.318 1.313C10.766 11.729 9.464 12 8 12s-2.766-.27-3.682-.687C3.356 10.875 3 10.373 3 10V8.698c.271.202.58.378.904.525C5.109 9.702 6.498 10 8 10s2.89-.298 4.096-.777A5 5 0 0 0 13 8.698m0 3V13c0 .374-.356.875-1.318 1.313C10.766 14.729 9.464 15 8 15s-2.766-.27-3.682-.687C3.356 13.875 3 13.373 3 13v-1.302c.271.202.58.378.904.525C5.109 12.702 6.498 13 8 13s2.89-.298 4.096-.777c.324-.147.633-.323.904-.525"/>
+    </symbol>
+    <symbol id="icon-nav-docs" viewBox="0 0 16 16">
+    <path d="M1 2.828c.885-.37 2.154-.769 3.388-.893 1.33-.134 2.458.063 3.112.752v9.746c-.935-.53-2.12-.603-3.213-.493-1.18.12-2.37.461-3.287.811zm7.5-.141c.654-.689 1.782-.886 3.112-.752 1.234.124 2.503.523 3.388.893v9.923c-.918-.35-2.107-.692-3.287-.81-1.094-.111-2.278-.039-3.213.492zM8 1.783C7.015.936 5.587.81 4.287.94c-1.514.153-3.042.672-3.994 1.105A.5.5 0 0 0 0 2.5v11a.5.5 0 0 0 .707.455c.882-.4 2.303-.881 3.68-1.02 1.409-.142 2.59.087 3.223.877a.5.5 0 0 0 .78 0c.633-.79 1.814-1.019 3.222-.877 1.378.139 2.8.62 3.681 1.02A.5.5 0 0 0 16 13.5v-11a.5.5 0 0 0-.293-.455c-.952-.433-2.48-.952-3.994-1.105C10.413.809 8.985.936 8 1.783"/>
+    </symbol>
+    <symbol id="icon-nav-github" viewBox="0 0 16 16">
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/>
+    </symbol>
+    <symbol id="gm-plan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M9 14.5l2.2 2.2 4.3-4.4"/></symbol>
+    <symbol id="gm-devices" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="14" height="10" rx="1.8"/><path d="M6.5 18h6M9.5 14v4"/><rect x="16" y="9" width="5.5" height="11" rx="1.4"/></symbol>
+    <symbol id="gm-connections" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></symbol>
+    <symbol id="gm-admin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15 10.4"/></symbol>
+  </svg>
   <button type="button" class="gm-btn" id="gm-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="gm-panel" aria-label="{msg:gearMenuTitle()}" title="{msg:gearMenuTitle()}" data-testid="header-menu-button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <div class="gm-panel" id="gm-panel" role="menu" aria-labelledby="gm-btn" data-testid="gear-menu" hidden>
     <div class="gm-row" role="group" aria-label="{msg:pageActionsAriaLabel()}">
@@ -10,19 +28,19 @@
       <a href="/ui/profile" role="menuitem" tabindex="-1" class="gm-ic" data-testid="profile-link" title="{msg:profileLinkTitle()}" aria-label="{msg:profileLinkAriaLabel()}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
       <a href="/logout" role="menuitem" tabindex="-1" class="gm-ic gm-logout" data-testid="logout-link" title="{msg:logout()}" aria-label="{msg:logout()}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg></a>
     </div>
-    <a href="/ui/me/planning" role="menuitem" tabindex="-1" class="gm-it" data-testid="planning-link">{msg:navPlanning()}</a>
-    <a href="/ui/me/devices" role="menuitem" tabindex="-1" class="gm-it" data-testid="devices-link">{msg:navDevices()}</a>
-    <a href="/ui/me/connections" role="menuitem" tabindex="-1" class="gm-it" data-testid="connections-link">{msg:navConnections()}</a>
+    <a href="/ui/me/planning" role="menuitem" tabindex="-1" class="gm-it" data-testid="planning-link"><svg class="gm-ti" width="16" height="16" aria-hidden="true"><use href="#gm-plan"/></svg>{msg:navPlanning()}</a>
+    <a href="/ui/me/devices" role="menuitem" tabindex="-1" class="gm-it" data-testid="devices-link"><svg class="gm-ti" width="16" height="16" aria-hidden="true"><use href="#gm-devices"/></svg>{msg:navDevices()}</a>
+    <a href="/ui/me/connections" role="menuitem" tabindex="-1" class="gm-it" data-testid="connections-link"><svg class="gm-ti" width="16" height="16" aria-hidden="true"><use href="#gm-connections"/></svg>{msg:navConnections()}</a>
     {#if isAdmin}
-    <a href="/ui/admin/dashboard" role="menuitem" tabindex="-1" class="gm-it" data-testid="admin-link">{msg:navAdmin()}</a>
+    <a href="/ui/admin/dashboard" role="menuitem" tabindex="-1" class="gm-it" data-testid="admin-link"><svg class="gm-ti" width="16" height="16" aria-hidden="true"><use href="#gm-admin"/></svg>{msg:navAdmin()}</a>
     {/if}
     {#if isAdmin || isMonitoring}
     <div class="gm-sep" role="separator"></div>
-    <a href="/health" role="menuitem" tabindex="-1" class="gm-it" data-testid="health-link">{msg:navHealth()}</a>
-    <a href="https://cloud.mongodb.com" target="_blank" rel="noopener noreferrer" role="menuitem" tabindex="-1" class="gm-it" data-testid="mongodb-atlas-link">{msg:navAtlas()}</a>
-    <a href="/docs/arc42/arc42.md" role="menuitem" tabindex="-1" class="gm-it" data-testid="docs-link">{msg:navDocs()}</a>
-    <a href="/docs/releasenotes/RELEASENOTES.md" role="menuitem" tabindex="-1" class="gm-it" data-testid="release-notes-link">{msg:navReleaseNotes()} <span class="gm-ver" data-testid="version-link">{version}</span></a>
-    <a href="https://github.com/christiangroth/family-wall" target="_blank" rel="noopener noreferrer" role="menuitem" tabindex="-1" class="gm-it" data-testid="github-link">{msg:navCode()}</a>
+    <a href="/health" role="menuitem" tabindex="-1" class="gm-it" data-testid="health-link"><svg class="gm-ti" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-health"/></svg>{msg:navHealth()}</a>
+    <a href="https://cloud.mongodb.com" target="_blank" rel="noopener noreferrer" role="menuitem" tabindex="-1" class="gm-it" data-testid="mongodb-atlas-link"><svg class="gm-ti" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-mongodb"/></svg>{msg:navAtlas()}</a>
+    <a href="/docs/arc42/arc42.md" role="menuitem" tabindex="-1" class="gm-it" data-testid="docs-link"><svg class="gm-ti" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-docs"/></svg>{msg:navDocs()}</a>
+    <a href="/docs/releasenotes/RELEASENOTES.md" role="menuitem" tabindex="-1" class="gm-it" data-testid="release-notes-link"><svg class="gm-ti" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-docs"/></svg>{msg:navReleaseNotes()} <span class="gm-ver" data-testid="version-link">{version}</span></a>
+    <a href="https://github.com/christiangroth/family-wall" target="_blank" rel="noopener noreferrer" role="menuitem" tabindex="-1" class="gm-it" data-testid="github-link"><svg class="gm-ti" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-github"/></svg>{msg:navCode()}</a>
     {/if}
   </div>
 </div>
