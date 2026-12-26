@@ -225,6 +225,20 @@ class DashboardServiceTests {
   }
 
   @Test
+  fun `a todo due on a date without time of day shows no time`() {
+    connectedAgenda(today) {
+      AgendaDay(today, emptyList(), listOf(
+        AgendaTodoList("Familie", false, listOf(agendaTodo("Elternabend", "Familie").copy(due = today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), dueAllDay = true))),
+      ))
+    }
+
+    val todo = service.getDashboard("alice", today, today).getOrNull()!!.days.single().todoLists.single().todos.single()
+
+    assertThat(todo.title).isEqualTo("Elternabend")
+    assertThat(todo.due).isNull()
+  }
+
+  @Test
   fun `maps todo lists per day and collapses optional lists`() {
     connectedAgenda(today) {
       AgendaDay(today, emptyList(), listOf(

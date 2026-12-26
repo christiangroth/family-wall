@@ -60,7 +60,7 @@ class AgendaService(
               .filter { task -> task.due?.atZone(zone)?.toLocalDate() == date || (task.due == null && task.start?.atZone(zone)?.toLocalDate() == date) || task.completed?.atZone(zone)?.toLocalDate() == date || (date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null) }
               .map { task ->
                 val privateItem = privateCalendar || task.isPrivate
-                AgendaTodo(task.title.takeUnless { privateItem }, task.due ?: task.start, task.hasRecurrenceRule, task.completed?.atZone(zone)?.toLocalDate() == date, date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null, task.description.takeUnless { privateItem }, task.url.takeUnless { privateItem }, assignment.calendar.name, optional, privateItem)
+                AgendaTodo(task.title.takeUnless { privateItem }, task.due ?: task.start, task.hasRecurrenceRule, task.completed?.atZone(zone)?.toLocalDate() == date, date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null, task.description.takeUnless { privateItem }, task.url.takeUnless { privateItem }, assignment.calendar.name, optional, privateItem, task.isAllDay)
               }
             if (items.isNotEmpty()) todos += AgendaTodoList(assignment.calendar.name, optional, items)
           }

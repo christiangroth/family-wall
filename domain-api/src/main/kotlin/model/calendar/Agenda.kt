@@ -13,4 +13,6 @@ data class AgendaTodoList(val name: String, val optional: Boolean, val todos: Li
 data class AgendaTodo(
   val title: String?, val due: Instant?, val recurring: Boolean, val doneOnThatDay: Boolean, val overdue: Boolean,
   val description: String?, val url: String?, val listName: String, val optional: Boolean, val privateItem: Boolean,
+  /** The due date has no time of day (iCal VALUE=DATE): [due] is only meaningful as a date. */
+  val dueAllDay: Boolean = false,
 )
