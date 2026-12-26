@@ -130,6 +130,6 @@ class PlanningPageTests {
 
     given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
-      .body(containsString("""<a href="/ui/dashboard" class="hb" data-testid="back-link">← Tagesübersicht</a>"""))
+      .body(containsString("""<a href="/ui/dashboard" class="hb" data-testid="back-link" aria-label="Tagesübersicht" title="Tagesübersicht"><span aria-hidden="true">←</span></a>"""))
   }
 }

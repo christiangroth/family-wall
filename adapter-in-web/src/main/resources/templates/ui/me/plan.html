@@ -32,7 +32,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 <header class="plan-head">
-  <a href="/ui/dashboard" class="hb" data-testid="back-link">← {msg:backToDashboard()}</a>
+  <a href="/ui/dashboard" class="hb" data-testid="back-link" aria-label="{msg:backToDashboard()}" title="{msg:backToDashboard()}"><span aria-hidden="true">←</span></a>
   <button type="button" class="tb" id="theme-toggle" data-testid="theme-toggle-button" title="{msg:themeToggleTitle()}" aria-label="{msg:themeToggleAriaLabel()}"><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
   <div>
     <h1>{personal:planPageTitle()}</h1>

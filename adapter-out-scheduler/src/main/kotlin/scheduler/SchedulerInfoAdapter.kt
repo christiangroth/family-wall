@@ -7,6 +7,7 @@ import io.quarkus.scheduler.Scheduler
 import jakarta.enterprise.context.ApplicationScoped
 import kotlin.time.toKotlinInstant
 import mu.KLogging
+import org.eclipse.microprofile.config.ConfigProvider
 
 @ApplicationScoped
 @Suppress("Unused")
@@ -32,7 +33,7 @@ class SchedulerInfoAdapter(
             val scheduled = method.getAnnotation(Scheduled::class.java) ?: return@mapNotNull null
             CronjobStats(
               simpleName = clazz.simpleName,
-              cronSchedule = scheduled.cron.ifEmpty { "every ${scheduled.every}" },
+              cronSchedule = resolve(scheduled.cron).ifEmpty { "every ${resolve(scheduled.every)}" },
               nextExecution = trigger.nextFireTime?.toKotlinInstant(),
               running = scheduler.isRunning && !scheduler.isPaused(trigger.id),
             )
@@ -45,5 +46,13 @@ class SchedulerInfoAdapter(
         .toList()
     }
 
-  companion object : KLogging()
+  companion object : KLogging() {
+    private val PROPERTY = Regex("""\$\{([^:}]+):?([^}]*)}""")
+
+    // "${key:default}" as written in @Scheduled: show the configured value instead of the expression
+    internal fun resolve(expression: String): String = PROPERTY.replace(expression) { match ->
+      val (key, default) = match.groupValues[1] to match.groupValues[2]
+      runCatching { ConfigProvider.getConfig().getOptionalValue(key, String::class.java).orElse(null) }.getOrNull() ?: default
+    }
+  }
 }

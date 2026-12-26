@@ -20,6 +20,7 @@
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></symbol>
   <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.5 17.2a1.8 1.8 0 0 0 2.6 2.6l5.8-5.8a4 4 0 0 0 5.1-5.4l-2.4 2.4-2.3-.6-.6-2.3z"/></symbol>
 </svg>
 <svg aria-hidden="true" focusable="false" style="position: absolute; width: 0; height: 0; overflow: hidden;">
@@ -83,11 +84,6 @@
       <button type="button" class="tb" data-bs-toggle="dropdown" aria-expanded="false" data-testid="technical-menu" title="{msg:technicalMenuTitle()}" aria-label="{msg:technicalMenuTitle()}"><svg class="ic" aria-hidden="true"><use href="#i-tools"/></svg></button>
       <ul class="dropdown-menu dropdown-menu-end">
         <li><a href="/health" class="dropdown-item" data-testid="health-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-health"/></svg>{msg:navHealth()}</a></li>
-        {#if grafanaCloudStackUrl}
-        <li><a href="{grafanaCloudStackUrl}/d/q-family-wall-logs/quarkus-logs" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="grafana-logs-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="-181.1 -67 264.2 318" aria-hidden="true"><use href="#icon-nav-grafana"/></svg>{msg:navLogs()}</a></li>
-        <li><a href="{grafanaCloudStackUrl}/d/q-family-wall-overview/overview" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="grafana-overview-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="-181.1 -67 264.2 318" aria-hidden="true"><use href="#icon-nav-grafana"/></svg>{msg:navOverview()}</a></li>
-        <li><a href="{grafanaCloudStackUrl}/d/q-family-wall-technical/technical-overview" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="grafana-technical-overview-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="-181.1 -67 264.2 318" aria-hidden="true"><use href="#icon-nav-grafana"/></svg>{msg:navTechnical()}</a></li>
-        {/if}
         <li><a href="https://cloud.mongodb.com" target="_blank" rel="noopener noreferrer" class="dropdown-item" data-testid="mongodb-atlas-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-mongodb"/></svg>{msg:navAtlas()}</a></li>
         <li><a href="/docs/arc42/arc42.md" class="dropdown-item" data-testid="docs-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-docs"/></svg>{msg:navDocs()}</a></li>
         <li><a href="/docs/releasenotes/RELEASENOTES.md" class="dropdown-item" data-testid="release-notes-link"><svg width="16" height="16" fill="currentColor" class="me-2" viewBox="0 0 16 16" aria-hidden="true"><use href="#icon-nav-docs"/></svg>{msg:navReleaseNotes()} <span class="ms-auto ps-3 text-secondary small" data-testid="version-link">{appBuildVersion}</span></a></li>
@@ -95,7 +91,7 @@
       </ul>
     </div>
     {/if}
-    <a href="/logout" class="btn btn-sm btn-app-secondary shell-logout" data-testid="logout-link">{msg:logout()}</a>
+    <a href="/logout" class="tb shell-logout" data-testid="logout-link" aria-label="{msg:logout()}" title="{msg:logout()}"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></a>
     {/insert}
   </nav>
 </header>

@@ -239,7 +239,8 @@ function renderEvents(i) {
 
 /* todos (re-rendered per selected day); one switch per device hides done TODOs in all lists, lists left without open TODOs disappear */
 const HIDE_KEY = 'fw-hide-done';
-let hideDone = false; try { hideDone = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { hideDone = false; }
+// done TODOs are hidden unless this device chose to show them
+let hideDone = true; try { hideDone = localStorage.getItem(HIDE_KEY) !== '0'; } catch (e) { hideDone = true; }
 let todoDay = 0;
 function renderTodos(i) {
   todoDay = i;
@@ -272,8 +273,8 @@ function renderTodos(i) {
   const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`;
   const title = today ? 'Aufgaben' : `Aufgaben <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
   const meta = ratio(all.length - done, all.length, 'Aufgaben');
-  const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}<span>Erledigte</span></button>`;
-  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2><span class="tmeta">${meta}</span>${tog}</div>${colHtml}`;
+  const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}</button>`;
+  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2>${tog}<span class="tmeta">${meta}</span></div>${colHtml}`;
 }
 document.getElementById('todos').addEventListener('click', e => {
   if (e.target.closest('.hdtog')) {
