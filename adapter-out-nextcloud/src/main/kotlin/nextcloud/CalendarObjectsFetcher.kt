@@ -15,9 +15,12 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executor
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.locks.ReentrantLock
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.concurrent.withLock
 
 internal data class DavResponse(val status: Int, val body: String)
 
@@ -30,8 +33,11 @@ internal fun interface DavTransport {
  * Loads calendar objects of many calendars of one connection at once:
  * - the ctags of all calendars below a calendar home come from one PROPFIND (Depth 1) instead of one request per calendar,
  * - a ctag read within [ctagFreshness] is trusted without asking Nextcloud again,
- * - calendars whose ctag and window are unchanged come from the [CalendarObjectsCache], the others are loaded in parallel on [executor].
- * Any failing request fails the whole batch (thrown), the caller maps it to a domain error.
+ * - calendars whose ctag and window are unchanged come from the [CalendarObjectsCache], the others are loaded in parallel on [executor],
+ * - stale-while-revalidate: if every requested calendar is cached and its ctag was read within [maxStale], the batch is answered from the cache
+ *   right away; a ctag older than [ctagFreshness] is checked again in the background on [refreshExecutor] (at most one refresh per owner and batch),
+ * - single-flight: loads of one owner run one after another, so a concurrent batch waits and then finds the calendars just loaded in the cache.
+ * Any failing request fails the whole batch (thrown), the caller maps it to a domain error; a failing background refresh is only logged.
  */
 internal class CalendarObjectsFetcher(
   private val transport: DavTransport,
@@ -39,13 +45,62 @@ internal class CalendarObjectsFetcher(
   private val clock: Clock = Clock.systemUTC(),
   private val ctagFreshness: Duration = CTAG_FRESHNESS,
   private val slowRequest: Duration = SLOW_REQUEST,
+  private val maxStale: Duration = Duration.ZERO,
+  private val refreshExecutor: Executor = Executor { it.run() },
 ) {
   private val objects = CalendarObjectsCache()
   private val ctags = CtagCache()
+  private val ownerLocks = ConcurrentHashMap<String, ReentrantLock>()
+  private val refreshing = ConcurrentHashMap.newKeySet<String>()
 
   fun fetchAll(owner: String, serverUrl: String, auth: String, requests: List<FetchRequest>): Map<FetchRequest, List<CalendarObject>> {
     val unique = requests.distinct()
     if (unique.isEmpty()) return emptyMap()
+    val cached = cached(owner, Call(serverUrl, auth), unique)
+    if (cached != null) {
+      if (cached.needsCheck) refreshInBackground(owner, serverUrl, auth, unique)
+      logger.debug { "Nextcloud fetch of ${unique.size} calendars answered from cache${if (cached.needsCheck) ", ctag check in background" else ""}" }
+      return cached.items
+    }
+    return ownerLocks.computeIfAbsent(owner) { ReentrantLock() }.withLock { load(owner, serverUrl, auth, unique) }
+  }
+
+  /** All requested calendars from the cache if each ctag was read within [maxStale] (at least [ctagFreshness]), else null. */
+  private fun cached(owner: String, call: Call, unique: List<FetchRequest>): Cached? {
+    val now = clock.instant()
+    val limit = maxOf(maxStale, ctagFreshness)
+    var needsCheck = false
+    val items = unique.associateWith { request ->
+      val key = ctagKey(owner, call.path(request.calendarHref))
+      val known = ctags.fresh(key, now, limit) ?: return null
+      if (ctags.fresh(key, now, ctagFreshness) == null) needsCheck = true
+      objects.get(objectKey(owner, request), known.ctag, request.kind, request.range) ?: return null
+    }
+    return Cached(items, needsCheck)
+  }
+
+  @Suppress("TooGenericExceptionCaught")
+  private fun refreshInBackground(owner: String, serverUrl: String, auth: String, unique: List<FetchRequest>) {
+    val key = "$owner:${unique.toSet().hashCode()}"
+    if (!refreshing.add(key)) return
+    val refresh = Runnable {
+      try {
+        ownerLocks.computeIfAbsent(owner) { ReentrantLock() }.withLock { load(owner, serverUrl, auth, unique) }
+      } catch (e: Exception) {
+        logger.warn { "Nextcloud background refresh of ${unique.size} calendars failed: ${e::class.simpleName}: ${e.message}" }
+      } finally {
+        refreshing.remove(key)
+      }
+    }
+    try {
+      refreshExecutor.execute(refresh)
+    } catch (e: RejectedExecutionException) {
+      refreshing.remove(key)
+      logger.debug { "Nextcloud background refresh rejected: ${e.message}" }
+    }
+  }
+
+  private fun load(owner: String, serverUrl: String, auth: String, unique: List<FetchRequest>): Map<FetchRequest, List<CalendarObject>> {
     val started = System.nanoTime()
     val call = Call(serverUrl, auth)
     val known = resolveCtags(owner, call, unique.map { it.calendarHref }.distinct())
@@ -94,6 +149,8 @@ internal class CalendarObjectsFetcher(
 
   private fun objectKey(owner: String, request: FetchRequest) = "$owner:${request.calendarHref}:${request.kind}"
   private fun ctagKey(owner: String, path: String) = "$owner:$path"
+
+  private class Cached(val items: Map<FetchRequest, List<CalendarObject>>, val needsCheck: Boolean)
 
   /** The requests of one batch, counted and timed; failures throw with method, path and status only (never credentials). */
   private inner class Call(private val serverUrl: String, private val auth: String) {
