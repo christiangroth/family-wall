@@ -121,10 +121,33 @@ class PlanningPageTests {
         containsString("""id="plan-stages""""),
         containsString("""data-testid="project-tree""""),
         containsString("""id="planningForm""""),
-        containsString("""href="/ui/dashboard""""),
+        containsString("""data-testid="theme-toggle-button""""),
       )
     given().`when`().get("/ui/me/planning/body").then()
       .statusCode(200)
       .body(containsString("""id="plan-rhythm""""), not(containsString("<title>")))
+  }
+
+  @Test
+  fun `planning page leads back to where it was opened from`() {
+    owner()
+
+    given().`when`().get("/ui/me/planning?from=dashboard").then()
+      .statusCode(200)
+      .body(containsString("""<a href="/ui/dashboard" class="hb" data-testid="back-link">← Tagesübersicht</a>"""))
+    given().`when`().get("/ui/me/planning?from=settings").then()
+      .statusCode(200)
+      .body(containsString("""<a href="/ui/me" class="hb" data-testid="back-link">← Einstellungen</a>"""))
+  }
+
+  @Test
+  fun `planning page falls back to the settings for unknown or external back targets`() {
+    owner()
+
+    listOf("/ui/me/planning", "/ui/me/planning?from=https://evil.example", "/ui/me/planning?from=//evil.example").forEach { url ->
+      given().`when`().get(url).then()
+        .statusCode(200)
+        .body(containsString("""<a href="/ui/me" class="hb" data-testid="back-link">"""), not(containsString("evil.example")))
+    }
   }
 }

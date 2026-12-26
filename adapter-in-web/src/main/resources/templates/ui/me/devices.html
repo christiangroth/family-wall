@@ -1,21 +1,17 @@
-{#include layout.html}
+{#include shell.html}
+  {#back}<a href="/ui/me" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToSettings()}</a>{/back}
   {#title}{appName} – {personal:devicesHeading()}{/title}
   {#content}
-  <main class="app-page-container py-4 px-3 px-md-4">
-    <nav aria-label="breadcrumb" class="page-breadcrumb"><ol class="breadcrumb">
-      {#breadcrumb-home homeUrl="/ui/me" homeLabel="Family Wall" /}
-      <li class="breadcrumb-item"><a href="/ui/me">{personal:personalAreaBreadcrumbLabel()}</a></li>
-      <li class="breadcrumb-item active" aria-current="page">{personal:devicesHeading()}</li>
-    </ol></nav>
-    <h1 class="fs-4 fw-semibold mb-3">{personal:devicesHeading()}</h1>
+  <main class="app-page-container">
+    <h1 class="page-title">{personal:devicesHeading()}</h1>
     <section class="card app-card p-4" data-testid="devices-views">
-      <h2 class="fs-5">{personal:devicesViewsHeading()}</h2>
+      <h2 class="panel-title">{personal:devicesViewsHeading()}</h2>
       <p class="text-secondary small">{personal:devicesViewsDescription()}</p>
       {#for view in views}
       <form class="view-preset border-top pt-3 mt-3" data-view="{view.id}" data-testid="view-{view.id}">
         <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
           <h3 class="fs-6 fw-semibold mb-0 me-auto">{view.label} <code class="small">?view={view.id}</code></h3>
-          <a class="small" href="/ui/dashboard?view={view.id}">{personal:devicesOpenLink()}</a>
+          <a class="btn btn-sm btn-app-secondary" href="/ui/dashboard?view={view.id}">{personal:devicesOpenLink()}</a>
         </div>
         <div class="d-flex flex-wrap gap-3 mb-2">
           {#for widget in view.widgets}
@@ -32,7 +28,7 @@
       {/for}
     </section>
     <section class="card app-card p-4 mt-4" data-testid="devices-tokens">
-      <h2 class="fs-5">{personal:devicesTokensHeading()}</h2>
+      <h2 class="panel-title">{personal:devicesTokensHeading()}</h2>
       <p class="text-secondary small">{personal:devicesTokensDescription()}</p>
       <form id="device-create" class="d-flex gap-2" autocomplete="off">
         <label class="visually-hidden" for="device-name">{personal:devicesNameLabel()}</label>

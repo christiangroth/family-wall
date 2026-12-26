@@ -305,7 +305,7 @@ function focusMessage(text) {
 function findGoal(pid, gid) { const p = (W.focus ? W.focus.projects : []).find(x => x.id === pid); return { p, g: p && p.goals.find(x => x.id === gid) }; }
 function renderFocus() {
   Object.keys(REG).forEach(k => k[0] === 'f' && delete REG[k]);
-  const F = W.focus, plan = READONLY ? '' : `<a class="fplan" href="${PLAN_URL}" data-testid="focus-plan-link">Planen →</a>`;
+  const F = W.focus, plan = READONLY ? '' : `<a class="fplan" href="${PLAN_URL}?from=dashboard" data-testid="focus-plan-link">Planen →</a>`;
   const typed = {}; let active = null;
   focusEl.querySelectorAll('.fadd input').forEach(i => { typed[i.dataset.p] = i.value; if (document.activeElement === i) active = i.dataset.p; });
   if (!F) {

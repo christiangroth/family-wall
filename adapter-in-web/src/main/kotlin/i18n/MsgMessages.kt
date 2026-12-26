@@ -92,4 +92,19 @@ interface MsgMessages {
 
   @Message
   fun closeAriaLabel(): String
+
+  @Message
+  fun backToDashboard(): String
+
+  @Message
+  fun backToSettings(): String
+
+  @Message
+  fun backToAdmin(): String
+
+  @Message
+  fun backToStart(): String
+
+  @Message
+  fun pageActionsAriaLabel(): String
 }

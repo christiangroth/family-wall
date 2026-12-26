@@ -1,12 +1,13 @@
-{#include layout.html}
+{#include shell.html}
+    {#back}<a href="/ui/me" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToSettings()}</a>{/back}
     {#title}{appName} – Health{/title}
     {#content}
-    <div class="app-page-container py-4 px-3 px-md-4">
+    <div class="app-page-container">
 
-        <h1 class="mb-4 fs-4 fw-semibold">{monitoring:monitoringSystemHealthTitle()}</h1>
+        <h1 class="page-title">{monitoring:monitoringSystemHealthTitle()}</h1>
 
         <div id="health-section">
-            <h2 class="mb-3 fs-6 fw-semibold text-uppercase" style="color:var(--color-text-muted);letter-spacing:.05em;">{monitoring:monitoringStatusSectionTitle()}</h2>
+            <h2 class="app-section-header mb-3">{monitoring:monitoringStatusSectionTitle()}</h2>
             <div class="row g-3 mb-4">
                 <div class="col-12 col-sm-6 col-lg-3">
                     <div class="card h-100 app-card" data-testid="health-overall-status">
@@ -51,7 +52,7 @@
                 </div>
             </div>
 
-            <h2 class="mb-3 fs-6 fw-semibold text-uppercase" style="color:var(--color-text-muted);letter-spacing:.05em;">{monitoring:monitoringCronjobsStateTitle()}</h2>
+            <h2 class="app-section-header mb-3">{monitoring:monitoringCronjobsStateTitle()}</h2>
             <div class="row g-3 mb-4">
                 <div class="col-12">
                     <div class="card h-100 app-card">

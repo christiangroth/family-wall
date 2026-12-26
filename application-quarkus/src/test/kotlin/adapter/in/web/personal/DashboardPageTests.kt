@@ -103,7 +103,7 @@ class DashboardPageTests {
   @Test
   fun `dashboard static assets are served`() {
     given().`when`().get("/dashboard/dashboard.js").then().statusCode(200).body(containsString("/api/dashboard"))
-    given().`when`().get("/dashboard/dashboard.css").then().statusCode(200).body(containsString("figtree.woff2"))
+    given().`when`().get("/dashboard/base.css").then().statusCode(200).body(containsString("figtree.woff2"))
     given().`when`().get("/dashboard/figtree.woff2").then().statusCode(200)
   }
 

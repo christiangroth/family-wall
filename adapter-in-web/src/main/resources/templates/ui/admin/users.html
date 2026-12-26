@@ -1,9 +1,10 @@
-{#include layout.html}
+{#include shell.html}
+    {#back}<a href="/ui/admin/dashboard" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToAdmin()}</a>{/back}
     {#title}{appName} – {admin:adminUserManagementTitle()}{/title}
     {#content}
-    <div class="app-page-container py-4 px-3 px-md-4">
-        <div class="d-flex align-items-center mb-4 gap-3">
-            <h1 class="fs-4 fw-semibold mb-0">{admin:adminUserManagementTitle()}</h1>
+    <div class="app-page-container">
+        <div class="d-flex flex-wrap align-items-center mb-4 gap-3">
+            <h1 class="page-title">{admin:adminUserManagementTitle()}</h1>
             <button type="button" class="btn btn-app-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#createUserModal" data-testid="create-user-button">
                 <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>
                 {admin:adminNewUserButtonLabel()}

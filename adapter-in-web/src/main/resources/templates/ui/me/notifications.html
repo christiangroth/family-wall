@@ -1,14 +1,10 @@
-{#include layout.html}
+{#include shell.html}
+  {#back}<a href="/ui/me" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToSettings()}</a>{/back}
   {#title}{appName} – {personal:pushHeading()}{/title}
   {#content}
-  <main class="app-page-container py-4 px-3 px-md-4" data-testid="push-settings-page">
-    <nav aria-label="breadcrumb" class="page-breadcrumb"><ol class="breadcrumb">
-      {#breadcrumb-home homeUrl="/ui/me" homeLabel="Family Wall" /}
-      <li class="breadcrumb-item"><a href="/ui/me">{personal:personalAreaBreadcrumbLabel()}</a></li>
-      <li class="breadcrumb-item active" aria-current="page">{personal:pushBreadcrumbLabel()}</li>
-    </ol></nav>
-    <h1 class="fs-4 fw-semibold mb-2">{personal:pushHeading()}</h1>
-    <p class="text-secondary small mb-4">{personal:pushDescription()}</p>
+  <main class="app-page-container" data-testid="push-settings-page">
+    <h1 class="page-title">{personal:pushHeading()}</h1>
+    <p class="page-lead">{personal:pushDescription()}</p>
 
     <div id="push-banner" class="alert d-none mb-4" role="status" data-testid="push-banner"></div>
 
@@ -19,7 +15,7 @@
     <div class="row g-4">
       <div class="col-12 col-lg-6">
         <section class="card app-card p-4 h-100">
-          <h2 class="fs-6 fw-semibold mb-2"><i class="bi bi-bell me-2" aria-hidden="true"></i>{personal:pushThisDeviceHeading()}</h2>
+          <h2 class="panel-title"><i class="bi bi-bell me-2" aria-hidden="true"></i>{personal:pushThisDeviceHeading()}</h2>
           <p class="small text-secondary mb-2">{personal:pushThisDeviceDescription()}</p>
           <p class="small mb-3" id="push-device-status" data-testid="push-device-status"></p>
           <div class="d-flex flex-wrap gap-2">
@@ -31,7 +27,7 @@
 
       <div class="col-12 col-lg-6">
         <section class="card app-card p-4 h-100">
-          <h2 class="fs-6 fw-semibold mb-3"><i class="bi bi-phone me-2" aria-hidden="true"></i>{personal:pushDevicesHeading()}</h2>
+          <h2 class="panel-title"><i class="bi bi-phone me-2" aria-hidden="true"></i>{personal:pushDevicesHeading()}</h2>
           <div data-testid="push-devices">
             {#for device in view.devices}
             <div class="d-flex align-items-center gap-2 py-2 border-top push-device-row" data-endpoint="{device.endpoint}" data-testid="push-device-row">
