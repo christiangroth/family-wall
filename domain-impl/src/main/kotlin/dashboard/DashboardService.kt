@@ -117,7 +117,8 @@ class DashboardService @Inject constructor(
         DashboardTodoList(list.name, list.optional, list.todos.map { todo ->
           DashboardTodo(
             title = todo.title,
-            due = todo.due?.atZone(zone)?.toLocalTime(),
+            // date-only TODOs carry UTC midnight, which is no time of day (it showed as 01:00)
+            due = todo.due?.takeUnless { todo.dueAllDay }?.atZone(zone)?.toLocalTime(),
             done = todo.doneOnThatDay,
             private = todo.privateItem,
             recurring = if (todo.recurring) RECURRING_LABEL else null,
