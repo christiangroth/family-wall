@@ -82,7 +82,7 @@ class DashboardPageTests {
         containsString("/dashboard/dashboard.css"),
         containsString("/dashboard/dashboard.js"),
         containsString("/dashboard/theme.js"),
-        containsString("aria-label=\"Termine heute\""),
+        containsString("aria-label=\"Termine\""),
         containsString("id=\"load\""),
         containsString("data-agenda-unavailable=\"Termine und TODOs aus Nextcloud konnten gerade nicht geladen werden.\""),
         containsString("id=\"wxd\""),
