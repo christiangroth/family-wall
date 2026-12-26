@@ -14,18 +14,20 @@ import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import de.chrgroth.familywall.domain.model.calendar.FetchWindow
 import de.chrgroth.familywall.adapter.out.ical.ICalParser
 import jakarta.enterprise.context.ApplicationScoped
+import mu.KLogging
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.nio.charset.StandardCharsets
+import java.time.Duration
 import java.util.Base64
 import javax.xml.parsers.DocumentBuilderFactory
 
 @ApplicationScoped
 @Suppress("TooGenericExceptionCaught")
 class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : NextcloudClientPort, CalendarObjectsPort {
-  private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
+  private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(CONNECT_TIMEOUT).build()
   private val cache = CalendarObjectsCache()
 
   @Synchronized
@@ -64,18 +66,18 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
 
   override fun start(serverUrl: String): Either<DomainError, NextcloudLoginFlow> = try {
     val response = request("POST", "$serverUrl/index.php/login/v2", "", null)
-    if (response.statusCode() !in 200..299) return NextcloudError.REMOTE_FAILURE.left()
+    if (response.statusCode() !in 200..299) return failed("login flow start at $serverUrl", "status ${response.statusCode()}")
     val json = response.body()
     NextcloudLoginFlow(jsonValue(json, "login"), jsonValue(json, "token"), jsonValue(json, "endpoint")).right()
-  } catch (_: Exception) { NextcloudError.REMOTE_FAILURE.left() }
+  } catch (e: Exception) { failed("login flow start at $serverUrl", e) }
 
   override fun poll(endpoint: String, token: String): Either<DomainError, NextcloudPollResult> = try {
     val response = request("POST", endpoint, "token=${encode(token)}", "application/x-www-form-urlencoded")
     if (response.statusCode() == 404 || response.statusCode() == 202) return NextcloudPollResult.Pending.right()
-    if (response.statusCode() !in 200..299) return NextcloudError.REMOTE_FAILURE.left()
+    if (response.statusCode() !in 200..299) return failed("login flow poll at $endpoint", "status ${response.statusCode()}")
     val json = response.body()
     NextcloudPollResult.Authorized(jsonValue(json, "loginName"), jsonValue(json, "appPassword")).right()
-  } catch (_: Exception) { NextcloudError.REMOTE_FAILURE.left() }
+  } catch (e: Exception) { failed("login flow poll at $endpoint", e) }
 
   override fun discover(serverUrl: String, loginName: String, appPassword: String): Either<DomainError, List<DiscoveredCalendar>> = try {
     val base = "$serverUrl/remote.php/dav"
@@ -86,11 +88,11 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
     val home = href(homeDoc, "calendar-home-set")
     val listing = propfind(resolve(serverUrl, home), "<d:displayname/><d:resourcetype/><c:calendar-color/><c:supported-calendar-component-set/><d:getctag/><d:sync-token/><d:owner/>", "1", auth)
     parseCalendars(listing).right()
-  } catch (_: Exception) { NextcloudError.REMOTE_FAILURE.left() }
+  } catch (e: Exception) { failed("calendar discovery at $serverUrl", e) }
 
   private fun propfind(url: String, properties: String, depth: String, auth: String) = parse(request("PROPFIND", url, """<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>$properties</d:prop></d:propfind>""", "application/xml", mapOf("Depth" to depth, "Authorization" to auth)).also { if (it.statusCode() !in 200..299) error("PROPFIND failed") }.body())
   private fun request(method: String, url: String, body: String, contentType: String?, headers: Map<String, String> = emptyMap()): HttpResponse<String> {
-    val builder = HttpRequest.newBuilder(URI(url)).header("User-Agent", "family-wall").apply { headers.forEach { (key, value) -> header(key, value) }; if (contentType != null) header("Content-Type", contentType) }
+    val builder = HttpRequest.newBuilder(URI(url)).timeout(REQUEST_TIMEOUT).header("User-Agent", "family-wall").apply { headers.forEach { (key, value) -> header(key, value) }; if (contentType != null) header("Content-Type", contentType) }
     val publisher = if (body.isEmpty()) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(body)
     return http.send(builder.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString())
   }
@@ -117,5 +119,21 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
       if (components.isEmpty()) return@mapNotNull null
       DiscoveredCalendar(href, first("displayname") ?: href.substringAfterLast('/'), first("calendar-color"), components, response.getElementsByTagNameNS("*", "owner").length > 0, first("getctag"), first("sync-token"))
     }
+  }
+
+  // Failures are logged without credentials (the exception message never carries the app password or the poll token).
+  private fun <T> failed(what: String, cause: Exception): Either<DomainError, T> {
+    logger.warn { "Nextcloud $what failed: ${cause::class.simpleName}: ${cause.message}" }
+    return NextcloudError.REMOTE_FAILURE.left()
+  }
+
+  private fun <T> failed(what: String, reason: String): Either<DomainError, T> {
+    logger.warn { "Nextcloud $what failed: $reason" }
+    return NextcloudError.REMOTE_FAILURE.left()
+  }
+
+  companion object : KLogging() {
+    private val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(10)
+    private val REQUEST_TIMEOUT: Duration = Duration.ofSeconds(30)
   }
 }

@@ -1,13 +1,18 @@
 package de.chrgroth.familywall.adapter.`in`.web.personal
 
+import arrow.core.left
 import arrow.core.right
+import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
+import de.chrgroth.familywall.domain.error.NextcloudError
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionPort
 import de.chrgroth.familywall.domain.port.weather.WeatherConnectionPort
 import io.quarkus.test.InjectMock
 import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.security.TestSecurity
 import io.restassured.RestAssured.given
+import jakarta.inject.Inject
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.equalTo
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 
@@ -19,6 +24,11 @@ class NextcloudConnectionPageTests {
 
   @InjectMock
   lateinit var weather: WeatherConnectionPort
+
+  @Inject
+  lateinit var csrfTokenService: CsrfTokenService
+
+  private val nonce = "nextcloud-connect-test-nonce"
 
   @Test
   fun `connections page is available to an authenticated user`() {
@@ -34,8 +44,23 @@ class NextcloudConnectionPageTests {
         containsString("Nicht verbunden"),
         containsString("Wetter"),
         containsString("Kein Ort gewählt"),
-        containsString("""data-connect-failed-message="Verbindung konnte nicht gestartet werden.""""),
+        containsString("""data-connect-failed-message="Nextcloud ist von der Family Wall aus nicht erreichbar."""),
+        containsString("""data-invalid-url-message="Bitte die vollständige Adresse der Nextcloud angeben"""),
+        containsString("""data-login-button="In Nextcloud anmelden""""),
         containsString("""data-pending-message="Bitte in Nextcloud anmelden. Diese Seite prüft die Verbindung…""""),
       )
   }
+
+  @Test
+  fun `failed connect reports the error code so the page can tell an invalid address from an unreachable server`() {
+    `when`(nextcloud.begin("test-user", "grolf")).thenReturn(NextcloudError.INVALID_SERVER_URL.left())
+    `when`(nextcloud.begin("test-user", "https://cloud.example.org")).thenReturn(NextcloudError.REMOTE_FAILURE.left())
+
+    connect("grolf").statusCode(400).body("error", equalTo("NEXTCLOUD-002"))
+    connect("https://cloud.example.org").statusCode(400).body("error", equalTo("NEXTCLOUD-005"))
+  }
+
+  private fun connect(serverUrl: String) =
+    given().cookie("_csrf-nonce", nonce).header("X-CSRF-Token", csrfTokenService.tokenForNonce(nonce)).formParam("serverUrl", serverUrl)
+      .`when`().post("/ui/me/connections/connect").then()
 }

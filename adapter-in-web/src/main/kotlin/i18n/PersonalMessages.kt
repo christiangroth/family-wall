@@ -501,6 +501,12 @@ interface PersonalMessages {
   fun connectionsConnectFailedMessage(): String
 
   @Message
+  fun connectionsInvalidServerUrlMessage(): String
+
+  @Message
+  fun connectionsLoginButton(): String
+
+  @Message
   fun connectionsLoginPendingMessage(): String
 
   @Message
