@@ -108,7 +108,8 @@ class WeatherService @Inject constructor(
 
     val todayDate = raw.currentTime.toLocalDate()
     val hourly = raw.hourly
-      .filter { it.time.toLocalDate() == todayDate && it.time.isAfter(raw.currentTime) }
+      // the next hours run on into tomorrow, so a late evening still shows a full row
+      .filter { it.time.isAfter(raw.currentTime) && !it.time.isAfter(raw.currentTime.plusHours(HOURLY_LOOKAHEAD_HOURS)) }
       .sortedBy { it.time }
       .map { entry ->
         HourlyWeather(
@@ -148,7 +149,8 @@ class WeatherService @Inject constructor(
         )
       }
 
-    val summary = WeatherSummaryBuilder.build(current.condition, hourly)
+    // the summary ("kein Regen" …) describes the rest of today only
+    val summary = WeatherSummaryBuilder.build(current.condition, hourly.filter { it.time.toLocalDate() == todayDate })
 
     return WeatherForecast(
       location = location,
@@ -170,5 +172,6 @@ class WeatherService @Inject constructor(
     private const val MAX_QUERY_LENGTH = 100
     private const val MAX_NAME_LENGTH = 200
     private const val FORECAST_DAYS = 3
+    private const val HOURLY_LOOKAHEAD_HOURS = 24L
   }
 }
