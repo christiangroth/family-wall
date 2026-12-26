@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.out.nextcloud
 
+import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
@@ -10,7 +11,7 @@ class NextcloudHttpAdapterTests {
   fun `parses multistatus calendar data through existing parser`() {
     val xml = javaClass.getResourceAsStream("/nextcloud-calendar-data.xml")!!.use { it.readBytes() }
     val document = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(xml.inputStream())
-    val adapter = NextcloudHttpAdapter()
+    val adapter = NextcloudHttpAdapter(NoTokens)
 
     val events = adapter.parseCalendarObjects(document, CalendarObjectKind.VEVENT)
     val tasks = adapter.parseCalendarObjects(document, CalendarObjectKind.VTODO)
@@ -24,7 +25,7 @@ class NextcloudHttpAdapterTests {
     val xml = javaClass.getResourceAsStream("/nextcloud-calendar-propfind.xml")!!.use { it.readBytes() }
     val document = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder().parse(xml.inputStream())
 
-    val calendars = NextcloudHttpAdapter().parseCalendars(document)
+    val calendars = NextcloudHttpAdapter(NoTokens).parseCalendars(document)
 
     assertThat(calendars).hasSize(2)
     assertThat(calendars[0].name).isEqualTo("Work")
@@ -40,10 +41,15 @@ class NextcloudHttpAdapterTests {
   @Test
   fun `reads login flow values with escaped slashes as Nextcloud sends them`() {
     val body = """{"poll":{"token":"t\/1","endpoint":"https:\/\/cloud.example.org\/login\/v2\/poll"},"login":"https:\/\/cloud.example.org\/login\/v2\/flow\/abc"}"""
-    val adapter = NextcloudHttpAdapter()
+    val adapter = NextcloudHttpAdapter(NoTokens)
 
     assertThat(adapter.jsonValue(body, "endpoint")).isEqualTo("https://cloud.example.org/login/v2/poll")
     assertThat(adapter.jsonValue(body, "login")).isEqualTo("https://cloud.example.org/login/v2/flow/abc")
     assertThat(adapter.jsonValue(body, "token")).isEqualTo("t/1")
+  }
+
+  private object NoTokens : TokenEncryptionPort {
+    override fun encrypt(plaintext: String) = error("not used")
+    override fun decrypt(ciphertext: String) = error("not used")
   }
 }
