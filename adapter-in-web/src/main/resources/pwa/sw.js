@@ -36,6 +36,9 @@ var SHELL_URLS = [
   '/webjars/marked/lib/marked.umd.js'
 ];
 var SHELL_PATH = /^\/(dashboard|icons|webjars)\/|^\/[\w-]+\.(css|js|svg|png|woff2)$/;
+// Scripts and styles change with every release and must match the page and API of that release: always ask the network
+// first and fall back to the cache only offline. Fonts and icons rarely change and are answered from the cache right away.
+var CODE_PATH = /\.(js|css)$/;
 var NEVER_HANDLED_PATH = /^\/(api|q|login|logout)(\/|$)|^\/sw\.js$|^\/manifest\.webmanifest$/;
 
 self.addEventListener('install', function (event) {
@@ -82,10 +85,31 @@ self.addEventListener('fetch', function (event) {
     }));
     return;
   }
+  if (CODE_PATH.test(url.pathname)) {
+    event.respondWith(networkFirst(request));
+    return;
+  }
   if (SHELL_PATH.test(url.pathname)) {
     event.respondWith(staleWhileRevalidate(event, request));
   }
 });
+
+function networkFirst(request) {
+  return caches.open(CACHE_NAME).then(function (cache) {
+    return fetch(request).then(function (response) {
+      if (response.ok && response.type === 'basic') {
+        return cache.put(request, response.clone()).then(function () {
+          return response;
+        });
+      }
+      return response;
+    }).catch(function () {
+      return cache.match(request).then(function (cached) {
+        return cached || Response.error();
+      });
+    });
+  });
+}
 
 // Answer from the versioned cache right away and refresh the entry in the background, so the wall starts instantly and
 // still picks up asset changes within one release.
