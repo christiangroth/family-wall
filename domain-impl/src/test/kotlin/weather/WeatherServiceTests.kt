@@ -84,7 +84,7 @@ class WeatherServiceTests {
   )
 
   @Test
-  fun `getWeather maps current, remaining today hourly, today sun times, 3 days and summary`() {
+  fun `getWeather maps current, the next 24 hours, today sun times, 3 days and summary`() {
     every { repository.find(owner.id) } returns munich
     every { client.fetchForecast(munich.latitude, munich.longitude) } returns sampleRawForecast().right()
 
@@ -97,7 +97,7 @@ class WeatherServiceTests {
     assertThat(forecast.today?.maxTemperatureCelsius).isEqualTo(5.0)
     assertThat(forecast.today?.sunrise).isEqualTo(LocalDateTime.of(2026, 12, 22, 8, 3))
     assertThat(forecast.today?.sunset).isEqualTo(LocalDateTime.of(2026, 12, 22, 16, 20))
-    assertThat(forecast.hourly.map { it.time.hour }).containsExactly(11, 17)
+    assertThat(forecast.hourly.map { it.time.hour }).containsExactly(11, 17, 8)
     assertThat(forecast.days.map { it.date }).containsExactly(
       LocalDate.of(2026, 12, 23),
       LocalDate.of(2026, 12, 24),
