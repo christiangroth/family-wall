@@ -67,7 +67,7 @@ Review focuses on:
 - [ ] **No business logic in templates** – logic belongs in backend, presentation in resource class
 - [ ] **User feedback** – actions have visible feedback (loading states, success/error messages)
 - [ ] **Accessibility** – semantic HTML, keyboard navigation, ARIA labels where needed
-- [ ] **No inline styles** – use CSS component classes from `layout.html`
+- [ ] **No inline styles** – use CSS component classes from `dashboard/shell.css`
 
 ## Review Process
 

@@ -1,7 +1,8 @@
-{#include layout.html}
+{#include shell.html}
+    {#back}<a href="/ui/me" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToSettings()}</a>{/back}
     {#title}{appName} – {title}{/title}
     {#content}
-    <div class="app-page-container py-4 px-3 px-md-4">
+    <div class="app-page-container">
         <div id="docs-rendered" class="docs-content"></div>
         <textarea id="docs-raw" class="d-none">{markdownContent}</textarea>
     </div>

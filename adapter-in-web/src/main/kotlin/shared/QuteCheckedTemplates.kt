@@ -2,6 +2,7 @@ package de.chrgroth.familywall.adapter.`in`.web
 
 import de.chrgroth.familywall.adapter.`in`.web.device.DeviceView
 import de.chrgroth.familywall.adapter.`in`.web.device.ViewPresetView
+import de.chrgroth.familywall.adapter.`in`.web.personal.PlanBackTarget
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanPageView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PlanningView
 import de.chrgroth.familywall.adapter.`in`.web.personal.PushPageView
@@ -69,7 +70,7 @@ object PersonalTemplates {
   external fun overview(planning: PlanningView): TemplateInstance
 
   @JvmStatic
-  external fun plan(view: PlanPageView): TemplateInstance
+  external fun plan(view: PlanPageView, back: PlanBackTarget): TemplateInstance
 
   @JvmStatic
   external fun `plan$plan_body`(view: PlanPageView): TemplateInstance

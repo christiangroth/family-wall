@@ -29,13 +29,18 @@ function initThemeToggle() {
     if (toggle) {
         toggle.addEventListener('click', function () {
             var next = currentTheme() === 'dark' ? 'light' : 'dark';
+            // pages in the new design load /dashboard/theme.js, which owns the choice (and stops following the OS once one is made)
+            if (window.__setTheme) {
+                window.__setTheme(next);
+                return;
+            }
             applyTheme(next);
             setStoredTheme(next);
         });
     }
 
     // Follow OS/browser theme changes live, but only as long as the user has not manually overridden it
-    if (window.matchMedia) {
+    if (window.matchMedia && !window.__setTheme) {
         window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function (event) {
             if (!getStoredTheme()) {
                 applyTheme(event.matches ? 'light' : 'dark');

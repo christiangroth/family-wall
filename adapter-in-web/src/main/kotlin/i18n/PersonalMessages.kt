@@ -92,7 +92,10 @@ interface PersonalMessages {
   // -- personal area & projects ---------------------------------------------------
 
   @Message
-  fun personalAreaBreadcrumbLabel(): String
+  fun adminCardTitle(): String
+
+  @Message
+  fun adminCardDescription(): String
 
   @Message
   fun personalAreaHeading(): String
@@ -432,9 +435,6 @@ interface PersonalMessages {
   fun connectionsCardDescription(): String
 
   @Message
-  fun connectionsBreadcrumbLabel(): String
-
-  @Message
   fun connectionsHeading(): String
 
   @Message
@@ -622,9 +622,6 @@ interface PersonalMessages {
   fun planPageDescription(): String
 
   @Message
-  fun planBackToDashboard(): String
-
-  @Message
   fun planCardDescription(): String
 
   // -- device views and device tokens ---------------------------------------------
@@ -768,9 +765,6 @@ interface PersonalMessages {
 
   @Message
   fun pushCardDescription(): String
-
-  @Message
-  fun pushBreadcrumbLabel(): String
 
   @Message
   fun pushHeading(): String

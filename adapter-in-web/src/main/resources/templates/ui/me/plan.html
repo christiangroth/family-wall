@@ -10,6 +10,7 @@
 <script src="/dashboard/theme.js"></script>
 <title>{personal:planPageTitle()}</title>
 <link rel="preload" href="/dashboard/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/dashboard/base.css">
 <link rel="stylesheet" href="/dashboard/dashboard.css">
 <link rel="stylesheet" href="/dashboard/planning.css">
 </head>
@@ -26,15 +27,17 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 <header class="plan-head">
-  <a href="/ui/dashboard" class="hb" data-testid="plan-back-link">← {personal:planBackToDashboard()}</a>
+  <a href="{back.href}" class="hb" data-testid="back-link">← {#if back.isDashboard}{msg:backToDashboard()}{#else}{msg:backToSettings()}{/if}</a>
+  <button type="button" class="tb" id="theme-toggle" data-testid="theme-toggle-button" title="{msg:themeToggleTitle()}" aria-label="{msg:themeToggleAriaLabel()}"><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
   <div>
     <h1>{personal:planPageTitle()}</h1>
     <p>{personal:planPageDescription()}</p>
   </div>
-  <a href="/ui/me" class="plan-sub" data-testid="breadcrumb-personal-area">{personal:personalAreaBreadcrumbLabel()}</a>
 </header>
 <div id="plan-msg" class="plan-msg" role="status" aria-live="polite" hidden></div>
 <main id="plan-body" class="plan-grid">
