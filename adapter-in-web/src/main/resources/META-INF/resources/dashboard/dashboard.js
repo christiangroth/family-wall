@@ -35,13 +35,22 @@ fetch('/api/dashboard?from=' + isoDay(t0) + '&to=' + isoDay(t1), { headers: { Ac
   .then(start)
   .catch(err => {
     if (err.message === 'unauthenticated') return;
+    console.error(err);
     const m = document.querySelector('main');
     m.textContent = m.dataset.loadError || 'Error';
     m.classList.add('loaderr');
+    /* the installed web app has no address bar: always leave a way out */
+    if (m.dataset.wall !== 'true') {
+      const out = document.createElement('p');
+      out.innerHTML = '<a class="btn" href="/ui/me">Einstellungen</a>';
+      out.prepend(Object.assign(document.createElement("a"), { className: "btn", href: location.pathname + location.search, textContent: "Neu laden" }), " ");
+      m.append(out);
+    }
   });
 })();
 
 function start(W) {
+const wall = document.querySelector('main').dataset.wall === 'true';
 if (W.agendaUnavailable) {
   const hint = document.createElement('p');
   hint.className = 'agendahint';
