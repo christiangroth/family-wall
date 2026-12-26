@@ -56,7 +56,16 @@ data class DashboardEventDto(
 
 @RegisterForReflection
 @JsonInclude(JsonInclude.Include.NON_NULL)
-data class DashboardAllDayDto(val title: String?, val calendar: String, val private: Boolean?)
+data class DashboardAllDayDto(
+  val title: String?,
+  val calendar: String,
+  val private: Boolean?,
+  val description: String? = null,
+  val location: String? = null,
+  val url: String? = null,
+  val from: String? = null,
+  val to: String? = null,
+)
 
 @RegisterForReflection
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -194,7 +203,8 @@ object DashboardDtoMapper {
 
   private fun event(e: DashboardEvent) = DashboardEventDto(time(e.start), time(e.end), e.title, e.calendar, flag(e.private), e.id, e.description, e.location, e.url, e.recurring)
 
-  private fun allDay(a: DashboardAllDayEvent) = DashboardAllDayDto(a.title, a.calendar, flag(a.private))
+  private fun allDay(a: DashboardAllDayEvent) =
+    DashboardAllDayDto(a.title, a.calendar, flag(a.private), a.description, a.location, a.url, a.firstDay?.toString(), a.lastDay?.toString())
 
   private fun todo(t: DashboardTodo) = DashboardTodoDto(t.title, t.due?.let(::time), t.done, flag(t.private), t.recurring, t.overdue, t.id, t.description, t.url)
 

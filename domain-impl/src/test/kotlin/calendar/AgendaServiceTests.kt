@@ -61,6 +61,26 @@ class AgendaServiceTests {
   }
 
   @Test
+  fun `a multi-day all-day event ends with the day before its exclusive end date, also east of UTC`() {
+    val previous = java.util.TimeZone.getDefault()
+    java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Berlin"))
+    try {
+      prepare()
+      val localToday = LocalDate.now(ZoneId.of("Europe/Berlin"))
+      // DTSTART;VALUE=DATE two days ago, DTEND;VALUE=DATE tomorrow (exclusive): the last day is today
+      val trip = FetchedICalEvent("Kurzurlaub", localToday.minusDays(2).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), localToday.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), isAllDay = true)
+      every { calendars.fetch(connection, "events", CalendarObjectKind.VEVENT, any()) } returns listOf(CalendarObject.Event(trip)).right()
+      every { calendars.fetch(connection, "tasks", CalendarObjectKind.VTODO, any()) } returns emptyList<CalendarObject>().right()
+
+      val days = service.getAgenda("alice", localToday, localToday.plusDays(1)).getOrNull()!!.days
+
+      assertThat(days.map { day -> day.events.map { it.title } }).containsExactly(listOf("Kurzurlaub"), emptyList())
+    } finally {
+      java.util.TimeZone.setDefault(previous)
+    }
+  }
+
+  @Test
   fun `private calendar and private class strip all item text in domain result`() {
     prepare()
     val at = today.atStartOfDay(zone).toInstant()

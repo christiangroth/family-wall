@@ -18,6 +18,7 @@ import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 @ApplicationScoped
 class AgendaService(
@@ -49,7 +50,7 @@ class AgendaService(
         val privateCalendar = assignment.alwaysPrivate
         when (assignment.role) {
           CalendarRole.EVENTS -> objects.filterIsInstance<CalendarObject.Event>().map { it.value }
-            .filter { it.start < date.plusDays(1).atStartOfDay(zone).toInstant() && it.end > date.atStartOfDay(zone).toInstant() }
+            .filter { it.occursOn(date, zone) }
             .forEach { event ->
               val privateItem = privateCalendar || event.isPrivate
               events += AgendaEvent(event.start, event.end, event.isAllDay, event.title.takeUnless { privateItem }, event.description.takeUnless { privateItem }, event.location.takeUnless { privateItem }, event.url.takeUnless { privateItem }, assignment.calendar.name, assignment.calendar.color, privateItem)
@@ -72,6 +73,17 @@ class AgendaService(
     }
     return Agenda(from, to, days).right()
   }
+
+  // All-day events carry their dates as UTC midnight and an exclusive end (RFC 5545): compare dates, not instants, otherwise the
+  // end date ("DTEND;VALUE=DATE:20261227" for an event up to the 26th) leaks into the next local day as 01:00.
+  private fun FetchedICalEvent.occursOn(date: LocalDate, zone: ZoneId): Boolean =
+    if (isAllDay) {
+      val first = start.atZone(ZoneOffset.UTC).toLocalDate()
+      val endExclusive = end.atZone(ZoneOffset.UTC).toLocalDate().let { if (it.isAfter(first)) it else first.plusDays(1) }
+      !date.isBefore(first) && date.isBefore(endExclusive)
+    } else {
+      start < date.plusDays(1).atStartOfDay(zone).toInstant() && end > date.atStartOfDay(zone).toInstant()
+    }
 
   private companion object {
     const val MAX_DAYS_AHEAD = 28L

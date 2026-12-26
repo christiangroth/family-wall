@@ -125,7 +125,12 @@ class DashboardService @Inject constructor(
   private fun mapAgenda(agenda: Agenda, baselines: Map<LocalDate, DashboardBaseline>): List<DashboardDay> {
     val zone = clock.zone
     return agenda.days.map { day ->
-      val allDay = day.events.filter { it.allDay }.map { DashboardAllDayEvent(it.title, it.calendarName, it.privateItem) }
+      val allDay = day.events.filter { it.allDay }.map { event ->
+        // all-day dates are UTC midnight with an exclusive end
+        val first = event.start.atZone(java.time.ZoneOffset.UTC).toLocalDate()
+        val last = event.end.atZone(java.time.ZoneOffset.UTC).toLocalDate().minusDays(1).let { if (it.isBefore(first)) first else it }
+        DashboardAllDayEvent(event.title, event.calendarName, event.privateItem, event.description, event.location, event.url, first, last)
+      }
       val events = day.events.filterNot { it.allDay }.map { event ->
         DashboardEvent(
           start = event.start.atZone(zone).toLocalTime(),

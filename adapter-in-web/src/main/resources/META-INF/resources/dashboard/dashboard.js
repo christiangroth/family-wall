@@ -194,7 +194,13 @@ function renderEvents(i) {
   // open = not over yet (today), every event of another day
   const open = today ? list.filter(e => mins(e.end) > nowMin).length : list.length;
   let h = `<div class="ph"><h2>${title}</h2>${ratio(open, list.length, 'Terminen')}</div>`;
-  if (D.allDay.length) h += `<div class="allday">${D.allDay.map(a => `<span class="chip"${a.private ? '' : ` title="${esc(a.title)}"`}><span class="dot ${calCls(a.calendar)}"></span>${a.private ? ic('lock') : `<span class="ct">${esc(a.title)}</span>`}<span class="sr">ganztägig</span></span>`).join('')}</div>`;
+  // all-day chips open the same details as timed events (private ones stay closed)
+  Object.keys(REG).forEach(k => k[0] === 'a' && delete REG[k]);
+  if (D.allDay.length) h += `<div class="allday">${D.allDay.map((a, j) => {
+    if (a.private) return `<span class="chip"><span class="dot ${calCls(a.calendar)}"></span>${ic('lock')}<span class="sr">ganztägig</span></span>`;
+    REG['a' + j] = { kind: 'a', item: a, day: i };
+    return `<span class="chip" data-k="a${j}" title="${esc(a.title)}"><span class="dot ${calCls(a.calendar)}"></span><button type="button" class="ct open" aria-haspopup="dialog" aria-expanded="false">${esc(a.title)}<span class="sr"> ganztägig</span></button></span>`;
+  }).join('')}</div>`;
   h += `<ul class="evs">`;
   let marked = false;
   Object.keys(REG).forEach(k => k[0] === 'e' && delete REG[k]);
@@ -426,7 +432,10 @@ function popHtml(r) {
   const x = r.item, o = dayObj(r.day), pf = (icon, html, cls) => `<div class="pf ${cls||''}">${icon}<span>${html}</span></div>`;
   const dl = o.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   let h = `<span class="grab"></span><button type="button" class="pcl" aria-label="Schließen">${ic('x')}</button><h2 id="pop-t">${esc(x.title)}</h2>`;
-  if (r.kind === 'e') {
+  if (r.kind === 'a') {
+    const span = x.from && x.to && x.from !== x.to ? ` · <b>${dm(x.from)}–${dm(x.to)}</b>` : '';
+    h += pf(ic('clock'), `${dl} · <b>ganztägig</b>${span}`) + pf(`<span class="dot ${calCls(x.calendar)}"></span>`, `Kalender ${esc(x.calendar)}`);
+  } else if (r.kind === 'e') {
     h += pf(ic('clock'), `${dl} · <b>${x.start}–${x.end}</b>`) + pf(`<span class="dot ${calCls(x.calendar)}"></span>`, `Kalender ${esc(x.calendar)}`);
   } else {
     h += pf(ic('clock'), `${dl} · <b>${x.due ? x.due + ' Uhr' : 'ohne Uhrzeit'}</b>`) + pf(ic('list'), `Liste ${esc(r.list)}`);
