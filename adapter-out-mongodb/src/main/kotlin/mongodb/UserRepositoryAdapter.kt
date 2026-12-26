@@ -12,28 +12,32 @@ import jakarta.enterprise.context.ApplicationScoped
 import java.time.Instant
 import java.util.UUID
 
+/** Users in MongoDB; reads go through a short-lived [UserCache] that every write here clears. */
 @ApplicationScoped
 class UserRepositoryAdapter(
   private val userDocumentRepository: UserDocumentRepository,
   private val mongoQueryMetrics: MongoQueryMetrics,
 ) : UserRepositoryPort {
+  private val cache = UserCache()
 
-  override fun findById(id: UserId): User? =
+  override fun findById(id: UserId): User? = cache.byId(id.value) {
     mongoQueryMetrics.timed("app_user.findById") {
       userDocumentRepository.findById(id.value)?.toDomain()
     }
+  }
 
-  override fun findByUsername(username: Username): User? =
+  override fun findByUsername(username: Username): User? = cache.byUsername(username.value) {
     mongoQueryMetrics.timed("app_user.findByUsername") {
       userDocumentRepository.find(USERNAME_FIELD, username.value).firstResult()?.toDomain()
     }
+  }
 
   override fun findAll(): List<User> =
     mongoQueryMetrics.timed("app_user.findAll") {
       userDocumentRepository.listAll().map { it.toDomain() }
     }
 
-  override fun save(user: User) {
+  override fun save(user: User) = writing {
     mongoQueryMetrics.timed("app_user.save") {
       val doc = user.toDocument()
       userDocumentRepository.mongoCollection().replaceOne(
@@ -44,7 +48,7 @@ class UserRepositoryAdapter(
     }
   }
 
-  override fun delete(id: UserId) {
+  override fun delete(id: UserId) = writing {
     mongoQueryMetrics.timed("app_user.delete") {
       userDocumentRepository.mongoCollection().deleteOne(
         Filters.eq(ID_FIELD, id.value),
@@ -52,7 +56,7 @@ class UserRepositoryAdapter(
     }
   }
 
-  override fun backfillCreatedAtAndActive() {
+  override fun backfillCreatedAtAndActive() = writing {
     mongoQueryMetrics.timed("app_user.backfillCreatedAtAndActive") {
       userDocumentRepository.mongoCollection().updateMany(
         Filters.exists(CREATED_AT_FIELD, false),
@@ -68,7 +72,7 @@ class UserRepositoryAdapter(
     }
   }
 
-  override fun backfillUserIds() {
+  override fun backfillUserIds() = writing {
     mongoQueryMetrics.timed("app_user.backfillUserIds") {
       val docsToMigrate = userDocumentRepository.listAll()
         .filterNot { runCatching { UUID.fromString(it.id) }.isSuccess }
@@ -85,6 +89,14 @@ class UserRepositoryAdapter(
         userDocumentRepository.persist(migratedDoc)
         userDocumentRepository.mongoCollection().deleteOne(Filters.eq(ID_FIELD, legacyDoc.id))
       }
+    }
+  }
+
+  private fun writing(write: () -> Unit) {
+    try {
+      write()
+    } finally {
+      cache.invalidate()
     }
   }
 

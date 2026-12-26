@@ -14,6 +14,7 @@ import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -33,6 +34,8 @@ class CalendarObjectsFetcherTests {
   }
 
   private fun fetcher(transport: DavTransport = server) = CalendarObjectsFetcher(transport, executor, clock, Duration.ofSeconds(45))
+  private fun staleFetcher(background: Executor) =
+    CalendarObjectsFetcher(server, executor, clock, Duration.ofSeconds(45), maxStale = Duration.ofMinutes(10), refreshExecutor = background)
   private fun FakeNextcloud.requestsBy(method: String) = requests.count { it.startsWith(method) }
 
   @Test
@@ -122,6 +125,113 @@ class CalendarObjectsFetcherTests {
     val result = fetcher(parallel).fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks, birthdays))
 
     assertThat(result).hasSize(3)
+  }
+
+  @Test
+  fun `cached data within the max age is answered right away and checked in the background`() {
+    val background = CopyOnWriteArrayList<Runnable>()
+    val fetcher = staleFetcher { background += it }
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks))
+    server.requests.clear()
+    clock.advance(Duration.ofMinutes(5))
+    server.ctags["/remote.php/dav/calendars/alice/tasks/"] = "changed"
+
+    val stale = fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks))
+
+    assertThat(stale.getValue(tasks)).hasSize(3)
+    assertThat(server.requests).isEmpty()
+    assertThat(background).hasSize(1)
+
+    background.single().run()
+
+    assertThat(server.requests).containsExactlyInAnyOrder("PROPFIND 1 /remote.php/dav/calendars/alice/", "REPORT 1 /remote.php/dav/calendars/alice/tasks/")
+  }
+
+  @Test
+  fun `only one background refresh per owner and batch runs at a time`() {
+    val background = CopyOnWriteArrayList<Runnable>()
+    val fetcher = staleFetcher { background += it }
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks))
+    clock.advance(Duration.ofMinutes(1))
+
+    repeat(3) { fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks)) }
+    assertThat(background).hasSize(1)
+
+    background.single().run()
+    clock.advance(Duration.ofMinutes(1))
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks))
+
+    assertThat(background).hasSize(2)
+  }
+
+  @Test
+  fun `no background check while the ctags are fresh`() {
+    val background = CopyOnWriteArrayList<Runnable>()
+    val fetcher = staleFetcher { background += it }
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events))
+    clock.advance(Duration.ofSeconds(30))
+
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events))
+
+    assertThat(background).isEmpty()
+  }
+
+  @Test
+  fun `data older than the max age blocks the request until Nextcloud answered`() {
+    val background = CopyOnWriteArrayList<Runnable>()
+    val fetcher = staleFetcher { background += it }
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks))
+    server.requests.clear()
+    clock.advance(Duration.ofMinutes(11))
+    server.ctags["/remote.php/dav/calendars/alice/tasks/"] = "changed"
+
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events, tasks))
+
+    assertThat(background).isEmpty()
+    assertThat(server.requests).containsExactlyInAnyOrder("PROPFIND 1 /remote.php/dav/calendars/alice/", "REPORT 1 /remote.php/dav/calendars/alice/tasks/")
+  }
+
+  @Test
+  fun `a failing background refresh is only logged and the next one may run`() {
+    val background = CopyOnWriteArrayList<Runnable>()
+    val fetcher = staleFetcher { background += it }
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events))
+    clock.advance(Duration.ofMinutes(1))
+    server.failing += "/remote.php/dav/calendars/alice/"
+    server.failing += "/remote.php/dav/calendars/alice/personal/"
+
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events))
+    background.single().run()
+    fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events))
+
+    assertThat(background).hasSize(2)
+  }
+
+  @Test
+  fun `concurrent batches of one owner share one load`() {
+    val reportStarted = CountDownLatch(1)
+    val release = CountDownLatch(1)
+    val slow = DavTransport { method, url, body, headers ->
+      if (method == "REPORT") {
+        reportStarted.countDown()
+        check(release.await(5, TimeUnit.SECONDS)) { "not released" }
+      }
+      server.send(method, url, body, headers)
+    }
+    val fetcher = fetcher(slow)
+    val pool = Executors.newFixedThreadPool(2)
+    try {
+      val first = pool.submit<Map<FetchRequest, *>> { fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events)) }
+      check(reportStarted.await(5, TimeUnit.SECONDS))
+      val second = pool.submit<Map<FetchRequest, *>> { fetcher.fetchAll("alice", "https://cloud", "Basic x", listOf(events)) }
+      release.countDown()
+
+      assertThat(first.get(5, TimeUnit.SECONDS)).containsKey(events)
+      assertThat(second.get(5, TimeUnit.SECONDS)).containsKey(events)
+      assertThat(server.requests).containsExactly("PROPFIND 1 /remote.php/dav/calendars/alice/", "REPORT 1 /remote.php/dav/calendars/alice/personal/")
+    } finally {
+      pool.shutdownNow()
+    }
   }
 
   @Test
