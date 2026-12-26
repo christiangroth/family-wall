@@ -1,3 +1,13 @@
+# 0.36.12 (2026.12.26)
+
+## Bugfixes / Chore
+* Der Hell/Dunkel-Schalter der Tagesübersicht wechselt das Farbschema wieder sofort.
+* Nach einem Update zeigt die Web-App die neue Version schon beim ersten Öffnen.
+
+
+
+---
+
 # 0.36.11 (2026.12.26)
 
 ## Bugfixes / Chore
