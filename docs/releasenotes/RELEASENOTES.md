@@ -1,3 +1,12 @@
+# 0.36.14 (2026.12.26)
+
+## Bugfixes / Chore
+* Termine und TODOs aus Nextcloud werden wieder geladen.
+
+
+
+---
+
 # 0.36.13 (2026.12.26)
 
 ## Bugfixes / Chore
