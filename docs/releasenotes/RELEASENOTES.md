@@ -1,3 +1,13 @@
+# 0.39.0 (2026.12.26)
+
+## New Features
+* Tablets zeigen die Tagesübersicht wie das Handy mit der Tab-Leiste unten (Heute, Woche, Fokus, Status), auch im Querformat.
+* Ohne eingerichtete Systeme zeigt die Systeme-Kachel einen Hinweis mit Link zur Grafana-Verbindung statt einer leeren Fläche.
+
+
+
+---
+
 # 0.38.4 (2026.12.26)
 
 ## Bugfixes / Chore
