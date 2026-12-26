@@ -209,12 +209,17 @@ const LD = {};
   LD.sum(0);
 })();
 
+/* tile counters: only "open/total" is visible, the meaning is spelled out for screen readers */
+const ratio = (open, total, noun) => `<span class="ratio"><span aria-hidden="true"><b>${open}</b>/${total}</span><span class="sr">${open} von ${total} ${noun} offen</span></span>`;
+
 /* events (re-rendered per selected day) */
 function renderEvents(i) {
   const D = dayData(i), today = i === 0, list = D.events;
-  const title = today ? 'Termine heute' : `Termine <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
-  let h = `<div class="ph"><h2>${title}</h2><span><b>${list.length}</b> ${list.length === 1 ? 'Termin' : 'Termine'}</span></div>`;
-  if (D.allDay.length) h += `<div class="allday">${D.allDay.map(a => `<span class="chip"${a.private ? '' : ` title="${esc(a.title)}"`}><span class="dot ${calCls(a.calendar)}"></span>${a.private ? ic('lock') : `<span class="ct">${esc(a.title)}</span>`}<small>ganztägig</small></span>`).join('')}</div>`;
+  const title = today ? 'Termine' : `Termine <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
+  // open = not over yet (today), every event of another day
+  const open = today ? list.filter(e => mins(e.end) > nowMin).length : list.length;
+  let h = `<div class="ph"><h2>${title}</h2>${ratio(open, list.length, 'Terminen')}</div>`;
+  if (D.allDay.length) h += `<div class="allday">${D.allDay.map(a => `<span class="chip"${a.private ? '' : ` title="${esc(a.title)}"`}><span class="dot ${calCls(a.calendar)}"></span>${a.private ? ic('lock') : `<span class="ct">${esc(a.title)}</span>`}<span class="sr">ganztägig</span></span>`).join('')}</div>`;
   h += `<ul class="evs">`;
   let marked = false;
   Object.keys(REG).forEach(k => k[0] === 'e' && delete REG[k]);
@@ -240,7 +245,7 @@ function renderTodos(i) {
   todoDay = i;
   const today = i === 0, lists = dayData(i).lists, ro = document.documentElement.hasAttribute('data-readonly');
   const all = lists.flatMap(l => l.todos);
-  const done = all.filter(t => t.done).length, over = all.filter(t => t.overdue).length;
+  const done = all.filter(t => t.done).length;
   const shown = l => hideDone ? l.todos.filter(t => !t.done).length : l.todos.length;
   const visible = lists.map((l, k) => ({ l, k })).filter(x => !hideDone || shown(x.l) > 0);
   const wgt = x => x.l.collapsed ? 1.6 : shown(x.l) + 2;
@@ -262,11 +267,11 @@ function renderTodos(i) {
   const list = x => {
     const l = x.l, k = x.k, n = l.todos.length, d = l.todos.filter(t => t.done).length, open = !l.collapsed;
     return `<section class="list ${open?'open':''} ${l.collapsed?'coll':''}"><button class="lh" aria-expanded="${open}" aria-controls="tl${k}"><span>${esc(l.name)}</span>` +
-      `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : (today ? `${d} von ${n}` : n)}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map((t, j) => hideDone && t.done ? '' : row(t, l, k, j)).join('')}</ul></section>`;
+      `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : `${n - d}/${n}`}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map((t, j) => hideDone && t.done ? '' : row(t, l, k, j)).join('')}</ul></section>`;
   };
   const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`;
-  const title = today ? 'TODOs heute' : `TODOs <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
-  const meta = today ? `<b>${done}</b> von ${all.length} erledigt${over ? ` · <b style="color:var(--accent)">${over}</b> überfällig` : ''}` : `<b>${openTodos(lists)}</b> TODOs`;
+  const title = today ? 'Aufgaben' : `Aufgaben <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
+  const meta = ratio(all.length - done, all.length, 'Aufgaben');
   const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}<span>Erledigte</span></button>`;
   document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2><span class="tmeta">${meta}</span>${tog}</div>${colHtml}`;
 }
@@ -578,8 +583,8 @@ showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1])
     document.querySelectorAll('.nb').forEach(b => b.setAttribute('aria-disabled', (+b.dataset.d < 0 ? i === 0 : i === N - 1)));
     closePop(false);
     renderEvents(i); renderTodos(i);
-    document.getElementById('events').setAttribute('aria-label', today ? 'Termine heute' : 'Termine ' + longDate(o));
-    document.getElementById('todos').setAttribute('aria-label', today ? 'TODOs heute' : 'TODOs ' + longDate(o));
+    document.getElementById('events').setAttribute('aria-label', today ? 'Termine' : 'Termine ' + longDate(o));
+    document.getElementById('todos').setAttribute('aria-label', today ? 'Aufgaben' : 'Aufgaben ' + longDate(o));
     document.querySelectorAll('[data-i]').forEach(b => {
       const on = +b.dataset.i === i;
       b.setAttribute('aria-pressed', on);
