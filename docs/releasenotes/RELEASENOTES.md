@@ -1,3 +1,12 @@
+# 0.38.4 (2026.12.26)
+
+## Bugfixes / Chore
+* Die Wetter-Stunden reichen über Mitternacht hinaus, abends folgen die ersten Stunden von morgen.
+
+
+
+---
+
 # 0.38.3 (2026.12.26)
 
 ## Bugfixes / Chore
