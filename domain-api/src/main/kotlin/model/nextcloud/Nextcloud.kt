@@ -14,7 +14,20 @@ data class DiscoveredCalendar(
   val shared: Boolean,
   val ctag: String?,
   val syncToken: String?,
-)
+) {
+  /** Identifies an assignment: a calendar that holds events and TODOs is assigned once per component (same [uri]). */
+  val key: String get() = uri + "#" + components.sorted().joinToString(",")
+
+  /** The component this entry stands for when a mixed calendar was split, otherwise null. */
+  val splitComponent: String? get() = components.singleOrNull()?.takeIf { it in SPLIT_COMPONENTS }
+
+  /** A TODO list (holds TODOs but no events); everything else is listed with the calendars. */
+  val todoList: Boolean get() = "VTODO" in components && "VEVENT" !in components
+
+  companion object {
+    val SPLIT_COMPONENTS = setOf("VEVENT", "VTODO")
+  }
+}
 
 data class CalendarAssignment(val calendar: DiscoveredCalendar, val role: CalendarRole, val alwaysPrivate: Boolean)
 data class NextcloudConnection(

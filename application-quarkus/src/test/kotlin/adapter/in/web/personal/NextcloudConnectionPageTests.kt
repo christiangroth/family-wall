@@ -4,6 +4,9 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 import de.chrgroth.familywall.domain.error.NextcloudError
+import de.chrgroth.familywall.domain.model.nextcloud.CalendarAssignment
+import de.chrgroth.familywall.domain.model.nextcloud.CalendarRole
+import de.chrgroth.familywall.domain.model.nextcloud.DiscoveredCalendar
 import de.chrgroth.familywall.domain.model.nextcloud.NewCalendarRole
 import de.chrgroth.familywall.domain.model.nextcloud.NextcloudStatus
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
@@ -17,6 +20,7 @@ import jakarta.inject.Inject
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.not
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 
@@ -86,6 +90,26 @@ class NextcloudConnectionPageTests {
     given().`when`().get("/ui/me/connections").then()
       .statusCode(200)
       .body(containsString("id=\"nc-discover\""), not(containsString("data-resume-url")))
+  }
+
+  @Test
+  fun `calendars and TODO lists are listed in separate groups with their own choices`() {
+    val events = DiscoveredCalendar("personal", "Persönlich", null, setOf("VEVENT"), false, null, null)
+    val todos = events.copy(components = setOf("VTODO"))
+    `when`(nextcloud.get("test-user")).thenReturn(
+      NextcloudConnectionView(
+        "https://cloud.example.org", "chris", NextcloudStatus.CONNECTED,
+        listOf(CalendarAssignment(events, CalendarRole.EVENTS, false), CalendarAssignment(todos, CalendarRole.TODOS, true)), NewCalendarRole.SHOW, null,
+      ).right(),
+    )
+    `when`(weather.getLocation("test-user")).thenReturn(null.right())
+
+    val html = given().`when`().get("/ui/me/connections").then().statusCode(200).extract().asString()
+    val calendars = html.substringAfter(">Kalender</h3>").substringBefore(">TODO-Listen</h3>")
+    val lists = html.substringAfter(">TODO-Listen</h3>").substringBefore("</table>")
+
+    assertThat(calendars).contains("""data-key="personal#VEVENT"""", """value="BIRTHDAYS"""").doesNotContain("TODOS_OPTIONAL")
+    assertThat(lists).contains("""data-key="personal#VTODO"""", """value="TODOS_OPTIONAL"""", "checked").doesNotContain("BIRTHDAYS")
   }
 
   private fun connect(serverUrl: String) =
