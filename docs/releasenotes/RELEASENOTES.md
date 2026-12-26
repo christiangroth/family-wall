@@ -1,3 +1,12 @@
+# 0.37.1 (2026.12.26)
+
+## Bugfixes / Chore
+* TODOs, die nur ein Fälligkeitsdatum haben, erscheinen ohne die falsche Uhrzeit 01:00.
+
+
+
+---
+
 # 0.37.0 (2026.12.26)
 
 ## New Features
