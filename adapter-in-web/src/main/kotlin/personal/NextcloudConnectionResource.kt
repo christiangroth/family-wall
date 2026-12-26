@@ -86,8 +86,8 @@ class NextcloudConnectionResource {
   @Path("/role")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun role(@FormParam("uri") uri: String?, @FormParam("role") role: String?, @FormParam("alwaysPrivate") alwaysPrivate: String?) =
-    service.setRole(username, uri.orEmpty(), runCatching { CalendarRole.valueOf(role.orEmpty()) }.getOrDefault(CalendarRole.HIDDEN), alwaysPrivate == "true")
+  fun role(@FormParam("key") key: String?, @FormParam("role") role: String?, @FormParam("alwaysPrivate") alwaysPrivate: String?) =
+    service.setRole(username, key.orEmpty(), runCatching { CalendarRole.valueOf(role.orEmpty()) }.getOrDefault(CalendarRole.HIDDEN), alwaysPrivate == "true")
       .fold({ Response.status(400).build() }, { Response.ok(it).build() })
 
   @POST

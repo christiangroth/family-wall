@@ -1,6 +1,7 @@
 function getStoredTheme() {
     try {
-        return localStorage.getItem('theme');
+        // shared with the dashboard, which stores its choice as 'wall-theme'
+        return localStorage.getItem('wall-theme') || localStorage.getItem('theme');
     } catch (e) {
         return null;
     }
@@ -9,6 +10,7 @@ function getStoredTheme() {
 function setStoredTheme(theme) {
     try {
         localStorage.setItem('theme', theme);
+        localStorage.setItem('wall-theme', theme);
     } catch (e) {
         // localStorage unavailable (e.g. private browsing) - theme still applies for this page load
     }
