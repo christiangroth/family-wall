@@ -34,11 +34,11 @@ class ICalTaskParserTests {
   fun `parseTasks marks date-only due and start dates as all-day`() {
     val ical = """
       BEGIN:VTODO
-      SUMMARY:Drachenschule
+      SUMMARY:Schwimmkurs
       DUE;VALUE=DATE:20261228
       END:VTODO
       BEGIN:VTODO
-      SUMMARY:Sportabzeichen
+      SUMMARY:Elternabend
       DTSTART;VALUE=DATE:20261229
       END:VTODO
       BEGIN:VTODO
@@ -49,7 +49,7 @@ class ICalTaskParserTests {
 
     val tasks = ICalParser.parseTasks(ical, now)
 
-    assertThat(tasks.map { it.title to it.isAllDay }).containsExactly("Drachenschule" to true, "Sportabzeichen" to true, "Zahnarzt" to false)
+    assertThat(tasks.map { it.title to it.isAllDay }).containsExactly("Schwimmkurs" to true, "Elternabend" to true, "Zahnarzt" to false)
   }
 
   @Test

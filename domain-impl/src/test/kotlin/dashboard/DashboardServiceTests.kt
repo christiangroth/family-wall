@@ -215,11 +215,12 @@ class DashboardServiceTests {
 
   @Test
   fun `separates all day events and takes the baseline from the load, never from sample data`() {
-    connectedAgenda(today) { AgendaDay(today, listOf(agendaEvent(0, 0, "Urlaub", allDay = true), agendaEvent(0, 8, "Daily")), emptyList()) }
+    connectedAgenda(today) { AgendaDay(today, listOf(agendaEvent(0, 0, "Urlaub", allDay = true).copy(start = today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), end = today.plusDays(1).atStartOfDay(java.time.ZoneOffset.UTC).toInstant()), agendaEvent(0, 8, "Daily")), emptyList()) }
 
     val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
 
-    assertThat(day.allDay).containsExactly(DashboardAllDayEvent("Urlaub", "Arbeit"))
+    assertThat(day.allDay.map { it.copy(description = null, location = null, url = null, firstDay = null, lastDay = null) }).containsExactly(DashboardAllDayEvent("Urlaub", "Arbeit"))
+    assertThat(day.allDay.single().let { Triple(it.description, it.firstDay, it.lastDay) }).isEqualTo(Triple("Beschreibung", today, today))
     assertThat(day.events.map { it.title }).containsExactly("Daily")
     assertThat(day.baseline).isNull()
   }
@@ -228,13 +229,13 @@ class DashboardServiceTests {
   fun `a todo due on a date without time of day shows no time`() {
     connectedAgenda(today) {
       AgendaDay(today, emptyList(), listOf(
-        AgendaTodoList("Familie", false, listOf(agendaTodo("Sportabzeichen", "Familie").copy(due = today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), dueAllDay = true))),
+        AgendaTodoList("Familie", false, listOf(agendaTodo("Elternabend", "Familie").copy(due = today.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(), dueAllDay = true))),
       ))
     }
 
     val todo = service.getDashboard("alice", today, today).getOrNull()!!.days.single().todoLists.single().todos.single()
 
-    assertThat(todo.title).isEqualTo("Sportabzeichen")
+    assertThat(todo.title).isEqualTo("Elternabend")
     assertThat(todo.due).isNull()
   }
 
@@ -269,7 +270,7 @@ class DashboardServiceTests {
     val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
 
     assertThat(day.events.single()).isEqualTo(DashboardEvent(LocalTime.of(10, 0), LocalTime.of(11, 0), null, "Privat", private = true))
-    assertThat(day.allDay.single()).isEqualTo(DashboardAllDayEvent(null, "Privat", private = true))
+    assertThat(day.allDay.single().copy(firstDay = null, lastDay = null)).isEqualTo(DashboardAllDayEvent(null, "Privat", private = true))
     assertThat(day.todoLists.single()).isEqualTo(DashboardTodoList("Privat", false, listOf(DashboardTodo(null, LocalTime.of(14, 0), private = true))))
   }
 
@@ -342,7 +343,8 @@ class DashboardServiceTests {
   fun `strips the title of private all-day events`() {
     val allDay = service.getDashboard("alice", today, today).getOrNull()!!.days.single().allDay
 
-    assertThat(allDay).containsExactly(DashboardAllDayEvent(null, "Privat", private = true), DashboardAllDayEvent("Feiertag", "Familie"))
+    assertThat(allDay.map { it.copy(description = null, location = null, url = null, firstDay = null, lastDay = null) }).containsExactly(DashboardAllDayEvent(null, "Privat", private = true), DashboardAllDayEvent("Feiertag", "Familie"))
+    assertThat(allDay.first().let { listOf(it.description, it.location, it.url) }).containsOnlyNulls()
   }
 
   @Test

@@ -24,8 +24,18 @@ data class DashboardEvent(
   fun stripped(): DashboardEvent = if (private) DashboardEvent(start = start, end = end, title = null, calendar = calendar, private = true) else this
 }
 
-data class DashboardAllDayEvent(val title: String?, val calendar: String, val private: Boolean = false) {
-  fun stripped(): DashboardAllDayEvent = if (private) copy(title = null) else this
+data class DashboardAllDayEvent(
+  val title: String?,
+  val calendar: String,
+  val private: Boolean = false,
+  val description: String? = null,
+  val location: String? = null,
+  val url: String? = null,
+  /** First and last day (inclusive) of the event, for multi-day events in the detail view. */
+  val firstDay: LocalDate? = null,
+  val lastDay: LocalDate? = null,
+) {
+  fun stripped(): DashboardAllDayEvent = if (private) copy(title = null, description = null, location = null, url = null) else this
 }
 
 /** A TODO due on a day. Private entries keep only their planned time and the private flag, see [DashboardTodo.stripped]. */
