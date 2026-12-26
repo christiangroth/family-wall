@@ -1,3 +1,12 @@
+# 0.36.11 (2026.12.26)
+
+## Bugfixes / Chore
+* Die Nextcloud-Anmeldung wird auch erkannt, wenn die iPhone-Web-App währenddessen neu geladen wurde.
+
+
+
+---
+
 # 0.36.10 (2026.12.26)
 
 ## Bugfixes / Chore
