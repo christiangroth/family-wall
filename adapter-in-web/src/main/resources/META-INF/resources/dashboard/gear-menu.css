@@ -18,5 +18,6 @@
 .gm-ver{margin-left:auto;padding-left:1rem;color:var(--mute);font-size:.85rem;font-weight:400}
 .gm .i-sun{display:none}[data-theme=dark] .gm .i-sun{display:block}[data-theme=dark] .gm .i-moon{display:none}
 .gm-lang{font-weight:700;font-size:.85rem;letter-spacing:.04em}
-.gm .lang-xx{display:none}html[lang=xx] .gm .lang-de{display:none}html[lang=xx] .gm .lang-xx{display:inline}
+.gm .lang-xx{display:none}.gm-lang[data-lang=xx] .lang-de{display:none}.gm-lang[data-lang=xx] .lang-xx{display:inline}
+.gm-ti{flex:none;margin-right:.6rem;opacity:.75}
 @media (prefers-reduced-motion:reduce){.gm-btn,.gm .gm-ic{transition:none}}

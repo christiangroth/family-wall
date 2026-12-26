@@ -48,6 +48,7 @@
       if (window.__setTheme) window.__setTheme(next); else d.setAttribute('data-theme', next);
     });
     var lang = root.querySelector('.gm-lang');
+    if (lang) lang.dataset.lang = /(?:^|; )lang=xx(?:;|$)/.test(document.cookie) ? 'xx' : 'de';
     if (lang) lang.addEventListener('click', function () {
       var next = /(?:^|; )lang=xx(?:;|$)/.test(document.cookie) ? 'de' : 'xx';
       document.cookie = 'lang=' + next + '; path=/; max-age=' + (60 * 60 * 24 * 365) + '; samesite=lax';
