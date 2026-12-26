@@ -17,6 +17,7 @@ import jakarta.annotation.PreDestroy
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import mu.KLogging
+import org.eclipse.microprofile.config.inject.ConfigProperty
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -29,19 +30,28 @@ import java.util.concurrent.Executors
 
 @ApplicationScoped
 @Suppress("TooGenericExceptionCaught")
-// No default value for the parameter: Kotlin would add a no-arg constructor, which CDI picks, leaving the token decryption unset.
-class NextcloudHttpAdapter @Inject constructor(private val tokens: TokenEncryptionPort) : NextcloudClientPort, CalendarObjectsPort {
+// No default values for the parameters: Kotlin would add a no-arg constructor, which CDI picks, leaving the token decryption unset.
+class NextcloudHttpAdapter @Inject constructor(
+  private val tokens: TokenEncryptionPort,
+  // How old cached calendar data may be before a dashboard request waits for Nextcloud again; younger data is answered right away and checked in the background.
+  @param:ConfigProperty(name = "family-wall.nextcloud.max-stale", defaultValue = "10m") private val maxStale: Duration,
+) : NextcloudClientPort, CalendarObjectsPort {
   private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(CONNECT_TIMEOUT).build()
   private val mapper = ObjectMapper()
 
   private val executor: ExecutorService = Executors.newFixedThreadPool(PARALLEL_REQUESTS) { task -> Thread(task, "nextcloud-fetch").apply { isDaemon = true } }
+  // Own threads for background refreshes: they wait for loads on [executor], so sharing that pool could exhaust it.
+  private val refreshExecutor: ExecutorService = Executors.newFixedThreadPool(PARALLEL_REFRESHES) { task -> Thread(task, "nextcloud-refresh").apply { isDaemon = true } }
   private val fetcher = CalendarObjectsFetcher(
-    { method, url, body, headers -> request(method, url, body, "application/xml", headers).let { DavResponse(it.statusCode(), it.body()) } },
-    executor,
+    transport = { method, url, body, headers -> request(method, url, body, "application/xml", headers).let { DavResponse(it.statusCode(), it.body()) } },
+    executor = executor,
+    maxStale = maxStale,
+    refreshExecutor = refreshExecutor,
   )
 
   @PreDestroy
   fun shutdown() {
+    refreshExecutor.shutdownNow()
     executor.shutdownNow()
   }
 
@@ -131,5 +141,6 @@ class NextcloudHttpAdapter @Inject constructor(private val tokens: TokenEncrypti
     private val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(10)
     private val REQUEST_TIMEOUT: Duration = Duration.ofSeconds(30)
     private const val PARALLEL_REQUESTS = 6
+    private const val PARALLEL_REFRESHES = 2
   }
 }
