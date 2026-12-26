@@ -15,6 +15,7 @@ import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
 import de.chrgroth.familywall.domain.model.calendar.FetchWindow
 import de.chrgroth.familywall.adapter.out.ical.ICalParser
 import jakarta.enterprise.context.ApplicationScoped
+import jakarta.inject.Inject
 import mu.KLogging
 import java.net.URI
 import java.net.http.HttpClient
@@ -27,14 +28,16 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 @ApplicationScoped
 @Suppress("TooGenericExceptionCaught")
-class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : NextcloudClientPort, CalendarObjectsPort {
+// No default value for the parameter: Kotlin would add a no-arg constructor, which CDI picks, leaving the token decryption unset.
+class NextcloudHttpAdapter @Inject constructor(private val tokens: TokenEncryptionPort) : NextcloudClientPort, CalendarObjectsPort {
   private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(CONNECT_TIMEOUT).build()
   private val cache = CalendarObjectsCache()
   private val mapper = ObjectMapper()
 
   @Synchronized
   override fun fetch(connection: NextcloudConnection, calendarHref: String, kind: CalendarObjectKind, range: FetchWindow): Either<DomainError, List<CalendarObject>> = try {
-    val password = connection.encryptedAppPassword?.let { tokens?.decrypt(it)?.getOrNull() } ?: return NextcloudError.NOT_CONNECTED.left()
+    val password = connection.encryptedAppPassword?.let { tokens.decrypt(it).getOrNull() }
+      ?: return failed("fetch of $calendarHref", "app password missing or not decryptable")
     val auth = "Basic " + Base64.getEncoder().encodeToString("${connection.loginName}:$password".toByteArray(StandardCharsets.UTF_8))
     val url = resolve(connection.serverUrl, calendarHref)
     val props = propfind(url, "<d:getctag/>", "0", auth)
@@ -43,12 +46,12 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
     cache.get(key, ctag, kind, range)?.right() ?: run {
       val query = calendarQuery(kind, range)
       val response = request("REPORT", url, query, "application/xml", mapOf("Depth" to "1", "Authorization" to auth))
-      if (response.statusCode() !in 200..299) return NextcloudError.REMOTE_FAILURE.left()
+      if (response.statusCode() !in 200..299) return failed("fetch of $calendarHref", "status ${response.statusCode()}")
       val items = parseCalendarObjects(parse(response.body()), kind)
       cache.put(key, ctag, kind, range, items)
       items.right()
     }
-  } catch (_: Exception) { NextcloudError.REMOTE_FAILURE.left() }
+  } catch (e: Exception) { failed("fetch of $calendarHref", e) }
 
   private fun calendarQuery(kind: CalendarObjectKind, range: FetchWindow): String {
     val start = range.from.toString().replace(":", "").replace("-", "").replace(".", "")
