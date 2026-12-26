@@ -171,7 +171,7 @@ main{display:grid;gap:.9rem;padding:.8rem;grid-template-columns:minmax(0,1fr);
 /* events */
 .allday{display:flex;flex-wrap:wrap;gap:.45rem;margin-bottom:.5rem}
 .chip{display:inline-flex;align-items:center;gap:.5rem;max-width:100%;min-width:0;background:var(--panel-2);border-radius:.7rem;padding:.4rem .7rem;font-size:.95rem;font-weight:500;white-space:nowrap}
-.chip .ct{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chip .ct{min-width:0;overflow:hidden;text-overflow:ellipsis}button.ct{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;white-space:nowrap;text-align:left}.chip[data-k]{cursor:pointer;position:relative}.chip[data-k] button.ct::after{content:"";position:absolute;inset:-.3rem 0}
 .chip .dot,.chip small,.chip .ic{flex:none}
 .chip small{color:var(--mute);font-weight:400}
 .evs{list-style:none;padding:0}
