@@ -44,6 +44,7 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = CronjobStats::class)
 @TemplateData(target = User::class)
 @TemplateData(target = NextcloudConnectionView::class)
+@TemplateData(target = de.chrgroth.familywall.domain.model.nextcloud.NextcloudStatus::class)
 @TemplateData(target = CalendarAssignment::class)
 @TemplateData(target = DiscoveredCalendar::class)
 @TemplateData(target = GrafanaSystem::class)
