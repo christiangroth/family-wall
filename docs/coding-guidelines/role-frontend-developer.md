@@ -25,8 +25,8 @@ dedicated view model class inside `adapter-in-web`.
 
 ## Coding Principles
 
-- All WebJar includes belong exclusively in `layout.html` – no inline CSS in templates
-- **No inline `style=` on standard UI components** – use the CSS component classes defined in `layout.html` instead; inline styles are only acceptable for truly one-off layout
+- All WebJar includes belong exclusively in `shell.html` – no inline CSS in templates
+- **No inline `style=` on standard UI components** – use the CSS component classes defined in `dashboard/shell.css` instead; inline styles are only acceptable for truly one-off layout
   tweaks that are not part of a pattern
 - Interactions and form submissions via `fetch()` API; use `postWithButton` helper from `settings-utils.js` for standard POST actions
 - Vanilla JS only; kept minimal and commented for non-trivial logic (e.g., SSE handling)
@@ -56,39 +56,38 @@ SSE streams deliver named string events (e.g. `refresh-playback-data`) from the 
 
 ## Design Principles
 
-Dark, technical appearance – fitting a developer tool. No generic Bootstrap default styling.
+Calm, quiet appearance shared with the dashboard, in a light and a dark mode. No generic Bootstrap default styling.
 
-- Dark backgrounds (#121212 page, #1e1e1e cards, #000000 navbar) with light text (#e0e0e0)
-- **Blue** (`--color-action: #0d6efd`) for primary action buttons (OK, Save, Submit, general actions) → use `.btn-app-primary`
-- **Red** (`--color-danger: #dc3545`) for destructive action buttons (Delete, Remove, irreversible actions) → use `.btn-app-danger`
-- **Muted/secondary** buttons for navigation and non-critical actions (Logout, Pagination) → use `.btn-app-secondary`
-- Cards have a subtle border, no heavy shadow stack
-- Borders/dividers (`--color-border`, `--color-border-muted`) must stay visibly lighter than card/page backgrounds – this is a dark theme, not a low-contrast one. Tables, card
-  outlines, and dividers must remain easy to scan; re-check contrast whenever a new dark-themed component is added
-- Monospace font for technical values (track IDs, timestamps, queue numbers)
-- Live indicators (●) in green with subtle CSS pulse animation
-- No clutter – whitespace is a design element
-- Empty states are designed – no raw "No data found" text; include a descriptive message and context
-- Error states are designed – Bootstrap toast notifications with clear, user-friendly messages
+- Colors only via the tokens in `dashboard/base.css` (`--bg`, `--panel`, `--panel-2`, `--hair`, `--text`, `--mute`, `--dim`, `--accent`, `--ok`, `--warn`, `--down`, ...);
+  both modes are defined there, so a component that uses tokens works in light and dark
+- Figtree as the only font; page titles large and bold (`.page-title`), panel titles medium (`.panel-title`)
+- **Accent** (`--accent`) for primary actions → `.btn-app-primary` / `.btn-primary`
+- **Red** fill for destructive actions → `.btn-app-danger`; quiet red outline for destructive secondary actions → `.btn-outline-danger`
+- **Muted** pill buttons for navigation and non-critical actions → `.btn-app-secondary`
+- Panels are rounded with a hairline and a soft shadow (`.card.app-card`), no heavy borders
+- Phone first: every tap target is at least 44px high (`--tap`), nothing overlaps at 375px width; tables go into `.table-responsive`
+- No clutter – whitespace is a design element; empty and error states are designed
 
 ## CSS Component Classes
 
-All app-specific CSS classes are defined in the `<style>` block in `layout.html`. Use these instead of inline styles or Bootstrap utility-class combinations.
+All app-specific CSS classes are defined in `dashboard/shell.css` (tokens in `dashboard/base.css`). Use these instead of inline styles or Bootstrap utility-class combinations.
 
 | Class                   | Purpose                                                                                      |
 |-------------------------|----------------------------------------------------------------------------------------------|
-| `.app-card`             | Dark card with app border – use on `<div class="card">`                                      |
-| `.app-table`            | Transparent table for use inside dark cards                                                  |
+| `.app-card`             | Panel (rounded, hairline, soft shadow) – use on `<div class="card">`                                      |
+| `.app-table`            | Transparent table for use inside panels                                                  |
 | `.app-section-label`    | Muted small subtitle / section label inside cards                                            |
 | `.app-section-header`   | Muted uppercase header label (e.g. "ENTITIES", "REPORTS")                                    |
-| `.app-navbar`           | Navbar background                                                                            |
-| `.app-form-control`     | Dark-themed form input – add alongside Bootstrap `.form-control`                             |
-| `.app-select`           | Dark-themed select dropdown – add alongside Bootstrap `.form-select`                         |
-| `.app-modal-content`    | Dark-themed modal dialog – use on `<div class="modal-content">`                              |
-| `.app-accordion-item`   | Dark-themed accordion item – use on `<div class="accordion-item">`                           |
-| `.breadcrumb-link`      | Breadcrumb navigation link – use on `<a>` inside breadcrumb items                            |
+| `.app-form-control`     | Themed form input – add alongside Bootstrap `.form-control`                             |
+| `.app-select`           | Themed select dropdown – add alongside Bootstrap `.form-select`                         |
+| `.app-modal-content`    | Themed modal dialog – use on `<div class="modal-content">`                              |
+| `.app-accordion-item`   | Themed accordion item – use on `<div class="accordion-item">`                           |
+| `.shell-back`           | Back link at the top left of a page – put it into the `{#back}` insert of `shell.html`       |
+| `.page-title` / `.page-lead` | Page heading and the muted line below it                                              |
+| `.panel-title`          | Heading inside a panel (`.app-card`)                                                         |
+| `.settings-card`        | Linked tile of the settings overview                                                         |
 | `.app-readonly-banner`  | Muted alert banner for published/read-only content – use on `<div class="alert">`            |
-| `.btn-app-primary`      | **Blue** primary action button (OK, Save, Submit) – add alongside Bootstrap `.btn`           |
+| `.btn-app-primary`      | **Accent** primary action button (OK, Save, Submit) – add alongside Bootstrap `.btn`           |
 | `.btn-app-danger`       | **Red** destructive button (Delete, Remove) – add alongside Bootstrap `.btn`                 |
 | `.btn-app-secondary`    | Muted secondary button (navigation, cancel, pagination) – add alongside Bootstrap `.btn`     |
 | `.app-badge-processing` | Blue status badge (`PROCESSING`) – add alongside Bootstrap `.badge`                          |
@@ -100,11 +99,11 @@ All app-specific CSS classes are defined in the `<style>` block in `layout.html`
 
 ## Page Container
 
-Every content template must wrap its root content in `<div class="app-page-container py-4 px-3 px-md-4">` instead of Bootstrap's `.container`/`.container-fluid` or an ad-hoc
+Every content template must wrap its root content in `<main class="app-page-container">` (or `<div>`) instead of Bootstrap's `.container`/`.container-fluid` or an ad-hoc
 width style. This keeps page width consistent across the whole app and stops tables and long lines from stretching edge-to-edge on wide monitors. `.app-page-container` is
-defined once in `layout.html` and is the single source of truth for page width – do not add a competing `max-width` or container class on a page's root element.
+defined once in `dashboard/shell.css` and is the single source of truth for page width – do not add a competing `max-width` or container class on a page's root element.
 
-This does not apply to templates that are not a normal page-content root, e.g. `login.html`'s full-viewport centered auth card, or reusable fragments under `templates/tags/`.
+This does not apply to templates that are not a normal page-content root, e.g. `login.html`'s full-viewport auth layout (`.login`), or reusable fragments under `templates/tags/`.
 
 ## Button Placement Rules
 
@@ -167,44 +166,25 @@ For modals (see "Modal Pattern" below for the icon-only button convention):
 
 ## Navigation Concept
 
-The platform uses a **breadcrumb trail** to show the user's location within the hierarchy and to enable backward navigation.
-
-### Breadcrumb structure
-
-Each page with a depth greater than 1 must include a Bootstrap breadcrumb immediately below the navbar at the top of the page content:
+Every page has exactly **one back link** at the top left that leads to where the page belongs, and its page actions at the top right. There are no breadcrumb trails.
 
 ```html
-
-<nav aria-label="breadcrumb" class="mb-4">
-  <ol class="breadcrumb mb-0">
-    {#breadcrumb-home homeUrl="/ui/
-    <role>/dashboard" homeLabel="
-      <Role> Dashboard" /}
-        <!-- intermediate clickable items: -->
-        <li class="breadcrumb-item"><a href="..." class="breadcrumb-link" data-testid="breadcrumb-...">Label</a></li>
-        <!-- current page (non-clickable): -->
-        <li class="breadcrumb-item active" aria-current="page" data-testid="breadcrumb-...">Current Page</li>
-  </ol>
-</nav>
+{#include shell.html}
+  {#back}<a href="/ui/me" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToSettings()}</a>{/back}
+  ...
 ```
 
-### Breadcrumb rules
+| Page                                                                      | Back link leads to                      |
+|---------------------------------------------------------------------------|-----------------------------------------|
+| Settings overview `/ui/me`                                                | Dashboard `/ui/dashboard`               |
+| Connections, devices, notifications, profile, administration, technical pages | Settings `/ui/me`                   |
+| User management `/ui/admin/users`                                         | Administration `/ui/admin/dashboard`    |
+| Planning `/ui/me/planning`                                                | Where it was opened from (`?from=`)     |
+| Error page                                                                | Start `/`                               |
 
-| Element                | Class                             | Note                                                                          |
-|------------------------|-----------------------------------|-------------------------------------------------------------------------------|
-| Home icon (first item) | `{#breadcrumb-home ...}` Qute tag | Always uses the role-specific dashboard as root                               |
-| Intermediate link      | `class="breadcrumb-link"`         | Active link styled via `.breadcrumb-link` CSS class                           |
-| Current page           | `class="breadcrumb-item active"`  | No `style=` attribute needed; color set by `.breadcrumb-item.active` CSS rule |
-
-**Never** use `style="color:var(--color-action);"` on breadcrumb links – use `.breadcrumb-link` instead.
-**Never** use `style="color:var(--color-text-muted);"` on active breadcrumb items – Bootstrap's `.breadcrumb-item.active` is styled globally.
-
-### Depth map
-
-| User role | Root                      | Level 1               | Level 2          | Level 3                |
-|-----------|---------------------------|-----------------------|------------------|------------------------|
-| Developer | `/ui/developer/dashboard` | App overview          | Version editor   | Entity / Report editor |
-| Admin     | `/ui/admin/dashboard`     | Users                 | –                | –                      |
+A page that is reached from more than one place takes the back target from `?from=<name>` set by the linking page. Only fixed internal targets are accepted (an enum
+on the server, e.g. `PlanBackTarget`), never a URL from the request; unknown values fall back to the page's home (for planning: the settings). Without a `{#back}` insert
+the layout shows the app name linking to `/`.
 
 ## Table Pattern
 
@@ -387,7 +367,6 @@ avoid duplicate code.
 
 | Tag                                                                                                                                                | Purpose                                                         |
 |----------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
-| `{#breadcrumb-home homeUrl="..." homeLabel="..." /}`                                                                                               | Home icon as the first breadcrumb item                          |
 | `{#btn-icon-add testId="..." bsTarget="..." entityId=... extraClass="..." /}`                                                                      | Secondary icon button that opens an "add" modal                 |
 | `{#btn-icon-edit testId="..." title="..." bsTarget="..." username=... extraClass="..." /}`                                                         | Secondary icon button that opens an "edit" modal                |
 | `{#btn-icon-delete testId="..." title="..." bsTarget="..." action="..." entityId=... propertyId=... reportId=... username=... extraClass="..." /}` | Danger icon button for delete/remove actions                    |
@@ -420,12 +399,8 @@ Create a new tag in `templates/tags/` when:
 
 ## Shared JavaScript Utilities
 
-Two utility files are always available because they are included unconditionally from `layout.html`:
-
-| File                                    | Included via  |
-|-----------------------------------------|---------------|
-| `/META-INF/resources/settings-utils.js` | `layout.html` |
-| `/META-INF/resources/sse-utils.js`      | `layout.html` |
+These utility files are always available because `shell.html` includes them unconditionally: `/sse-utils.js`, `/theme-utils.js` (theme toggle, delegates to
+`/dashboard/theme.js`), `/language-utils.js`. `/settings-utils.js` is included by the pages that need it.
 
 ### `settings-utils.js`
 
@@ -564,7 +539,7 @@ These principles apply regardless of the technology stack:
 - **One component, one responsibility** – if a template or JS function does multiple unrelated things, split it
 - **Reusable components become tags** – when the same HTML structure appears in 2+ places, extract it to `templates/tags/`
 - **Keep templates focused** – business logic belongs in the backend, presentation transformations in the resource class or view models
-- **DRY for UI patterns** – define CSS component classes once in `layout.html`, don't repeat utility class combinations
+- **DRY for UI patterns** – define CSS component classes once in `dashboard/shell.css`, don't repeat utility class combinations
 
 ### Naming Conventions
 
@@ -605,5 +580,5 @@ These principles apply regardless of the technology stack:
 - No blocking resources; critical CSS inline where needed
 - Accessibility: semantic HTML, aria-labels where interactive controls lack visible text labels
 - Page load must not flash unstyled content – layout template is the single source of truth for global styles and scripts
-- **No dark text on unclear backgrounds** – always use defined CSS color variables (`--color-text-primary`, `--color-text-muted`) to ensure text is visible on dark backgrounds;
-  never use undefined custom properties (e.g. `--color-text`) or hard-coded color values outside of `layout.html`
+- **No dark text on unclear backgrounds** – always use the color tokens from `dashboard/base.css` (`--text`, `--mute`, `--panel`, ...) so text stays readable in light and
+  dark mode; never use undefined custom properties or hard-coded color values outside of `base.css`

@@ -258,13 +258,17 @@ Node.js, or build steps are required.
 
 **Design target:** The primary use case is a smartphone. All pages must work on narrow screens. Tables must be wrapped in `<div class="table-responsive">`.
 
-**Reusable UI components** are defined as CSS classes in `layout.html` and Qute tags in `templates/tags/`. Templates must use these component classes (e.g. `.app-card`,
-`.app-table`, `.app-modal-content`, `.app-accordion-item`, `.breadcrumb-link`) instead of inline styles. See `docs/coding-guidelines/role-frontend-developer.md` for the full
-class reference.
+**Design:** All pages share one calm design with a light and a dark mode. `dashboard/base.css` holds the font, the color tokens (`data-theme` on `<html>`) and
+the reset; `dashboard/theme.js` picks the mode (stored as `wall-theme` in localStorage, otherwise the OS setting) before the page renders, and every theme toggle switches it
+immediately. The dashboard (`dashboard.css`) and the planning page (`planning.css`) are standalone pages; all other pages use the layout `templates/shell.html` with
+`dashboard/shell.css`, which keeps Bootstrap for grid, utilities, modals, dropdowns and collapses and maps its components onto the same tokens. Reusable Qute tags live in
+`templates/tags/`. See `docs/coding-guidelines/role-frontend-developer.md` for the class reference.
 
-**Navigation concept:** Each page deeper than the dashboard root uses a breadcrumb trail at the top of the content area. The breadcrumb always starts with a home icon
-(`{#breadcrumb-home ...}` tag) pointing to the role-specific dashboard, followed by intermediate items as `<a class="breadcrumb-link">` links, and ends with the current
-page as a non-clickable `<li class="breadcrumb-item active">` item.
+**Navigation concept:** Every page has one back link at the top left (`{#back}` insert of `shell.html`, class `.shell-back`, `data-testid="back-link"`) that leads to where
+the page belongs: the settings overview (`/ui/me`) leads back to the dashboard, pages under the settings (connections, devices, notifications, profile, administration,
+technical pages) lead back to the settings, the user list leads back to the administration overview. The planning page is reached from the dashboard and from the settings;
+the linking page names itself with `?from=dashboard` or `?from=settings`, and only these fixed targets are accepted (no URL is taken from the request, unknown values fall back
+to the settings). Page actions (profile, theme, language, technical menu, logout) sit at the top right.
 
 ## Documentation and Release Notes Serving
 

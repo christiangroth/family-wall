@@ -68,9 +68,25 @@ class ProjectPageTests {
       .get("/ui/me")
       .then()
       .statusCode(200)
-      .body(containsString("""href="/ui/me/planning""""))
+      .body(containsString("""href="/ui/me/planning?from=settings""""))
+      .body(containsString("""href="/ui/dashboard" class="shell-back" data-testid="back-link""""))
       .body(not(containsString("""href="/ui/me/projects"""")))
       .body(not(containsString("""href="/ui/me/stages"""")))
+  }
+
+  @Test
+  fun `pages under the settings lead back to the settings overview`() {
+    owner()
+
+    listOf("/ui/me/connections", "/ui/me/devices", "/ui/me/notifications", "/ui/profile").forEach { url ->
+      given()
+        .`when`()
+        .get(url)
+        .then()
+        .statusCode(200)
+        .body(containsString("""href="/ui/me" class="shell-back" data-testid="back-link""""))
+        .body(containsString("/dashboard/shell.css"))
+    }
   }
 
   @Test

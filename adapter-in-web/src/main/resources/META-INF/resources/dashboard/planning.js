@@ -198,3 +198,6 @@
 
   applyTree();
 }());
+
+// theme toggle in the page header: same choice ('wall-theme') as the dashboard, applied right away
+document.getElementById('theme-toggle')?.addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));

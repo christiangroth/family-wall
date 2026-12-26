@@ -1,12 +1,15 @@
-/* Planning page (/ui/me/planning) in the dashboard's look; tokens, panels and .hb come from dashboard.css. */
+/* Planning page (/ui/me/planning) in the dashboard's look; tokens come from base.css, panels and .hb from dashboard.css. */
 body.plan,html body.plan{height:auto;min-height:100vh;overflow:auto}
 body.plan [hidden]{display:none!important}
 .plan-head{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.4rem;padding:1.3rem 1.4rem .4rem;max-width:120rem;margin:0 auto}
-.plan-head>div{flex:1 1 20rem;min-width:0}
+.plan-head>div{flex:1 1 100%;min-width:0}
+.plan-head .hb{display:inline-flex;align-items:center;min-height:2.75rem;padding:.3rem 1rem}
+.plan-head .tb{margin-left:auto;width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;color:var(--mute);transition:background .2s,color .2s}
+.plan-head .tb:hover{background:var(--panel-2);color:var(--text)}.plan-head .tb .ic{font-size:1.2rem}
+.tb .i-sun{display:none}[data-theme=dark] .tb .i-sun{display:block}[data-theme=dark] .tb .i-moon{display:none}
 .plan-head h1{font:700 2rem/1.1 var(--sans);letter-spacing:-.02em}
 .plan-head p{color:var(--mute);margin-top:.3rem;max-width:70ch}
 .plan-head a{color:inherit;text-decoration:none}
-.plan-sub{color:var(--mute)!important;font-size:.95rem;padding:.3rem .6rem;border-radius:2rem}.plan-sub:hover{background:var(--panel-2);color:var(--text)!important}
 body.plan main.plan-grid{display:grid;height:auto;padding:1rem 1.4rem 2rem;gap:1.1rem;max-width:120rem;margin:0 auto;align-items:start;
   grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:none}
 @media (min-width:900px){body.plan main.plan-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#plan-rhythm{grid-column:1/-1}}
@@ -96,4 +99,6 @@ form.inline .stage-goal-suggestion{flex:1 1 100%}
 .plan dialog p{margin-bottom:.6rem}.plan dialog .warn{color:var(--accent)}
 .dlg-name{font-weight:600}
 .dlg-actions{display:flex;justify-content:flex-end;gap:.5rem;margin-top:.5rem}
+/* phones: buttons get a full tap target */
+@media (max-width:600px),(pointer:coarse){.plan .hb{min-height:2.75rem;display:inline-flex;align-items:center}.plan .ib{width:2.75rem;height:2.75rem}.plan .ib.sm{width:2.5rem;height:2.5rem}}
 @media (prefers-reduced-motion:reduce){.ib,.node-actions,.project-collapse-toggle .ic{transition:none}}
