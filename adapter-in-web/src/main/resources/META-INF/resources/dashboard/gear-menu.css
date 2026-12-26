@@ -1,0 +1,22 @@
+/* Gear menu of the page header (tags/gear-menu.html), the same on the dashboard and on all other pages. Needs the tokens of base.css. */
+.gm{position:relative;flex:none}
+.gm-btn,.gm .gm-ic{width:max(44px,2.75rem);height:max(44px,2.75rem);display:inline-grid;place-items:center;flex:none;padding:0;border:0;border-radius:50%;background:none;
+  color:var(--mute);text-decoration:none;transition:background .2s,color .2s}
+.gm-btn:hover,.gm-btn[aria-expanded=true]{background:var(--panel-2);color:var(--text)}
+.gm-btn .ic{font-size:1.2rem}
+.gm .gm-ic .ic{font-size:1.15rem}
+.gm-panel{position:absolute;top:calc(100% + .3rem);right:0;z-index:1050;min-width:15rem;max-width:calc(100vw - 1.6rem);margin:0;padding:.35rem;text-align:left;
+  background:var(--panel);border-radius:.9rem;box-shadow:0 0 0 1px var(--hair),0 12px 32px rgba(0,0,0,.28)}
+.gm-panel[hidden]{display:none}
+.gm-row{display:flex;align-items:center;gap:.15rem;padding-bottom:.3rem;margin-bottom:.3rem;border-bottom:1px solid var(--hair)}
+.gm .gm-logout{margin-left:auto}
+.gm .gm-it{display:flex;align-items:center;min-height:44px;padding:0 .85rem;border-radius:.6rem;color:var(--text);text-decoration:none;font-weight:550;font-size:1rem;white-space:nowrap}
+.gm .gm-it:hover,.gm .gm-it:focus-visible,.gm .gm-ic:hover,.gm .gm-ic:focus-visible{background:var(--panel-2);color:var(--text)}
+.gm .gm-it:focus-visible,.gm .gm-ic:focus-visible{outline-offset:-2px}
+.gm .gm-it[aria-current=page]{font-weight:700}
+.gm-sep{height:1px;margin:.3rem .35rem;background:var(--hair)}
+.gm-ver{margin-left:auto;padding-left:1rem;color:var(--mute);font-size:.85rem;font-weight:400}
+.gm .i-sun{display:none}[data-theme=dark] .gm .i-sun{display:block}[data-theme=dark] .gm .i-moon{display:none}
+.gm-lang{font-weight:700;font-size:.85rem;letter-spacing:.04em}
+.gm .lang-xx{display:none}html[lang=xx] .gm .lang-de{display:none}html[lang=xx] .gm .lang-xx{display:inline}
+@media (prefers-reduced-motion:reduce){.gm-btn,.gm .gm-ic{transition:none}}

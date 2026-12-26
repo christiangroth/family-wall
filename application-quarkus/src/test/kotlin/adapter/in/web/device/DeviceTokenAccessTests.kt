@@ -75,6 +75,7 @@ class DeviceTokenAccessTests {
       .body(containsString("&quot;wand&quot;"))
       .body(not(containsString("&quot;pc-quer&quot;")))
       .body(not(containsString("name=\"csrf-token\"")))
+      .body(not(containsString("data-testid=\"header-menu-button\"")))
   }
 
   @Test

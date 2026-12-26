@@ -30,6 +30,6 @@ class AdminDashboardPageTests {
 
   @Test
   fun `dashboard page offers the admin entry in the header menu to admins`() {
-    given().`when`().get("/ui/dashboard").then().statusCode(200).body(containsString("data-admin=\"true\""))
+    given().`when`().get("/ui/dashboard").then().statusCode(200).body(containsString("data-testid=\"admin-link\""))
   }
 }

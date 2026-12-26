@@ -54,12 +54,6 @@ main{display:grid;gap:.9rem;padding:.8rem;grid-template-columns:minmax(0,1fr);
 .ctop .date{flex:1 1 auto;min-width:0}
 .hdi{display:flex;align-items:center;flex:none;margin:-.1rem -.25rem 0 0}
 .tt{width:max(44px,2.75rem);height:max(44px,2.75rem);display:grid;place-items:center;border-radius:50%;color:var(--mute);opacity:.8;transition:opacity .2s,background .2s,color .2s}
-.tt[aria-expanded=true]{opacity:1;background:var(--panel);color:var(--text)}
-.mn{position:relative}
-.hmenu{position:absolute;top:calc(100% + .3rem);right:0;z-index:40;min-width:12rem;max-width:calc(100vw - 1.6rem);list-style:none;margin:0;padding:.35rem;background:var(--panel);border-radius:.9rem;box-shadow:0 0 0 1px var(--hair),0 12px 32px rgba(0,0,0,.28)}
-.hmenu[hidden]{display:none}
-.hmenu a{display:flex;align-items:center;min-height:44px;padding:0 .85rem;border-radius:.6rem;color:var(--text);text-decoration:none;font-weight:550;font-size:1rem;white-space:nowrap}
-.hmenu a:hover,.hmenu a:focus-visible{background:var(--panel-2);outline:none}
 .tt:hover{opacity:1;background:var(--panel);color:var(--text)}
 .tt .ic{font-size:1.15rem}
 .tt .i-sun{display:none}[data-theme=dark] .tt .i-sun{display:block}[data-theme=dark] .tt .i-moon{display:none}

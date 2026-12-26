@@ -1,4 +1,6 @@
 {@java.lang.String csrfToken}
+{@java.lang.Boolean isAdmin}
+{@java.lang.Boolean isMonitoring}
 <!doctype html>
 <html lang="de">
 <head>
@@ -13,6 +15,7 @@
 <link rel="stylesheet" href="/dashboard/base.css">
 <link rel="stylesheet" href="/dashboard/dashboard.css">
 <link rel="stylesheet" href="/dashboard/planning.css">
+<link rel="stylesheet" href="/dashboard/gear-menu.css">
 </head>
 <body class="plan" data-network-error="{personal:networkErrorMessage()}" data-refresh-error="{personal:refreshFailedMessage()}"
       data-new-project="{personal:newProjectModalTitle()}" data-new-sub-project="{personal:newSubProjectModalTitle()}" data-rename-project="{personal:renameProjectModalTitle()}"
@@ -27,13 +30,11 @@
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".6"/></symbol>
-  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
-  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </svg>
 <header class="plan-head">
   <a href="/ui/dashboard" class="hb" data-testid="back-link" aria-label="{msg:backToDashboard()}" title="{msg:backToDashboard()}"><span aria-hidden="true">←</span></a>
-  <button type="button" class="tb" id="theme-toggle" data-testid="theme-toggle-button" title="{msg:themeToggleTitle()}" aria-label="{msg:themeToggleAriaLabel()}"><svg class="ic i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic i-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+  {#gear-menu isAdmin=isAdmin isMonitoring=isMonitoring version=appBuildVersion /}
   <div>
     <h1>{personal:planPageTitle()}</h1>
     <p>{personal:planPageDescription()}</p>
@@ -261,6 +262,7 @@
     <div class="dlg-actions"><button type="button" class="hb dlg-cancel">{personal:cancelButtonTitle()}</button><button type="submit" class="hb danger" data-testid="confirm-delete-project-button">{personal:deleteButtonTitle()}</button></div>
   </form>
 </dialog>
+<script src="/dashboard/gear-menu.js"></script>
 <script src="/dashboard/planning.js"></script>
 </body>
 </html>

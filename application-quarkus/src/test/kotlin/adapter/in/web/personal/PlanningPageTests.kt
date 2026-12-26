@@ -118,6 +118,7 @@ class PlanningPageTests {
         containsString("""data-testid="project-tree""""),
         containsString("""id="planningForm""""),
         containsString("""data-testid="theme-toggle-button""""),
+        containsString("""data-testid="header-menu-button""""),
       )
     given().`when`().get("/ui/me/planning/body").then()
       .statusCode(200)

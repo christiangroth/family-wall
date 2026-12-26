@@ -90,8 +90,15 @@ class DashboardPageTests {
   }
 
   @Test
-  fun `dashboard page tells the header menu that the user is no admin`() {
-    given().`when`().get("/ui/dashboard").then().statusCode(200).body(containsString("data-admin=\"false\""))
+  fun `dashboard page renders the shared gear menu without administration for a non-admin`() {
+    given().`when`().get("/ui/dashboard").then().statusCode(200).body(
+      containsString("<template id=\"gm-tpl\">"),
+      containsString("/dashboard/gear-menu.js"),
+      containsString("data-testid=\"header-menu-button\""),
+      containsString("data-testid=\"planning-link\""),
+      containsString("data-testid=\"logout-link\""),
+      not(containsString("data-testid=\"admin-link\"")),
+    )
   }
 
   @Test
