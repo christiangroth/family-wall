@@ -388,6 +388,8 @@ html[data-mode=phone] .tabs{display:grid;grid-template-columns:repeat(4,minmax(0
 .tabpanel{position:fixed;left:0;right:0;top:0;bottom:calc(var(--tabh) + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;padding:.8rem .8rem 1.2rem;flex-direction:column;gap:.9rem}
 .tabpanel:not([hidden]){display:flex}
 .tabpanel>*{flex:none}
+/* tablets use the tabs too: keep the tiles at a readable width */
+@media (min-width:700px){html[data-mode=phone] .tabpanel>*{width:100%;max-width:48rem;margin-inline:auto}html[data-mode=phone] #events,html[data-mode=phone] #todos{flex:none;overflow:visible}}
 .tabpanel:focus{outline:none}
 
 /* exception-first collapses */

@@ -233,7 +233,7 @@ function renderTodos(i) {
   const wgt = x => x.l.collapsed ? 1.6 : shown(x.l) + 2;
   const total = visible.reduce((a,x) => a + wgt(x), 0);
   const cols = [[],[]]; let acc = 0;
-  visible.forEach(x => { cols[acc < total/2 - wgt(x)/2 ? 0 : 1].push(x); acc += wgt(x); });
+  visible.forEach(x => { cols[acc <= total/2 - wgt(x)/2 ? 0 : 1].push(x); acc += wgt(x); }); // a single list goes left
   Object.keys(REG).forEach(k => k[0] === 't' && delete REG[k]);
   const row = (t, l, k, j) => {
     const key = 't' + k + '_' + j;
@@ -314,7 +314,13 @@ document.getElementById('bdays').addEventListener('click', e => { const b = e.ta
 (function(){
   const lab = {ok:'check', warn:'alert', down:'x'}, el = document.getElementById('sys');
   if (W.systemsUnavailable) { el.classList.add('allok', 'unavail'); el.innerHTML = `<div class="sline" role="status"><span><b>Systeme</b> · ${esc(document.querySelector('main').dataset.systemsUnavailable || '')}</span></div>`; return; }
-  if (!SYS.length) { el.hidden = true; return; }
+  if (!SYS.length) {
+    // no systems yet: say so instead of an empty tile, with the way to set them up (not on the read-only wall)
+    const setup = document.documentElement.hasAttribute('data-readonly') ? '' : ` <a href="/ui/me/connections">Grafana verbinden</a>`;
+    el.classList.add('allok', 'unavail');
+    el.innerHTML = `<div class="sline" role="status"><span><b>Systeme</b> · Keine Systeme eingerichtet.${setup}</span></div>`;
+    return;
+  }
   const bad = SYS.filter(x => x.status !== 'ok'), good = SYS.filter(x => x.status === 'ok');
   const tile = x => `<li class="sy ${x.status}"><div class="n" title="${x.status}">${ic(lab[x.status])}<span>${esc(x.name)}</span></div><div class="m">${esc(x.metric)}</div><div class="l">${esc(x.label)}</div><div class="x">${esc(x.detail)}</div></li>`;
   if (!bad.length) { el.classList.add('allok'); el.innerHTML = `<div class="sline" role="status">${ic('check')}<span><b>Systeme</b> · alle ok</span></div>`; return; }
@@ -414,7 +420,7 @@ pop.id = 'pop'; pop.className = 'pop'; pop.hidden = true; pop.tabIndex = -1; pop
 popbg.id = 'popbg'; popbg.hidden = true;
 document.body.append(popbg, pop);
 let popA = null, popBtn = null;
-const isSheet = () => innerWidth < 700;
+const isSheet = () => document.documentElement.dataset.mode === 'phone';
 const popOpen = () => !pop.hidden;
 function focusPopHtml(r) {
   const g = r.item, p = r.project, pf = (icon, html, cls) => `<div class="pf ${cls||''}">${icon}<span>${html}</span></div>`;
@@ -533,7 +539,9 @@ tp.addEventListener('keydown', e => {
   if (j >= 0) { e.preventDefault(); showTab(TABS[j][0], true); }
 });
 function arrange() {
-  const m = innerWidth < 700 ? 'phone' : (innerHeight >= innerWidth ? 'port' : (innerWidth >= 1100 ? 'land' : 'base'));
+  // tabs on phones and touch tablets (also landscape); PC screens and the wall keep the full overview
+  const tablet = innerWidth < 1400 && matchMedia('(pointer: coarse)').matches;
+  const m = innerWidth < 700 || tablet ? 'phone' : (innerHeight >= innerWidth ? 'port' : (innerWidth >= 1100 ? 'land' : 'base'));
   if (m === mode) return;
   mode = m; document.documentElement.dataset.mode = m; document.documentElement.toggleAttribute('data-compact', m === 'port' || m === 'phone');
   const g = id => $(id), put = (el, ids) => el.append(...ids.map(g).filter(Boolean));
