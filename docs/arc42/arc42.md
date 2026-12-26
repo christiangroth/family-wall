@@ -266,9 +266,10 @@ immediately. The dashboard (`dashboard.css`) and the planning page (`planning.cs
 
 **Navigation concept:** Every page has one back link at the top left (`{#back}` insert of `shell.html`, class `.shell-back`, `data-testid="back-link"`) that leads to where
 the page belongs: every page (planning, connections, devices, notifications, profile, administration, technical pages) leads back to the dashboard, the user list leads
-back to the administration overview. There is no separate settings overview: the dashboard header carries a bell (notifications), the theme toggle and a gear menu with
-planning, devices, connections and, for admins, the administration; the former `/ui/me` redirects to the dashboard. Page actions (profile, theme, language, technical menu,
-logout) sit at the top right.
+back to the administration overview. There is no separate settings overview: every page carries the same gear menu at the top right (tag `gear-menu`, script
+`/dashboard/gear-menu.js`). Its first row holds theme, language (monitoring only), profile and logout as icons, below follow planning, devices, connections and, for
+admins, the administration, and after a separator the technical links for admins and monitoring. The dashboard header adds a bell (notifications), the other pages a back
+arrow; the read-only wall shows no menu. The former `/ui/me` redirects to the dashboard.
 
 ## Documentation and Release Notes Serving
 

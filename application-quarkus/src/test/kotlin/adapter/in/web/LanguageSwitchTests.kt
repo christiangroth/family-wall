@@ -22,13 +22,13 @@ class LanguageSwitchMonitoringTests {
   }
 
   @Test
-  fun `language toggle button is enabled for monitoring users`() {
+  fun `language toggle button is offered to monitoring users`() {
     given()
       .`when`()
       .get("/health")
       .then()
       .statusCode(200)
-      .body(containsString("""aria-label="Sprache wechseln">"""))
+      .body(containsString("""data-testid="language-toggle-button""""))
   }
 
   @Test
@@ -48,13 +48,13 @@ class LanguageSwitchMonitoringTests {
 class LanguageSwitchUserTests {
 
   @Test
-  fun `language toggle button is disabled for non-monitoring users`() {
+  fun `language toggle button is not offered to non-monitoring users`() {
     given()
       .`when`()
       .get("/ui/profile")
       .then()
       .statusCode(200)
-      .body(containsString("""aria-label="Sprache wechseln" disabled>"""))
+      .body(not(containsString("""data-testid="language-toggle-button"""")))
   }
 
   @Test

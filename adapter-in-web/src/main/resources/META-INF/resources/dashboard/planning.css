@@ -2,14 +2,12 @@
 body.plan,html body.plan{height:auto;min-height:100vh;overflow:auto}
 body.plan [hidden]{display:none!important}
 .plan-head{display:flex;flex-wrap:wrap;align-items:center;gap:1rem 1.4rem;padding:1.3rem 1.4rem .4rem;max-width:120rem;margin:0 auto}
-.plan-head>div{flex:1 1 100%;min-width:0}
+.plan-head>div:not(.gm){flex:1 1 100%;min-width:0}
 .plan-head .hb{display:inline-flex;align-items:center;min-height:2.75rem;padding:.3rem 1rem}
-.plan-head .tb{margin-left:auto;width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:50%;color:var(--mute);transition:background .2s,color .2s}
-.plan-head .tb:hover{background:var(--panel-2);color:var(--text)}.plan-head .tb .ic{font-size:1.2rem}
-.tb .i-sun{display:none}[data-theme=dark] .tb .i-sun{display:block}[data-theme=dark] .tb .i-moon{display:none}
+.plan-head .gm{margin-left:auto}
 .plan-head h1{font:700 2rem/1.1 var(--sans);letter-spacing:-.02em}
 .plan-head p{color:var(--mute);margin-top:.3rem;max-width:70ch}
-.plan-head a{color:inherit;text-decoration:none}
+.plan-head>a{color:inherit;text-decoration:none}
 body.plan main.plan-grid{display:grid;height:auto;padding:1rem 1.4rem 2rem;gap:1.1rem;max-width:120rem;margin:0 auto;align-items:start;
   grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:none}
 @media (min-width:900px){body.plan main.plan-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#plan-rhythm{grid-column:1/-1}}

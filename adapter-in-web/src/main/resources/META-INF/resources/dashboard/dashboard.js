@@ -135,42 +135,17 @@ const dayData = i => {
 };
 const openTodos = lists => lists.filter(l => !l.collapsed).reduce((a,l) => a + l.todos.length, 0);
 
-/* clock: date, then bell (notifications), theme toggle and the gear menu; bell and menu are not shown on the read-only wall */
-const ADMIN = document.querySelector('main').dataset.admin === 'true';
-const MENU = [['/ui/me/planning', 'Planen'], ['/ui/me/devices', 'Geräte'], ['/ui/me/connections', 'Verbindungen']].concat(ADMIN ? [['/ui/admin/dashboard', 'Verwaltung']] : []);
+/* clock: date, then bell (notifications) and the shared gear menu (server-rendered from the gear-menu tag, behaviour in gear-menu.js);
+   the read-only wall gets neither, only the theme toggle */
 document.getElementById('clock').innerHTML =
   `<div class="ctop"><div class="date" id="dtx"></div><div class="hdi">` +
-  (wall ? '' : `<a class="tt" href="/ui/me/notifications" aria-label="Benachrichtigungen" title="Benachrichtigungen" data-testid="header-notifications">${ic('bell')}</a>`) +
-  `<button class="tt" id="theme-btn" type="button" aria-label="Farbschema wechseln" title="Hell/Dunkel" data-testid="theme-toggle-button">${ic('sun').replace('class="ic"','class="ic i-sun"')}${ic('moon').replace('class="ic"','class="ic i-moon"')}</button>` +
-  (wall ? '' : `<div class="mn"><button class="tt" id="menu-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="hmenu" aria-label="Menü" title="Menü" data-testid="header-menu-button">${ic('gear')}</button>` +
-    `<ul class="hmenu" id="hmenu" role="menu" aria-labelledby="menu-btn" hidden>${MENU.map(m => `<li role="none"><a role="menuitem" tabindex="-1" href="${m[0]}">${m[1]}</a></li>`).join('')}</ul></div>`) +
+  (wall ? `<button class="tt" id="theme-btn" type="button" aria-label="Farbschema wechseln" title="Hell/Dunkel" data-testid="theme-toggle-button">${ic('sun').replace('class="ic"','class="ic i-sun"')}${ic('moon').replace('class="ic"','class="ic i-moon"')}</button>`
+    : `<a class="tt" href="/ui/me/notifications" aria-label="Benachrichtigungen" title="Benachrichtigungen" data-testid="header-notifications">${ic('bell')}</a>`) +
   `</div></div>` +
   `<div class="dn"><span class="dnb"><button class="nb" type="button" data-d="-1" aria-label="Vorheriger Tag" title="Vorheriger Tag">${ic('left')}</button><button class="nb" type="button" data-d="1" aria-label="Nächster Tag" title="Nächster Tag">${ic('right')}</button></span><button type="button" class="hb" data-go="0" hidden>Heute</button></div>` +
   `<div class="upnext" id="upn"></div>`;
-document.getElementById('theme-btn').addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
-(function(){
-  const btn = document.getElementById('menu-btn'); if (!btn) return;
-  const menu = document.getElementById('hmenu'), items = () => [...menu.querySelectorAll('a')];
-  const open = () => menu.hidden === false;
-  const show = first => { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); const it = items(); (first === 'last' ? it[it.length - 1] : it[0]).focus(); };
-  const hide = back => { if (!open()) return; menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (back) btn.focus(); };
-  btn.addEventListener('click', () => open() ? hide(false) : show());
-  btn.parentElement.addEventListener('keydown', e => {
-    const it = items(), i = it.indexOf(document.activeElement), k = e.key;
-    if (e.target === btn && !open()) {
-      if (k === 'ArrowDown' || k === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); show(k === 'ArrowUp' ? 'last' : 'first'); }
-      return;
-    }
-    if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); hide(true); }
-    else if (k === 'Tab') hide(false);
-    else if (i >= 0 && (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End')) {
-      e.preventDefault(); e.stopPropagation();
-      const j = k === 'Home' ? 0 : k === 'End' ? it.length - 1 : (i + (k === 'ArrowDown' ? 1 : it.length - 1)) % it.length;
-      it[j].focus();
-    } else if (k === 'ArrowLeft' || k === 'ArrowRight') e.stopPropagation();
-  });
-  document.addEventListener('click', e => { if (!btn.parentElement.contains(e.target)) hide(false); });
-})();
+document.getElementById('theme-btn')?.addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+{ const gm = document.getElementById('gm-tpl'); if (gm) { document.querySelector('#clock .hdi').append(gm.content.cloneNode(true)); window.initGearMenus?.(); } }
 
 /* load */
 const LD = {};
@@ -239,7 +214,8 @@ function renderEvents(i) {
 
 /* todos (re-rendered per selected day); one switch per device hides done TODOs in all lists, lists left without open TODOs disappear */
 const HIDE_KEY = 'fw-hide-done';
-let hideDone = false; try { hideDone = localStorage.getItem(HIDE_KEY) === '1'; } catch (e) { hideDone = false; }
+// done TODOs are hidden unless this device chose to show them
+let hideDone = true; try { hideDone = localStorage.getItem(HIDE_KEY) !== '0'; } catch (e) { hideDone = true; }
 let todoDay = 0;
 function renderTodos(i) {
   todoDay = i;
@@ -272,8 +248,8 @@ function renderTodos(i) {
   const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`;
   const title = today ? 'Aufgaben' : `Aufgaben <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
   const meta = ratio(all.length - done, all.length, 'Aufgaben');
-  const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}<span>Erledigte</span></button>`;
-  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2><span class="tmeta">${meta}</span>${tog}</div>${colHtml}`;
+  const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}</button>`;
+  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2>${tog}<span class="tmeta">${meta}</span></div>${colHtml}`;
 }
 document.getElementById('todos').addEventListener('click', e => {
   if (e.target.closest('.hdtog')) {
