@@ -118,6 +118,7 @@ class PlanningPageTests {
         containsString("""data-testid="project-tree""""),
         containsString("""id="planningForm""""),
         containsString("""data-testid="theme-toggle-button""""),
+        containsString("""data-testid="header-menu-button""""),
       )
     given().`when`().get("/ui/me/planning/body").then()
       .statusCode(200)
@@ -130,6 +131,6 @@ class PlanningPageTests {
 
     given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
-      .body(containsString("""<a href="/ui/dashboard" class="hb" data-testid="back-link">← Tagesübersicht</a>"""))
+      .body(containsString("""<a href="/ui/dashboard" class="hb" data-testid="back-link" aria-label="Tagesübersicht" title="Tagesübersicht"><span aria-hidden="true">←</span></a>"""))
   }
 }

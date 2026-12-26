@@ -55,6 +55,21 @@ interface MsgMessages {
   fun logout(): String
 
   @Message
+  fun gearMenuTitle(): String
+
+  @Message
+  fun navPlanning(): String
+
+  @Message
+  fun navDevices(): String
+
+  @Message
+  fun navConnections(): String
+
+  @Message
+  fun navAdmin(): String
+
+  @Message
   fun loginHeading(): String
 
   @Message

@@ -1,5 +1,6 @@
 {@java.lang.String csrfToken}
 {@java.lang.Boolean isAdmin}
+{@java.lang.Boolean isMonitoring}
 <!doctype html>
 <html lang="de">
 <head>
@@ -13,10 +14,11 @@
 <link rel="preload" href="/dashboard/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/dashboard/base.css">
 <link rel="stylesheet" href="/dashboard/dashboard.css">
+<link rel="stylesheet" href="/dashboard/gear-menu.css">
 </head>
 <body>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
-<main aria-label="{personal:dashboardTitle()}" data-views="{views}" data-wall="{wall}" data-admin="{isAdmin}" data-load-error="{personal:dashboardLoadError()}" data-agenda-unavailable="{personal:dashboardAgendaUnavailable()}" data-systems-unavailable="{personal:dashboardSystemsUnavailable()}" data-birthdays-none="{personal:dashboardBirthdaysNone()}">
+<main aria-label="{personal:dashboardTitle()}" data-views="{views}" data-wall="{wall}" data-load-error="{personal:dashboardLoadError()}" data-agenda-unavailable="{personal:dashboardAgendaUnavailable()}" data-systems-unavailable="{personal:dashboardSystemsUnavailable()}" data-birthdays-none="{personal:dashboardBirthdaysNone()}">
   <div class="col">
     <header id="clock" aria-label="{personal:dashboardClockAriaLabel()}"></header>
     <section id="events" class="panel" aria-label="{personal:dashboardEventsAriaLabel()}"></section>
@@ -38,6 +40,10 @@
 </main>
 <div id="pv"></div>
 <div id="tp"></div>
+{#if !wall}
+<template id="gm-tpl">{#gear-menu isAdmin=isAdmin isMonitoring=isMonitoring version=appBuildVersion /}</template>
+<script src="/dashboard/gear-menu.js"></script>
+{/if}
 <script src="/dashboard/dashboard.js"></script>
 </body>
 </html>

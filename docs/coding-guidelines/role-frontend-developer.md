@@ -397,7 +397,7 @@ Create a new tag in `templates/tags/` when:
 ## Shared JavaScript Utilities
 
 These utility files are always available because `shell.html` includes them unconditionally: `/sse-utils.js`, `/theme-utils.js` (theme toggle, delegates to
-`/dashboard/theme.js`), `/language-utils.js`. `/settings-utils.js` is included by the pages that need it.
+`/dashboard/theme.js`, used by the login page), `/dashboard/gear-menu.js` (gear menu of the header, see tag `gear-menu`). `/settings-utils.js` is included by the pages that need it.
 
 ### `settings-utils.js`
 
