@@ -67,10 +67,6 @@ class PlanningPageTests {
       .body(containsString("""data-testid="planning-current-stage""""))
       .body(containsString("""data-testid="planning-next-stage""""))
       .body(containsString("(14 Tage)"))
-
-    given().`when`().get("/ui/me").then()
-      .statusCode(200)
-      .body(containsString("""data-testid="personal-area-current-stage""""))
   }
 
   @Test
@@ -129,25 +125,11 @@ class PlanningPageTests {
   }
 
   @Test
-  fun `planning page leads back to where it was opened from`() {
+  fun `planning page leads back to the dashboard`() {
     owner()
 
-    given().`when`().get("/ui/me/planning?from=dashboard").then()
+    given().`when`().get("/ui/me/planning").then()
       .statusCode(200)
       .body(containsString("""<a href="/ui/dashboard" class="hb" data-testid="back-link">← Tagesübersicht</a>"""))
-    given().`when`().get("/ui/me/planning?from=settings").then()
-      .statusCode(200)
-      .body(containsString("""<a href="/ui/me" class="hb" data-testid="back-link">← Einstellungen</a>"""))
-  }
-
-  @Test
-  fun `planning page falls back to the settings for unknown or external back targets`() {
-    owner()
-
-    listOf("/ui/me/planning", "/ui/me/planning?from=https://evil.example", "/ui/me/planning?from=//evil.example").forEach { url ->
-      given().`when`().get(url).then()
-        .statusCode(200)
-        .body(containsString("""<a href="/ui/me" class="hb" data-testid="back-link">"""), not(containsString("evil.example")))
-    }
   }
 }

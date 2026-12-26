@@ -16,6 +16,7 @@ import jakarta.inject.Inject
 import jakarta.ws.rs.core.MediaType
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.CoreMatchers.containsString
+import org.hamcrest.CoreMatchers.endsWith
 import org.hamcrest.CoreMatchers.equalTo
 import org.hamcrest.CoreMatchers.not
 import org.hamcrest.CoreMatchers.startsWith
@@ -126,7 +127,7 @@ class DevicesPageTests {
   }
 
   @Test
-  fun `overview links the settings page`() {
-    given().`when`().get("/ui/me").then().statusCode(200).body(containsString("href=\"/ui/me/devices\""))
+  fun `former settings overview redirects to the dashboard`() {
+    given().redirects().follow(false).`when`().get("/ui/me").then().statusCode(303).header("Location", endsWith("/ui/dashboard"))
   }
 }

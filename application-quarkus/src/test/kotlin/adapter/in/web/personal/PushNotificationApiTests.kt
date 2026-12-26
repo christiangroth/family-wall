@@ -113,13 +113,6 @@ class PushNotificationApiTests {
   }
 
   @Test
-  fun `personal area links to the notification settings`() {
-    given().`when`().get("/ui/me").then()
-      .statusCode(200)
-      .body(containsString("href=\"/ui/me/notifications\""))
-  }
-
-  @Test
   fun `subscribe stores the device for the logged in user`() {
     val endpoint = endpoint()
 
