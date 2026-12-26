@@ -3,6 +3,7 @@ package de.chrgroth.familywall.adapter.out.nextcloud
 import arrow.core.Either
 import arrow.core.left
 import arrow.core.right
+import com.fasterxml.jackson.databind.ObjectMapper
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.NextcloudError
 import de.chrgroth.familywall.domain.model.nextcloud.*
@@ -29,6 +30,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : NextcloudClientPort, CalendarObjectsPort {
   private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(CONNECT_TIMEOUT).build()
   private val cache = CalendarObjectsCache()
+  private val mapper = ObjectMapper()
 
   @Synchronized
   override fun fetch(connection: NextcloudConnection, calendarHref: String, kind: CalendarObjectKind, range: FetchWindow): Either<DomainError, List<CalendarObject>> = try {
@@ -108,7 +110,8 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
   private fun href(doc: org.w3c.dom.Document, property: String): String = doc.getElementsByTagNameNS("*", property).item(0).let { (it as org.w3c.dom.Element).getElementsByTagNameNS("*", "href").item(0).textContent }
   private fun resolve(base: String, href: String) = URI(base).resolve(href).toString()
   private fun encode(value: String) = java.net.URLEncoder.encode(value, StandardCharsets.UTF_8)
-  private fun jsonValue(json: String, key: String): String = Regex("\\\"${Regex.escape(key)}\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"").find(json)?.groupValues?.get(1)?.replace("\\\"", "\"") ?: error("missing $key")
+  // A real JSON parser: Nextcloud escapes slashes ("https:\/\/..."), which a pattern match would keep in the URLs.
+  internal fun jsonValue(body: String, key: String): String = mapper.readTree(body).findValue(key)?.takeIf { it.isTextual }?.asText() ?: error("missing $key")
   internal fun parseCalendars(doc: org.w3c.dom.Document): List<DiscoveredCalendar> {
     val responses = doc.getElementsByTagNameNS("DAV:", "response")
     return (0 until responses.length).mapNotNull { index ->

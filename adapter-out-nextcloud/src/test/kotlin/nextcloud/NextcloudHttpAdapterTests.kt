@@ -36,4 +36,14 @@ class NextcloudHttpAdapterTests {
     assertThat(calendars[1].components).containsExactly("VTODO")
     assertThat(calendars[1].shared).isFalse()
   }
+
+  @Test
+  fun `reads login flow values with escaped slashes as Nextcloud sends them`() {
+    val body = """{"poll":{"token":"t\/1","endpoint":"https:\/\/cloud.example.org\/login\/v2\/poll"},"login":"https:\/\/cloud.example.org\/login\/v2\/flow\/abc"}"""
+    val adapter = NextcloudHttpAdapter()
+
+    assertThat(adapter.jsonValue(body, "endpoint")).isEqualTo("https://cloud.example.org/login/v2/poll")
+    assertThat(adapter.jsonValue(body, "login")).isEqualTo("https://cloud.example.org/login/v2/flow/abc")
+    assertThat(adapter.jsonValue(body, "token")).isEqualTo("t/1")
+  }
 }
