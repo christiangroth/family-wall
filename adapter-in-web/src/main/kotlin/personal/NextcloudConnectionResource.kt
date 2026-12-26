@@ -69,7 +69,8 @@ class NextcloudConnectionResource {
   @Path("/connect")
   @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
   @Produces(MediaType.APPLICATION_JSON)
-  fun connect(@FormParam("serverUrl") serverUrl: String?) = service.begin(username, serverUrl.orEmpty()).fold({ Response.status(400).build() }, { Response.ok(it).build() })
+  fun connect(@FormParam("serverUrl") serverUrl: String?) = service.begin(username, serverUrl.orEmpty())
+    .fold({ Response.status(400).entity(mapOf("error" to it.code)).build() }, { Response.ok(it).build() })
 
   @POST
   @Path("/poll")
