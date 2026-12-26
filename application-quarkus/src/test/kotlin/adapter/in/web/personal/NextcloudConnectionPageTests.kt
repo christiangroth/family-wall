@@ -4,6 +4,9 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
 import de.chrgroth.familywall.domain.error.NextcloudError
+import de.chrgroth.familywall.domain.model.nextcloud.NewCalendarRole
+import de.chrgroth.familywall.domain.model.nextcloud.NextcloudStatus
+import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionView
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudConnectionPort
 import de.chrgroth.familywall.domain.port.weather.WeatherConnectionPort
 import io.quarkus.test.InjectMock
@@ -13,6 +16,7 @@ import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.hamcrest.CoreMatchers.containsString
 import org.hamcrest.CoreMatchers.equalTo
+import org.hamcrest.CoreMatchers.not
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 
@@ -58,6 +62,30 @@ class NextcloudConnectionPageTests {
 
     connect("grolf").statusCode(400).body("error", equalTo("NEXTCLOUD-002"))
     connect("https://cloud.example.org").statusCode(400).body("error", equalTo("NEXTCLOUD-005"))
+  }
+
+  @Test
+  fun `pending connection resumes waiting for the Nextcloud login after a reload`() {
+    `when`(nextcloud.get("test-user")).thenReturn(
+      NextcloudConnectionView("https://cloud.example.org", null, NextcloudStatus.PENDING, emptyList(), NewCalendarRole.SHOW, "https://cloud.example.org/login/v2/flow/abc").right(),
+    )
+    `when`(weather.getLocation("test-user")).thenReturn(null.right())
+
+    given().`when`().get("/ui/me/connections").then()
+      .statusCode(200)
+      .body(containsString("""data-resume-url="https://cloud.example.org/login/v2/flow/abc""""), containsString("Anmeldung ausstehend"))
+  }
+
+  @Test
+  fun `connected account shows calendar discovery`() {
+    `when`(nextcloud.get("test-user")).thenReturn(
+      NextcloudConnectionView("https://cloud.example.org", "chris", NextcloudStatus.CONNECTED, emptyList(), NewCalendarRole.SHOW, null).right(),
+    )
+    `when`(weather.getLocation("test-user")).thenReturn(null.right())
+
+    given().`when`().get("/ui/me/connections").then()
+      .statusCode(200)
+      .body(containsString("id=\"nc-discover\""), not(containsString("data-resume-url")))
   }
 
   private fun connect(serverUrl: String) =
