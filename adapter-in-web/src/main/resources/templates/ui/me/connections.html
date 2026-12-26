@@ -25,12 +25,21 @@
       </div>
       <label class="form-label" for="nc-default">{personal:connectionsDefaultRoleLabel()}</label>
       <select class="form-select mb-3" id="nc-default" data-value="{connection.defaultRole}"><option value="SHOW">{personal:connectionsDefaultRoleShow()}</option><option value="HIDE">{personal:connectionsDefaultRoleHide()}</option></select>
+      <h3 class="fs-6 mt-4">{personal:connectionsEventsHeading()}</h3>
       <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{personal:connectionsTableCalendarHeader()}</th><th>{personal:connectionsTableRoleHeader()}</th><th>{personal:connectionsTablePrivateHeader()}</th></tr></thead><tbody>
-        {#for item in connection.calendars}
-        <tr><td>{item.calendar.name}</td><td><select class="form-select nc-role" data-uri="{item.calendar.uri}" data-role="{item.role}">
-          <option value="EVENTS">{personal:connectionsRoleEvents()}</option><option value="TODOS">{personal:connectionsRoleTodos()}</option><option value="TODOS_OPTIONAL">{personal:connectionsRoleTodosOptional()}</option><option value="BIRTHDAYS">{personal:connectionsRoleBirthdays()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
-        </select></td><td><input class="form-check-input nc-private" type="checkbox" data-uri="{item.calendar.uri}" {#if item.alwaysPrivate}checked{/if} aria-label="{personal:connectionsTablePrivateHeader()}"></td></tr>
-        {/for}
+        {#for item in connection.calendars}{#if !item.calendar.todoList}
+        <tr><td>{item.calendar.name}</td><td><select class="form-select nc-role" data-key="{item.calendar.key}" data-role="{item.role}" aria-label="{personal:connectionsTableRoleHeader()}">
+          <option value="EVENTS">{personal:connectionsRoleShow()}</option><option value="BIRTHDAYS">{personal:connectionsRoleBirthdays()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
+        </select></td><td><input class="form-check-input nc-private" type="checkbox" data-key="{item.calendar.key}" {#if item.alwaysPrivate}checked{/if} aria-label="{personal:connectionsTablePrivateHeader()}"></td></tr>
+        {/if}{/for}
+      </tbody></table></div>
+      <h3 class="fs-6 mt-4">{personal:connectionsTodosHeading()}</h3>
+      <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{personal:connectionsTableCalendarHeader()}</th><th>{personal:connectionsTableRoleHeader()}</th><th>{personal:connectionsTablePrivateHeader()}</th></tr></thead><tbody>
+        {#for item in connection.calendars}{#if item.calendar.todoList}
+        <tr><td>{item.calendar.name}</td><td><select class="form-select nc-role" data-key="{item.calendar.key}" data-role="{item.role}" aria-label="{personal:connectionsTableRoleHeader()}">
+          <option value="TODOS">{personal:connectionsRoleShow()}</option><option value="TODOS_OPTIONAL">{personal:connectionsRoleOptional()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
+        </select></td><td><input class="form-check-input nc-private" type="checkbox" data-key="{item.calendar.key}" {#if item.alwaysPrivate}checked{/if} aria-label="{personal:connectionsTablePrivateHeader()}"></td></tr>
+        {/if}{/for}
       </tbody></table></div>
       {/if}
       {/if}
@@ -116,8 +125,8 @@
       document.getElementById('nc-discover')?.addEventListener('click', async () => { await send('discover'); location.reload(); });
       document.getElementById('nc-disconnect')?.addEventListener('click', async () => { await send('disconnect'); location.reload(); });
       document.querySelectorAll('.nc-role, .nc-private').forEach(element => element.addEventListener('change', async () => {
-        const uri = element.dataset.uri; const role = document.querySelector('.nc-role[data-uri="' + CSS.escape(uri) + '"]'); const checkbox = document.querySelector('.nc-private[data-uri="' + CSS.escape(uri) + '"]');
-        await send('role', new URLSearchParams([['uri', uri], ['role', role.value], ['alwaysPrivate', String(checkbox.checked)]]));
+        const key = element.dataset.key; const role = document.querySelector('.nc-role[data-key="' + CSS.escape(key) + '"]'); const checkbox = document.querySelector('.nc-private[data-key="' + CSS.escape(key) + '"]');
+        await send('role', new URLSearchParams([['key', key], ['role', role.value], ['alwaysPrivate', String(checkbox.checked)]]));
       }));
       document.getElementById('nc-default')?.addEventListener('change', async event => send('default-role', new URLSearchParams([['role', event.target.value]])));
       const grafanaError = document.getElementById('grafana-error');

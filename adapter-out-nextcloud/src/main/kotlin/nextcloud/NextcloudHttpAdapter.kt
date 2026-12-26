@@ -39,7 +39,7 @@ class NextcloudHttpAdapter(private val tokens: TokenEncryptionPort? = null) : Ne
     val url = resolve(connection.serverUrl, calendarHref)
     val props = propfind(url, "<d:getctag/>", "0", auth)
     val ctag = props.getElementsByTagNameNS("*", "getctag").item(0)?.textContent
-    val key = "${connection.ownerId}:${calendarHref}"
+    val key = "${connection.ownerId}:${calendarHref}:$kind"
     cache.get(key, ctag, kind, range)?.right() ?: run {
       val query = calendarQuery(kind, range)
       val response = request("REPORT", url, query, "application/xml", mapOf("Depth" to "1", "Authorization" to auth))

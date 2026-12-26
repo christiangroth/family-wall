@@ -483,19 +483,22 @@ interface PersonalMessages {
   fun connectionsTablePrivateHeader(): String
 
   @Message
-  fun connectionsRoleEvents(): String
-
-  @Message
-  fun connectionsRoleTodos(): String
-
-  @Message
-  fun connectionsRoleTodosOptional(): String
-
-  @Message
   fun connectionsRoleBirthdays(): String
 
   @Message
   fun connectionsRoleHidden(): String
+
+  @Message
+  fun connectionsRoleShow(): String
+
+  @Message
+  fun connectionsRoleOptional(): String
+
+  @Message
+  fun connectionsEventsHeading(): String
+
+  @Message
+  fun connectionsTodosHeading(): String
 
   @Message
   fun connectionsConnectFailedMessage(): String

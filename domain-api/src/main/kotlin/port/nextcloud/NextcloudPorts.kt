@@ -11,7 +11,7 @@ interface NextcloudConnectionPort {
   fun begin(username: String, serverUrl: String): Either<DomainError, NextcloudConnectionView>
   fun poll(username: String): Either<DomainError, NextcloudConnectionView>
   fun discover(username: String): Either<DomainError, NextcloudConnectionView>
-  fun setRole(username: String, calendarUri: String, role: CalendarRole, alwaysPrivate: Boolean): Either<DomainError, NextcloudConnectionView>
+  fun setRole(username: String, calendarKey: String, role: CalendarRole, alwaysPrivate: Boolean): Either<DomainError, NextcloudConnectionView>
   fun setDefaultRole(username: String, role: NewCalendarRole): Either<DomainError, NextcloudConnectionView>
   fun disconnect(username: String): Either<DomainError, Unit>
 }

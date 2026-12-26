@@ -52,6 +52,52 @@ class NextcloudConnectionServiceTests {
   }
 
   @Test
+  fun `a calendar with events and TODOs is assigned once per component`() {
+    val personal = DiscoveredCalendar("personal", "Persönlich", null, setOf("VEVENT", "VTODO"), false, "tag", "sync")
+    val connection = NextcloudConnection(owner.id, "https://cloud.example", "alice", "cipher", NextcloudStatus.CONNECTED)
+    every { repository.find(owner.id) } returns connection
+    every { encryption.decrypt("cipher") } returns "app-secret".right()
+    every { client.discover("https://cloud.example", "alice", "app-secret") } returns listOf(personal).right()
+
+    val result = service.discover("alice").getOrNull()!!
+
+    assertThat(result.calendars.map { it.calendar.uri }).containsExactly("personal", "personal")
+    assertThat(result.calendars.map { it.calendar.splitComponent to it.role }).containsExactly("VEVENT" to CalendarRole.EVENTS, "VTODO" to CalendarRole.TODOS)
+
+    every { repository.find(owner.id) } returns saved.captured
+    val todos = service.setRole("alice", "personal#VTODO", CalendarRole.TODOS_OPTIONAL, true).getOrNull()!!
+
+    assertThat(todos.calendars.map { it.role }).containsExactly(CalendarRole.EVENTS, CalendarRole.TODOS_OPTIONAL)
+    assertThat(todos.calendars.map { it.alwaysPrivate }).containsExactly(false, true)
+  }
+
+  @Test
+  fun `completed login looks up the calendars right away`() {
+    val pending = NextcloudConnection(owner.id, "https://cloud.example", null, null, NextcloudStatus.PENDING, "poll-token", "https://cloud.example/login/v2/poll")
+    val work = DiscoveredCalendar("work", "Work", null, setOf("VEVENT"), false, null, null)
+    every { repository.find(owner.id) } answers { if (saved.isCaptured) saved.captured else pending }
+    every { client.poll("https://cloud.example/login/v2/poll", "poll-token") } returns NextcloudPollResult.Authorized("alice", "app-secret").right()
+    every { encryption.encrypt("app-secret") } returns "cipher".right()
+    every { encryption.decrypt("cipher") } returns "app-secret".right()
+    every { client.discover("https://cloud.example", "alice", "app-secret") } returns listOf(work).right()
+
+    val result = service.poll("alice").getOrNull()!!
+
+    assertThat(result.status).isEqualTo(NextcloudStatus.CONNECTED)
+    assertThat(result.calendars.map { it.calendar.uri }).containsExactly("work")
+  }
+
+  @Test
+  fun `polling an already connected account reports the connection instead of failing`() {
+    every { repository.find(owner.id) } returns NextcloudConnection(owner.id, "https://cloud.example", "alice", "cipher", NextcloudStatus.CONNECTED)
+
+    val result = service.poll("alice")
+
+    assertThat(result.getOrNull()?.status).isEqualTo(NextcloudStatus.CONNECTED)
+    verify(exactly = 0) { client.poll(any(), any()) }
+  }
+
+  @Test
   fun `unknown calendar cannot be updated`() {
     every { repository.find(owner.id) } returns NextcloudConnection(owner.id, "https://cloud.example", "alice", "cipher", NextcloudStatus.CONNECTED)
 

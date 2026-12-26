@@ -10,13 +10,15 @@
     <script>
         (function () {
             try {
-                var stored = localStorage.getItem('theme');
+                var stored = localStorage.getItem('wall-theme') || localStorage.getItem('theme');
                 var theme = (stored === 'light' || stored === 'dark')
                     ? stored
                     : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark');
                 document.documentElement.setAttribute('data-theme', theme);
+                document.documentElement.setAttribute('data-bs-theme', theme);
             } catch (e) {
                 document.documentElement.setAttribute('data-theme', 'dark');
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
             }
         })();
     </script>
