@@ -170,21 +170,18 @@ Every page has exactly **one back link** at the top left that leads to where the
 
 ```html
 {#include shell.html}
-  {#back}<a href="/ui/me" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToSettings()}</a>{/back}
+  {#back}<a href="/ui/dashboard" class="shell-back" data-testid="back-link"><span aria-hidden="true">←</span> {msg:backToDashboard()}</a>{/back}
   ...
 ```
 
 | Page                                                                      | Back link leads to                      |
 |---------------------------------------------------------------------------|-----------------------------------------|
-| Settings overview `/ui/me`                                                | Dashboard `/ui/dashboard`               |
-| Connections, devices, notifications, profile, administration, technical pages | Settings `/ui/me`                   |
+| Planning, connections, devices, notifications, profile, administration, technical pages | Dashboard `/ui/dashboard` |
 | User management `/ui/admin/users`                                         | Administration `/ui/admin/dashboard`    |
-| Planning `/ui/me/planning`                                                | Where it was opened from (`?from=`)     |
 | Error page                                                                | Start `/`                               |
 
-A page that is reached from more than one place takes the back target from `?from=<name>` set by the linking page. Only fixed internal targets are accepted (an enum
-on the server, e.g. `PlanBackTarget`), never a URL from the request; unknown values fall back to the page's home (for planning: the settings). Without a `{#back}` insert
-the layout shows the app name linking to `/`.
+There is no settings overview: the settings pages are reached from the dashboard header (bell for notifications, gear menu for planning, devices, connections and the
+administration). Back targets are fixed, never taken from the request. Without a `{#back}` insert the layout shows the app name linking to `/`.
 
 ## Table Pattern
 

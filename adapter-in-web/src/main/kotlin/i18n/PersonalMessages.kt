@@ -92,18 +92,6 @@ interface PersonalMessages {
   // -- personal area & projects ---------------------------------------------------
 
   @Message
-  fun adminCardTitle(): String
-
-  @Message
-  fun adminCardDescription(): String
-
-  @Message
-  fun personalAreaHeading(): String
-
-  @Message
-  fun personalAreaDescription(): String
-
-  @Message
   fun projectsCardTitle(): String
 
   @Message
@@ -279,9 +267,6 @@ interface PersonalMessages {
   fun planningCardTitle(): String
 
   @Message
-  fun planningCardNotConfigured(): String
-
-  @Message
   fun planningDescription(): String
 
   @Message
@@ -427,12 +412,6 @@ interface PersonalMessages {
   // -- stage calendar ---------------------------------------------------
 
   // -- connections ---------------------------------------------------
-
-  @Message
-  fun connectionsCardTitle(): String
-
-  @Message
-  fun connectionsCardDescription(): String
 
   @Message
   fun connectionsHeading(): String
@@ -621,9 +600,6 @@ interface PersonalMessages {
   @Message
   fun planPageDescription(): String
 
-  @Message
-  fun planCardDescription(): String
-
   // -- device views and device tokens ---------------------------------------------
   @Message
   fun deviceActivationTitle(): String
@@ -636,12 +612,6 @@ interface PersonalMessages {
 
   @Message
   fun deviceActivationRateLimited(): String
-
-  @Message
-  fun devicesCardTitle(): String
-
-  @Message
-  fun devicesCardDescription(): String
 
   @Message
   fun devicesHeading(): String
@@ -759,12 +729,6 @@ interface PersonalMessages {
 
   @Message
   fun devicesRequestFailed(): String
-
-  @Message
-  fun pushCardTitle(): String
-
-  @Message
-  fun pushCardDescription(): String
 
   @Message
   fun pushHeading(): String

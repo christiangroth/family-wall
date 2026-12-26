@@ -97,9 +97,6 @@ interface MsgMessages {
   fun backToDashboard(): String
 
   @Message
-  fun backToSettings(): String
-
-  @Message
   fun backToAdmin(): String
 
   @Message

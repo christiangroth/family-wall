@@ -20,4 +20,16 @@ class AdminDashboardPageTests {
       .contentType(containsString("text/html"))
       .body(containsString("""data-testid="user-count-tile""""))
   }
+
+  @Test
+  fun `admin dashboard leads back to the dashboard`() {
+    given().`when`().get("/ui/admin/dashboard").then()
+      .statusCode(200)
+      .body(containsString("""href="/ui/dashboard" class="shell-back" data-testid="back-link""""))
+  }
+
+  @Test
+  fun `dashboard page offers the admin entry in the header menu to admins`() {
+    given().`when`().get("/ui/dashboard").then().statusCode(200).body(containsString("data-admin=\"true\""))
+  }
 }
