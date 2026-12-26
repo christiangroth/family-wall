@@ -15,6 +15,7 @@ import de.chrgroth.familywall.domain.port.nextcloud.NextcloudRepositoryPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.nextcloud.FetchRequest
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
@@ -50,11 +51,10 @@ class BirthdayService @Inject constructor(
     val connection = connections.find(user.id) ?: return NextcloudError.NOT_CONNECTED.left()
     val range = FetchWindow(today.atStartOfDay(zone).toInstant(), today.plusDays(DAYS_AHEAD + 1).atStartOfDay(zone).toInstant())
     val birthdays = mutableSetOf<Birthday>()
-    connection.calendars.filter { it.role == CalendarRole.BIRTHDAYS }.forEach { assignment ->
-      when (val result = calendars.fetch(connection, assignment.calendar.uri, CalendarObjectKind.VEVENT, range)) {
-        is Either.Left -> return result
-        is Either.Right -> result.value.filterIsInstance<CalendarObject.Event>().mapNotNullTo(birthdays) { toBirthday(it.value, today) }
-      }
+    val requests = connection.calendars.filter { it.role == CalendarRole.BIRTHDAYS }.map { FetchRequest(it.calendar.uri, CalendarObjectKind.VEVENT, range) }.distinct()
+    when (val result = calendars.fetchAll(connection, requests)) {
+      is Either.Left -> return result
+      is Either.Right -> result.value.values.flatten().filterIsInstance<CalendarObject.Event>().mapNotNullTo(birthdays) { toBirthday(it.value, today) }
     }
     return birthdays.sortedWith(compareBy({ it.date }, { it.name })).right()
   }
