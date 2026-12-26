@@ -16,7 +16,7 @@
         <input id="nc-server" class="form-control" type="url" placeholder="{personal:connectionsServerUrlPlaceholder()}" value="{#if connection}{connection.serverUrl}{/if}" required>
         <button class="btn btn-primary" type="submit">{personal:connectionsConnectButton()}</button>
       </form>
-      <div id="nc-login" class="my-3" data-pending-message="{personal:connectionsLoginPendingMessage()}"></div>
+      <div id="nc-login" class="my-3" data-pending-message="{personal:connectionsLoginPendingMessage()}" data-login-button="{personal:connectionsLoginButton()}"></div>
       {#if connection}
       {#if connection.status == 'CONNECTED'}
       <div class="d-flex gap-2 my-3">
@@ -34,7 +34,7 @@
       </tbody></table></div>
       {/if}
       {/if}
-      <div id="nc-error" class="text-danger" role="alert" data-connect-failed-message="{personal:connectionsConnectFailedMessage()}"></div>
+      <div id="nc-error" class="text-danger" role="alert" data-connect-failed-message="{personal:connectionsConnectFailedMessage()}" data-invalid-url-message="{personal:connectionsInvalidServerUrlMessage()}"></div>
     </section>
     <section class="card app-card p-4 mt-4">
       <h2 class="fs-5">{personal:grafanaHeading()}</h2>
@@ -97,8 +97,12 @@
       const defaultSelect = document.getElementById('nc-default'); if (defaultSelect) defaultSelect.value = defaultSelect.dataset.value;
       document.getElementById('nc-connect').addEventListener('submit', async event => {
         event.preventDefault(); const response = await send('connect', new URLSearchParams([['serverUrl', document.getElementById('nc-server').value]]));
-        if (!response.ok) { error.textContent = error.dataset.connectFailedMessage; return; }
-        const result = await response.json(); window.open(result.loginUrl, '_blank', 'noopener'); login.textContent = login.dataset.pendingMessage;
+        error.textContent = '';
+        if (!response.ok) { let code = null; try { code = (await response.json()).error; } catch (e) { code = null; } error.textContent = code === 'NEXTCLOUD-002' ? error.dataset.invalidUrlMessage : error.dataset.connectFailedMessage; return; }
+        const result = await response.json(); window.open(result.loginUrl, '_blank', 'noopener');
+        // the popup may be blocked (it is opened after the request, e.g. in the installed iPhone web app), so always offer a link as well
+        const link = Object.assign(document.createElement('a'), { className: 'btn btn-primary mt-2', href: result.loginUrl, target: '_blank', rel: 'noopener', textContent: login.dataset.loginButton });
+        login.replaceChildren(document.createTextNode(login.dataset.pendingMessage), document.createElement('br'), link);
         const timer = setInterval(async () => { const poll = await send('poll'); if (!poll.ok) return; const state = await poll.json(); if (state.status === 'CONNECTED') { clearInterval(timer); location.reload(); } }, 2000);
       });
       document.getElementById('nc-discover')?.addEventListener('click', async () => { await send('discover'); location.reload(); });
