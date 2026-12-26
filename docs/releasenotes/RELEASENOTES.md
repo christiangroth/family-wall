@@ -1,3 +1,12 @@
+# 0.36.9 (2026.12.26)
+
+## Bugfixes / Chore
+* Die Verbindung mit Nextcloud lässt sich wieder herstellen.
+
+
+
+---
+
 # 0.36.8 (2026.12.26)
 
 ## Bugfixes / Chore
