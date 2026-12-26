@@ -18,8 +18,6 @@ function setStoredTheme(theme) {
 
 function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
-    // Bootstrap components (tables, form controls) follow data-bs-theme
-    document.documentElement.setAttribute('data-bs-theme', theme);
 }
 
 function currentTheme() {
