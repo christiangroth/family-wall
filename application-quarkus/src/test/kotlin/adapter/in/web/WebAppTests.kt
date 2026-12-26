@@ -68,6 +68,14 @@ class WebAppTests {
   }
 
   @Test
+  fun `service worker loads scripts and styles from the network first so a release is visible right away`() {
+    given().`when`().get("/sw.js").then()
+      .statusCode(200)
+      .body(containsString("""var CODE_PATH = /\.(js|css)${'$'}/;"""))
+      .body(containsString("event.respondWith(networkFirst(request));"))
+  }
+
+  @Test
   fun `service worker shows push notifications and opens the app on click`() {
     given().`when`().get("/sw.js").then()
       .statusCode(200)

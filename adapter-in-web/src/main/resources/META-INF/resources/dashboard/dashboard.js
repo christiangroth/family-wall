@@ -135,7 +135,8 @@ document.getElementById('clock').innerHTML =
   `<button class="tt" type="button" aria-label="Farbschema wechseln" title="Hell/Dunkel">${ic('sun').replace('class="ic"','class="ic i-sun"')}${ic('moon').replace('class="ic"','class="ic i-moon"')}</button>` +
   `<div class="dn"><span class="dnb"><button class="nb" type="button" data-d="-1" aria-label="Vorheriger Tag" title="Vorheriger Tag">${ic('left')}</button><button class="nb" type="button" data-d="1" aria-label="Nächster Tag" title="Nächster Tag">${ic('right')}</button></span><button type="button" class="hb" data-go="0" hidden>Heute</button></div>` +
   `<div class="upnext" id="upn"></div>`;
-document.querySelector('.tt').addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+/* the settings link shares the .tt look, so bind the button itself */
+document.querySelector('button.tt').addEventListener('click', () => window.__setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
 
 /* load */
 const LD = {};
