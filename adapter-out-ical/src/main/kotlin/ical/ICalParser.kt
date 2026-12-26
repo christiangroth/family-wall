@@ -178,7 +178,7 @@ object ICalParser {
           inTodo = false
           val resolvedTitle = title
           if (resolvedTitle != null && !isCancelled && (!isCompletedStatus || completed != null)) {
-            val isAllDay = due?.isDate ?: false
+            val isAllDay = (due ?: start)?.isDate ?: false
             val occurrences = if (isCompletedStatus || completed != null) {
               listOf(FetchedICalTask(resolvedTitle, start?.toInstant(), due?.toInstant(), rruleLine != null, isAllDay, description, url, privateClass, completed))
             } else taskOccurrences(resolvedTitle, start, due, rruleLine, exdateLines, effectiveWindow)
