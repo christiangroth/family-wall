@@ -1,3 +1,12 @@
+# 0.36.10 (2026.12.26)
+
+## Bugfixes / Chore
+* Die Tagesübersicht auf dem Handy ist ohne Normalwerte nicht mehr verschoben, und der Knopf zum Verbinden mit Nextcloud lässt sich antippen.
+
+
+
+---
+
 # 0.36.9 (2026.12.26)
 
 ## Bugfixes / Chore
