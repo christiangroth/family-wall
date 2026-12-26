@@ -63,6 +63,7 @@ if (!wall && !W.eventsToday.length && !W.allDayToday.length && !W.todoLists.leng
   && W.days.every(d => !d.events.length && !d.allDay.length && !d.todoLists.length)) {
   const empty = document.createElement('div');
   empty.className = 'nodata';
+  empty.id = 'nodata';
   empty.setAttribute('role', 'status');
   empty.innerHTML = '<p>Noch keine Daten vorhanden. Verbinde Nextcloud, um Termine und TODOs zu sehen.</p><a class="btn" href="/ui/me/connections">Nextcloud verbinden</a>';
   document.body.append(empty);
@@ -142,7 +143,7 @@ const LD = {};
   const L = W.load, max = Math.max(1, ...L.days.map(d => Math.max(d.events + d.todos, d.baseline ? d.baseline.p75 : 0))) * 1.04;
   const pc = v => (v / max * 100).toFixed(2) + '%';
   // Without baseline (history still being built) the day is shown neutral, without band and median.
-  const info = d => { const tot = d.events + d.todos, b = d.baseline, k = !b ? 'nb' : (tot > b.p75 ? 'hi' : (tot < b.p25 ? 'lo' : 'mid')); return { tot, b, k, word: {hi:'über normal', mid:'normal', lo:'ruhig', nb:'noch ohne Normalwert'}[k] }; };
+  const info = d => { const tot = d.events + d.todos, b = d.baseline, k = !b ? 'nob' : (tot > b.p75 ? 'hi' : (tot < b.p25 ? 'lo' : 'mid')); return { tot, b, k, word: {hi:'über normal', mid:'normal', lo:'ruhig', nob:'noch ohne Normalwert'}[k] }; };
   const bars = (d, i) => `<span class="pl" aria-hidden="true">` + (d.baseline ? `<span class="band" style="bottom:${pc(d.baseline.p25)};height:${((d.baseline.p75-d.baseline.p25)/max*100).toFixed(2)}%"></span><span class="med" style="bottom:${pc(d.baseline.median)}"></span>` : '') +
     `<span class="stk" style="height:${pc(d.events + d.todos)}"><i style="flex:${d.events} 1 0"></i><i style="flex:${d.todos} 1 0"></i></span></span>`;
   const full = (d, n) => `${d.weekday} ${dm(d.date)}: ${n.tot} (${d.events} Termine, ${d.todos} TODOs), ${n.word}` + (n.b ? `; normal ${n.b.p25} bis ${n.b.p75}, Median ${n.b.median}` : '');
@@ -152,7 +153,7 @@ const LD = {};
     return `<li class="ld ${k}"><button type="button" class="ldb" data-i="${i}" aria-pressed="false"${i === 0 ? ' aria-current="date"' : ''} aria-label="${esc(full(d, n))}">` +
       `<span class="tot" aria-hidden="true">${n.tot}</span>${bars(d, i)}` +
       `<span class="dl" aria-hidden="true"><b>${esc(d.weekday)}</b><small><span class="lab">${esc(lab || dm(d.date))}</span><span class="dt">${i < 2 ? esc(d.label) : dm(d.date)}</span></small></span>` +
-      `<span class="st" aria-hidden="true">${n.word}</span><span class="pt" aria-hidden="true">${d.events} + ${d.todos}</span></button></li>`;
+      `<span class="st" aria-hidden="true">${k === 'nob' ? '–' : n.word}</span><span class="pt" aria-hidden="true">${d.events} + ${d.todos}</span></button></li>`;
   }).join('');
   const last = L.days.length - 1;
   const cols = L.days.map((d, i) => {
@@ -498,10 +499,11 @@ function arrange() {
   const m = innerWidth < 700 ? 'phone' : (innerHeight >= innerWidth ? 'port' : (innerWidth >= 1100 ? 'land' : 'base'));
   if (m === mode) return;
   mode = m; document.documentElement.dataset.mode = m; document.documentElement.toggleAttribute('data-compact', m === 'port' || m === 'phone');
-  const g = id => $(id), put = (el, ids) => el.append(...ids.map(g));
+  const g = id => $(id), put = (el, ids) => el.append(...ids.map(g).filter(Boolean));
   if (m === 'port') { put(pv.children[0], ['clock', 'events', 'todos']); put(pv.children[1], ['weather', 'outlook', 'focus', 'bdays']); put(pv, ['load', 'sys']); }
-  else if (m === 'phone') { put($('tp-heute'), ['clock', 'weather', 'events', 'todos']); put($('tp-woche'), ['load', 'outlook', 'bdays', 'focus']); put($('tp-status'), ['wxd', 'sys']); $('tp-' + curTab).scrollTop = scrollPos[curTab] || 0; }
+  else if (m === 'phone') { put($('tp-heute'), ['clock', 'nodata', 'weather', 'events', 'todos']); put($('tp-woche'), ['load', 'outlook', 'bdays', 'focus']); put($('tp-status'), ['wxd', 'sys']); $('tp-' + curTab).scrollTop = scrollPos[curTab] || 0; }
   else { put(cols[0], ['clock', 'events', 'sys']); put(cols[2], ['weather', 'outlook', 'bdays']); put(pair, ['load', 'focus']); cols[1].prepend(g('todos')); }
+  if (m !== 'phone' && g('nodata')) document.body.append(g('nodata'));
   pv.hidden = m !== 'port'; tp.hidden = m !== 'phone'; $('wxd').hidden = m !== 'phone' || !W.weather;
 }
 arrange();
