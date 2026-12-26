@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.domain.birthday
 
+import de.chrgroth.familywall.domain.nextcloud.calendarObjectsPortMock
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.NextcloudError
@@ -24,7 +25,7 @@ import java.time.*
 class BirthdayServiceTests {
   private val users = mockk<UserRepositoryPort>()
   private val connections = mockk<NextcloudRepositoryPort>()
-  private val calendars = mockk<CalendarObjectsPort>()
+  private val calendars = calendarObjectsPortMock()
   private val zone = ZoneId.of("Europe/Berlin")
   private val owner = User(UserId("u1"), Username("alice"), "", emptySet(), Instant.EPOCH)
   private val birthdayCalendar = assignment("contact_birthdays", CalendarRole.BIRTHDAYS)

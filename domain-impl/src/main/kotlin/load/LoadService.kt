@@ -24,6 +24,7 @@ import de.chrgroth.familywall.domain.port.out.load.LoadSnapshotRepositoryPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.nextcloud.FetchRequest
 import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryFailure
 import de.chrgroth.familywall.domain.port.out.notification.LoadHistoryRun
 import de.chrgroth.familywall.domain.port.out.notification.NotificationPort
@@ -155,15 +156,18 @@ class LoadService @Inject constructor(
     val range = FetchWindow(from.atStartOfDay(zone).toInstant(), to.plusDays(1).atStartOfDay(zone).toInstant())
     val events = mutableListOf<FetchedICalEvent>()
     val todos = mutableListOf<FetchedICalTask>()
-    connection.calendars.filter { it.role in COUNTED_ROLES }.forEach { assignment ->
-      val kind = if (assignment.role == CalendarRole.EVENTS) CalendarObjectKind.VEVENT else CalendarObjectKind.VTODO
-      when (val result = calendars.fetch(connection, assignment.calendar.uri, kind, range)) {
-        is Either.Left -> return result
-        is Either.Right -> result.value.forEach { item ->
-          when (item) {
-            is CalendarObject.Event -> if (assignment.role == CalendarRole.EVENTS) events += item.value
-            is CalendarObject.Task -> if (assignment.role == CalendarRole.TODOS) todos += item.value
-          }
+    val requests = connection.calendars.filter { it.role in COUNTED_ROLES }.associateWith { assignment ->
+      FetchRequest(assignment.calendar.uri, if (assignment.role == CalendarRole.EVENTS) CalendarObjectKind.VEVENT else CalendarObjectKind.VTODO, range)
+    }
+    val loaded = when (val result = calendars.fetchAll(connection, requests.values.distinct())) {
+      is Either.Left -> return result
+      is Either.Right -> result.value
+    }
+    requests.forEach { (assignment, request) ->
+      loaded[request].orEmpty().forEach { item ->
+        when (item) {
+          is CalendarObject.Event -> if (assignment.role == CalendarRole.EVENTS) events += item.value
+          is CalendarObject.Task -> if (assignment.role == CalendarRole.TODOS) todos += item.value
         }
       }
     }

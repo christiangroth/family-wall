@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.domain.calendar
 
+import de.chrgroth.familywall.domain.nextcloud.calendarObjectsPortMock
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.NextcloudError
 import de.chrgroth.familywall.domain.model.calendar.FetchedICalEvent
@@ -18,7 +19,7 @@ import java.time.*
 class AgendaServiceTests {
   private val users = mockk<UserRepositoryPort>()
   private val connections = mockk<NextcloudRepositoryPort>()
-  private val calendars = mockk<CalendarObjectsPort>()
+  private val calendars = calendarObjectsPortMock()
   private val zone = ZoneId.of("UTC")
   private val owner = User(UserId("u1"), Username("alice"), "", emptySet(), Instant.EPOCH)
   private val today = LocalDate.now(zone)

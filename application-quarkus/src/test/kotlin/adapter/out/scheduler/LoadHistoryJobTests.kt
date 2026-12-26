@@ -2,7 +2,6 @@ package de.chrgroth.familywall.adapter.out.scheduler
 
 import arrow.core.right
 import de.chrgroth.familywall.domain.model.calendar.FetchedICalEvent
-import de.chrgroth.familywall.domain.model.calendar.FetchWindow
 import de.chrgroth.familywall.domain.model.nextcloud.CalendarAssignment
 import de.chrgroth.familywall.domain.model.nextcloud.CalendarRole
 import de.chrgroth.familywall.domain.model.nextcloud.DiscoveredCalendar
@@ -15,8 +14,8 @@ import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.nextcloud.NextcloudRepositoryPort
 import de.chrgroth.familywall.domain.port.out.load.LoadSnapshotRepositoryPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
-import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.nextcloud.FetchRequest
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import io.quarkus.test.InjectMock
 import io.quarkus.test.junit.QuarkusTest
@@ -24,8 +23,7 @@ import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyString
-import org.mockito.ArgumentMatchers.eq
+import org.mockito.ArgumentMatchers.anyList
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -36,8 +34,7 @@ import java.util.UUID
 
 /** Registers a Mockito `any` matcher for non-null Kotlin parameters (the matcher itself returns null). */
 private fun anyConnection(): NextcloudConnection = any(NextcloudConnection::class.java) ?: NextcloudConnection(UserId(""), "", null, null, NextcloudStatus.DISCONNECTED)
-private fun anyWindow(): FetchWindow = any(FetchWindow::class.java) ?: FetchWindow(Instant.EPOCH, Instant.EPOCH)
-private fun anyKind(): CalendarObjectKind = any(CalendarObjectKind::class.java) ?: CalendarObjectKind.VEVENT
+private fun anyRequests(): List<FetchRequest> = anyList<FetchRequest>() ?: emptyList()
 
 @QuarkusTest
 class LoadHistoryJobTests {
@@ -69,9 +66,10 @@ class LoadHistoryJobTests {
     `when`(users.findByUsername(owner.username)).thenReturn(owner)
     `when`(connections.find(owner.id)).thenReturn(connection)
     `when`(connections.find(other.id)).thenReturn(null)
-    `when`(calendars.fetch(anyConnection(), anyString(), anyKind(), anyWindow())).thenReturn(
-      listOf(CalendarObject.Event(FetchedICalEvent("Termin", yesterday.atTime(9, 0).atZone(zone).toInstant(), yesterday.atTime(10, 0).atZone(zone).toInstant()))).right(),
-    )
+    val event = CalendarObject.Event(FetchedICalEvent("Termin", yesterday.atTime(9, 0).atZone(zone).toInstant(), yesterday.atTime(10, 0).atZone(zone).toInstant()))
+    `when`(calendars.fetchAll(anyConnection(), anyRequests())).thenAnswer { invocation ->
+      invocation.getArgument<List<FetchRequest>>(1).associateWith { listOf<CalendarObject>(event) }.right()
+    }
 
     job.fillLoadHistory()
 
@@ -83,7 +81,7 @@ class LoadHistoryJobTests {
 
     job.fillLoadHistory()
 
-    verify(calendars, times(1)).fetch(anyConnection(), eq("events") ?: "events", anyKind(), anyWindow())
+    verify(calendars, times(1)).fetchAll(anyConnection(), anyRequests())
     assertThat(snapshots.find(owner.id, today.minusWeeks(8), yesterday)).hasSize(56)
     snapshots.deleteAll(owner.id)
   }

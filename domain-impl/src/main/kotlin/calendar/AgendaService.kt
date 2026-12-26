@@ -13,6 +13,7 @@ import de.chrgroth.familywall.domain.port.nextcloud.NextcloudRepositoryPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
+import de.chrgroth.familywall.domain.port.out.nextcloud.FetchRequest
 import de.chrgroth.familywall.domain.port.out.user.UserRepositoryPort
 import jakarta.enterprise.context.ApplicationScoped
 import java.time.LocalDate
@@ -32,14 +33,14 @@ class AgendaService(
     val connection = connections.find(user.id) ?: return NextcloudError.NOT_CONNECTED.left()
     val range = FetchWindow(from.atStartOfDay(zone).toInstant(), to.plusDays(1).atStartOfDay(zone).toInstant())
     val assignments = connection.calendars.filter { it.role in INCLUDED_ROLES }
-    val fetched = mutableMapOf<CalendarAssignment, List<CalendarObject>>()
-    assignments.forEach { assignment ->
-      val kind = if (assignment.role == CalendarRole.EVENTS) CalendarObjectKind.VEVENT else CalendarObjectKind.VTODO
-      when (val result = calendars.fetch(connection, assignment.calendar.uri, kind, range)) {
-        is Either.Left -> return result
-        is Either.Right -> fetched[assignment] = result.value
-      }
+    val requests = assignments.associateWith { assignment ->
+      FetchRequest(assignment.calendar.uri, if (assignment.role == CalendarRole.EVENTS) CalendarObjectKind.VEVENT else CalendarObjectKind.VTODO, range)
     }
+    val loaded = when (val result = calendars.fetchAll(connection, requests.values.distinct())) {
+      is Either.Left -> return result
+      is Either.Right -> result.value
+    }
+    val fetched = requests.mapValues { (_, request) -> loaded[request].orEmpty() }
     val days = (0..from.until(to).days).map { offset ->
       val date = from.plusDays(offset.toLong())
       val events = mutableListOf<AgendaEvent>()

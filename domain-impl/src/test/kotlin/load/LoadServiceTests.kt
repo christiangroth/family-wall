@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.domain.load
 
+import de.chrgroth.familywall.domain.nextcloud.calendarObjectsPortMock
 import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.NextcloudError
@@ -42,7 +43,7 @@ import java.time.ZoneId
 class LoadServiceTests {
   private val users = mockk<UserRepositoryPort>()
   private val connections = mockk<NextcloudRepositoryPort>()
-  private val calendars = mockk<CalendarObjectsPort>()
+  private val calendars = calendarObjectsPortMock()
   private val snapshots = mockk<LoadSnapshotRepositoryPort>()
   private val trigger = mockk<LoadHistoryTriggerPort>()
   private val notifications = mockk<NotificationPort>()
