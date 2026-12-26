@@ -1,3 +1,12 @@
+# 0.36.8 (2026.12.26)
+
+## Bugfixes / Chore
+* Beim Verbinden mit Nextcloud gibt es eine genauere Fehlermeldung, und die Anmeldung lässt sich auch in der iPhone-Web-App über einen Knopf öffnen.
+
+
+
+---
+
 # 0.36.7 (2026.12.26)
 
 ## Bugfixes / Chore
