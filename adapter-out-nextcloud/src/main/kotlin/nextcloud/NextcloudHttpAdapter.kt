@@ -11,9 +11,9 @@ import de.chrgroth.familywall.domain.port.nextcloud.NextcloudClientPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectsPort
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObject
 import de.chrgroth.familywall.domain.port.out.nextcloud.CalendarObjectKind
+import de.chrgroth.familywall.domain.port.out.nextcloud.FetchRequest
 import de.chrgroth.familywall.domain.port.out.user.TokenEncryptionPort
-import de.chrgroth.familywall.domain.model.calendar.FetchWindow
-import de.chrgroth.familywall.adapter.out.ical.ICalParser
+import jakarta.annotation.PreDestroy
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.inject.Inject
 import mu.KLogging
@@ -24,50 +24,39 @@ import java.net.http.HttpResponse
 import java.nio.charset.StandardCharsets
 import java.time.Duration
 import java.util.Base64
-import javax.xml.parsers.DocumentBuilderFactory
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 @ApplicationScoped
 @Suppress("TooGenericExceptionCaught")
 // No default value for the parameter: Kotlin would add a no-arg constructor, which CDI picks, leaving the token decryption unset.
 class NextcloudHttpAdapter @Inject constructor(private val tokens: TokenEncryptionPort) : NextcloudClientPort, CalendarObjectsPort {
   private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).connectTimeout(CONNECT_TIMEOUT).build()
-  private val cache = CalendarObjectsCache()
   private val mapper = ObjectMapper()
 
-  @Synchronized
-  override fun fetch(connection: NextcloudConnection, calendarHref: String, kind: CalendarObjectKind, range: FetchWindow): Either<DomainError, List<CalendarObject>> = try {
-    val password = connection.encryptedAppPassword?.let { tokens.decrypt(it).getOrNull() }
-      ?: return failed("fetch of $calendarHref", "app password missing or not decryptable")
-    val auth = "Basic " + Base64.getEncoder().encodeToString("${connection.loginName}:$password".toByteArray(StandardCharsets.UTF_8))
-    val url = resolve(connection.serverUrl, calendarHref)
-    val props = propfind(url, "<d:getctag/>", "0", auth)
-    val ctag = props.getElementsByTagNameNS("*", "getctag").item(0)?.textContent
-    val key = "${connection.ownerId}:${calendarHref}:$kind"
-    cache.get(key, ctag, kind, range)?.right() ?: run {
-      val query = calendarQuery(kind, range)
-      val response = request("REPORT", url, query, "application/xml", mapOf("Depth" to "1", "Authorization" to auth))
-      if (response.statusCode() !in 200..299) return failed("fetch of $calendarHref", "status ${response.statusCode()}")
-      val items = parseCalendarObjects(parse(response.body()), kind)
-      cache.put(key, ctag, kind, range, items)
-      items.right()
-    }
-  } catch (e: Exception) { failed("fetch of $calendarHref", e) }
+  private val executor: ExecutorService = Executors.newFixedThreadPool(PARALLEL_REQUESTS) { task -> Thread(task, "nextcloud-fetch").apply { isDaemon = true } }
+  private val fetcher = CalendarObjectsFetcher(
+    { method, url, body, headers -> request(method, url, body, "application/xml", headers).let { DavResponse(it.statusCode(), it.body()) } },
+    executor,
+  )
 
-  private fun calendarQuery(kind: CalendarObjectKind, range: FetchWindow): String {
-    val start = range.from.toString().replace(":", "").replace("-", "").replace(".", "")
-    val end = range.to.toString().replace(":", "").replace("-", "").replace(".", "")
-    val expand = if (kind == CalendarObjectKind.VEVENT) "<c:expand start=\"$start\" end=\"$end\"/>" else ""
-    return """<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data>$expand</c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="$kind"><c:time-range start="$start" end="$end"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>"""
+  @PreDestroy
+  fun shutdown() {
+    executor.shutdownNow()
   }
 
-  internal fun parseCalendarObjects(doc: org.w3c.dom.Document, kind: CalendarObjectKind): List<CalendarObject> {
-    val nodes = doc.getElementsByTagNameNS("urn:ietf:params:xml:ns:caldav", "calendar-data")
-    return (0 until nodes.length).flatMap { index ->
-      val ical = nodes.item(index).textContent
-      if (kind == CalendarObjectKind.VEVENT) ICalParser.parse(ical).map { CalendarObject.Event(it) }
-      else ICalParser.parseTasks(ical).map { CalendarObject.Task(it) }
+  override fun fetchAll(connection: NextcloudConnection, requests: List<FetchRequest>): Either<DomainError, Map<FetchRequest, List<CalendarObject>>> = try {
+    if (requests.isEmpty()) {
+      emptyMap<FetchRequest, List<CalendarObject>>().right()
+    } else {
+      val password = connection.encryptedAppPassword?.let { tokens.decrypt(it).getOrNull() }
+        ?: return failed("fetch of ${requests.size} calendars", "app password missing or not decryptable")
+      val auth = "Basic " + Base64.getEncoder().encodeToString("${connection.loginName}:$password".toByteArray(StandardCharsets.UTF_8))
+      fetcher.fetchAll(connection.ownerId.toString(), connection.serverUrl, auth, requests).right()
     }
-  }
+  } catch (e: Exception) { failed("fetch of ${requests.size} calendars", e) }
+
+  internal fun parseCalendarObjects(doc: org.w3c.dom.Document, kind: CalendarObjectKind): List<CalendarObject> = CalendarObjectsFetcher.parseCalendarObjects(doc, kind)
 
   override fun start(serverUrl: String): Either<DomainError, NextcloudLoginFlow> = try {
     val response = request("POST", "$serverUrl/index.php/login/v2", "", null)
@@ -101,7 +90,7 @@ class NextcloudHttpAdapter @Inject constructor(private val tokens: TokenEncrypti
     val publisher = if (body.isEmpty()) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(body)
     return http.send(builder.method(method, publisher).build(), HttpResponse.BodyHandlers.ofString())
   }
-  private fun parse(xml: String) = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true; setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); setFeature("http://xml.org/sax/features/external-general-entities", false); setFeature("http://xml.org/sax/features/external-parameter-entities", false) }.newDocumentBuilder().parse(xml.byteInputStream())
+  private fun parse(xml: String) = CalendarObjectsFetcher.parseXml(xml)
   private fun text(doc: org.w3c.dom.Document, path: String): String {
     val parts = path.split('/')
     var node: org.w3c.dom.Node = doc.documentElement
@@ -141,5 +130,6 @@ class NextcloudHttpAdapter @Inject constructor(private val tokens: TokenEncrypti
   companion object : KLogging() {
     private val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(10)
     private val REQUEST_TIMEOUT: Duration = Duration.ofSeconds(30)
+    private const val PARALLEL_REQUESTS = 6
   }
 }
