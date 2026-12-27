@@ -1,6 +1,7 @@
 package de.chrgroth.familywall.adapter.`in`.web.device
 
 import de.chrgroth.familywall.adapter.`in`.web.CsrfTokenService
+import de.chrgroth.familywall.domain.model.device.DashboardWidget
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -77,7 +78,7 @@ class DevicesPageTests {
       .body(containsString("name=\"csrf-token\""))
 
     withCsrf().`when`().delete("/ui/me/devices/views/phone").then().statusCode(200).body("fontScalePercent", equalTo(100))
-    assertThat(viewPresets.getPresets("devices-owner").getOrNull()!!.first { it.id.key == "phone" }.widgets).hasSize(8)
+    assertThat(viewPresets.getPresets("devices-owner").getOrNull()!!.first { it.id.key == "phone" }.widgets).hasSize(DashboardWidget.entries.size)
   }
 
   @Test

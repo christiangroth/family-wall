@@ -1,5 +1,6 @@
 package de.chrgroth.familywall.adapter.out.mongodb
 
+import com.mongodb.client.MongoClient
 import de.chrgroth.familywall.domain.model.device.DashboardWidget
 import de.chrgroth.familywall.domain.model.device.DeviceToken
 import de.chrgroth.familywall.domain.model.device.ViewPreset
@@ -10,6 +11,8 @@ import de.chrgroth.familywall.domain.port.device.ViewPresetRepositoryPort
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.bson.Document
+import org.eclipse.microprofile.config.inject.ConfigProperty
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.temporal.ChronoUnit
@@ -58,5 +61,30 @@ class DeviceTokenRepositoryTests {
 
     presets.delete(owner, ViewPresetId.PHONE)
     assertThat(presets.find(owner)).containsExactly(wall.copy(fontScalePercent = 160))
+  }
+
+  @Inject
+  lateinit var mongoClient: MongoClient
+
+  @ConfigProperty(name = "quarkus.mongodb.database")
+  lateinit var databaseName: String
+
+  @Test
+  fun `presets saved before the Routinen tile show it wherever they show the Aufgaben tile`() {
+    val owner = UserId(UUID.randomUUID().toString())
+    fun legacy(id: ViewPresetId, vararg widgets: String) = Document(mapOf("_id" to id.key, "widgets" to widgets.toList(), "fontScalePercent" to 100))
+    mongoClient.getDatabase(databaseName).getCollection("view_preset").insertOne(
+      Document(mapOf("_id" to owner.value, "presets" to listOf(legacy(ViewPresetId.WALL, "events", "todos"), legacy(ViewPresetId.PHONE, "events")))),
+    )
+
+    assertThat(presets.find(owner)).containsExactlyInAnyOrder(
+      ViewPreset(ViewPresetId.WALL, setOf(DashboardWidget.EVENTS, DashboardWidget.TODOS, DashboardWidget.ROUTINES), 100),
+      ViewPreset(ViewPresetId.PHONE, setOf(DashboardWidget.EVENTS), 100),
+    )
+
+    // once saved with the Routinen tile known, switching it off sticks
+    val wall = ViewPreset(ViewPresetId.WALL, setOf(DashboardWidget.TODOS), 100)
+    presets.save(owner, wall)
+    assertThat(presets.find(owner)).contains(wall)
   }
 }

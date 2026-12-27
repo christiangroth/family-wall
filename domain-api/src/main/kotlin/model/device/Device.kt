@@ -20,6 +20,7 @@ enum class ViewPresetId(val key: String) {
 enum class DashboardWidget(val key: String) {
   EVENTS("events"),
   TODOS("todos"),
+  ROUTINES("routines"),
   LOAD("load"),
   FOCUS("focus"),
   WEATHER("weather"),

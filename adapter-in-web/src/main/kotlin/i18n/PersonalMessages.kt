@@ -563,6 +563,9 @@ interface PersonalMessages {
   fun dashboardTodosAriaLabel(): String
 
   @Message
+  fun dashboardRoutinesAriaLabel(): String
+
+  @Message
   fun dashboardLoadAriaLabel(): String
 
   @Message
@@ -654,6 +657,9 @@ interface PersonalMessages {
 
   @Message
   fun devicesWidgetTodos(): String
+
+  @Message
+  fun devicesWidgetRoutines(): String
 
   @Message
   fun devicesWidgetLoad(): String

@@ -32,6 +32,10 @@ class ViewPresetsDocument {
 class ViewPresetEntry {
   lateinit var id: String
   var widgets: MutableList<String> = mutableListOf()
+
+  /** The widget keys that existed when the preset was saved; missing in presets saved before this field, see [ViewPresetRepositoryAdapter]. */
+  var knownWidgets: MutableList<String>? = null
+
   var fontScalePercent: Int = 100
 }
 
