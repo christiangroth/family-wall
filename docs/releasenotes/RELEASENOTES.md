@@ -1,3 +1,12 @@
+# 0.39.5 (2026.12.27)
+
+## Bugfixes / Chore
+* Termine, ganztägige Termine und Aufgabenlisten zeigen die Farbe ihres Nextcloud-Kalenders.
+
+
+
+---
+
 # 0.39.4 (2026.12.27)
 
 ## Bugfixes / Chore
