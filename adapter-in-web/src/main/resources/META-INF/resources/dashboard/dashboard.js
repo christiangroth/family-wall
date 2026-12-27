@@ -123,6 +123,8 @@ const DAYS = W.load.days;
 const evs = W.eventsToday;
 const nextEv = evs.find(e => mins(e.start) > nowMin);
 const diff = nextEv ? mins(nextEv.start) - nowMin : 0;
+// countdown to the next event: "52 min", from an hour on "1 h 5 min" / "2 h"
+const inTime = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
 const dayObj = i => { const [y,m,d] = DAYS[i].date.split('-').map(Number); return new Date(y, m-1, d); };
 const wdShort = o => o.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','');
 /* short date "Sa, 26. Dez": fixed month abbreviations, because the locale ones carry dots (except "Mai") and differ between engines */
@@ -212,7 +214,7 @@ function renderEvents(i) {
     if (!e.private) REG[k] = { kind: 'e', item: e, day: i };
     const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}</small></button>`;
     h += `<li class="ev ${st} ${e.private?'priv':''}"${e.private ? '' : ` data-k="${k}"`}><span class="t">${e.start}<small>${e.end}</small></span><span class="dot ${calCls(e.calendar)}"></span>${w}` +
-      (st === 'next' ? `<span class="pill">in ${diff} Min</span>` : '<span></span>') + `</li>`;
+      (st === 'next' ? `<span class="pill">in ${inTime(diff)}</span>` : '<span></span>') + `</li>`;
   });
   if (!list.length) h += `<li class="empty">Keine Termine</li>`;
   document.getElementById('events').innerHTML = h + '</ul>';
@@ -570,7 +572,7 @@ showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1])
     dtx.textContent = shortDate(o);
     const nTodo = openTodos(D.lists);
     upn.innerHTML = today
-      ? (nextEv ? `<span class="dot"></span><span>Als Nächstes in <b>${diff} Min</b>: ${nextEv.title ? esc(nextEv.title) : 'Privater Termin'}</span>` : '')
+      ? (nextEv ? `<span class="dot"></span><span>Als Nächstes in <b>${inTime(diff)}</b>: ${nextEv.title ? esc(nextEv.title) : 'Privater Termin'}</span>` : '')
       : `<span>${D.events.length} ${D.events.length === 1 ? 'Termin' : 'Termine'} · ${nTodo} TODOs</span>`;
     document.querySelector('.hb').hidden = today;
     document.querySelectorAll('.nb').forEach(b => b.setAttribute('aria-disabled', (+b.dataset.d < 0 ? i === 0 : i === N - 1)));
