@@ -257,6 +257,15 @@ class DashboardServiceTests {
   }
 
   @Test
+  fun `marks events of a series as recurring`() {
+    connectedAgenda(today) { AgendaDay(today, listOf(agendaEvent(0, 9, "Sport").copy(recurring = true), agendaEvent(0, 11, "Einmalig")), emptyList()) }
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.events.map { it.title to it.recurring }).containsExactly("Sport" to "wiederkehrend", "Einmalig" to null)
+  }
+
+  @Test
   fun `maps todo lists per day and collapses optional lists`() {
     connectedAgenda(today) {
       AgendaDay(today, emptyList(), listOf(

@@ -8,6 +8,8 @@ data class AgendaDay(val date: LocalDate, val events: List<AgendaEvent>, val tod
 data class AgendaEvent(
   val start: Instant, val end: Instant, val allDay: Boolean, val title: String?, val description: String?,
   val location: String?, val url: String?, val calendarName: String, val calendarColor: String?, val privateItem: Boolean,
+  /** The event is an occurrence of a series (RRULE). */
+  val recurring: Boolean = false,
 )
 data class AgendaTodoList(val name: String, val optional: Boolean, val todos: List<AgendaTodo>, val color: String? = null)
 data class AgendaTodo(

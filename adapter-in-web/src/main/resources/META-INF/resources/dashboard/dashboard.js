@@ -214,7 +214,7 @@ function renderEvents(i) {
     const st = !today ? 'later' : (en <= nowMin ? 'past' : (s <= nowMin ? 'live' : (e === nextEv ? 'next' : 'later')));
     const k = 'e' + j;
     if (!e.private) REG[k] = { kind: 'e', item: e, day: i };
-    const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}</small></button>`;
+    const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}${e.recurring ? `<span class="rep" title="${esc(e.recurring)}" role="img" aria-label="Wiederkehrend: ${esc(e.recurring)}">${ic('repeat')}</span>` : ''}</small></button>`;
     h += `<li class="ev ${st} ${e.private?'priv':''}"${e.private ? '' : ` data-k="${k}"`}><span class="t">${e.start}<small>${e.end}</small></span>${dot(e)}${w}` +
       (st === 'next' ? `<span class="pill">in ${inTime(diff)}</span>` : '<span></span>') + `</li>`;
   });
