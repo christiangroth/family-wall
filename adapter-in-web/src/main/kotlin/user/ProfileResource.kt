@@ -1,7 +1,9 @@
 package de.chrgroth.familywall.adapter.`in`.web
 
+import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.adapter.`in`.web.i18n.UserMessages
 import de.chrgroth.familywall.domain.error.UserProfileError
+import de.chrgroth.familywall.domain.model.user.DisplaySettings
 import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
@@ -39,6 +41,9 @@ class ProfileResource {
 
   @Inject
   private lateinit var messages: UserMessages
+
+  @Inject
+  private lateinit var personalMessages: PersonalMessages
 
   @Inject
   private lateinit var httpResponseMetrics: HttpResponseMetrics
@@ -106,9 +111,33 @@ class ProfileResource {
     )
   }
 
+  @POST
+  @Path("/display")
+  @Consumes(MediaType.APPLICATION_FORM_URLENCODED)
+  fun changeDisplaySettings(
+    @FormParam("tab") tabs: List<String>?,
+    @FormParam("fontSize") fontSize: String?,
+    @FormParam("_csrf") csrf: String?,
+  ): Response = httpResponseMetrics.timed("rest.profile.change-display-settings") {
+    if (!csrfTokenService.validate(csrfContext.nonce, csrf)) {
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=csrf")).build()
+    }
+    val tabKeys = tabs.orEmpty()
+    val visibleTabs = tabKeys.mapNotNull(::dashboardTabOf).toSet()
+    val parsedFontSize = fontSize?.let(::fontSizeOf)
+    if (parsedFontSize == null || visibleTabs.size != tabKeys.toSet().size) {
+      return@timed Response.seeOther(URI.create("/ui/profile/error?error=${UserProfileError.INVALID_DISPLAY_SETTINGS.code}")).build()
+    }
+    userProfileService.changeDisplaySettings(securityIdentity.principal.name, visibleTabs, parsedFontSize).fold(
+      ifLeft = { error -> Response.seeOther(URI.create("/ui/profile/error?error=${error.code}")).build() },
+      ifRight = { Response.seeOther(URI.create("/ui/profile/success?msg=display-changed")).build() },
+    )
+  }
+
   private fun successMessage(code: String): String = when (code) {
     "username-changed" -> messages.userUsernameChangedMessage()
     "password-changed" -> messages.userPasswordChangedMessage()
+    "display-changed" -> personalMessages.displaySettingsChangedMessage()
     else -> messages.userOperationCompletedMessage()
   }
 
@@ -118,6 +147,8 @@ class ProfileResource {
     UserProfileError.INVALID_CURRENT_PASSWORD.code -> messages.userInvalidCurrentPasswordError()
     UserProfileError.BLANK_INPUT.code -> messages.userBlankInputError()
     UserProfileError.PASSWORDS_DO_NOT_MATCH.code -> messages.userPasswordsDoNotMatchError()
+    UserProfileError.NO_VISIBLE_TAB.code -> personalMessages.displayNoVisibleTabError()
+    UserProfileError.INVALID_DISPLAY_SETTINGS.code -> personalMessages.displayInvalidSettingsError()
     "csrf" -> messages.userSessionExpiredError()
     else -> messages.userUnexpectedError()
   }
@@ -126,11 +157,21 @@ class ProfileResource {
     val username = securityIdentity.principal.name
     return userProfileService.getProfile(username).fold(
       ifLeft = {
-        ProfileTemplates.profile(username, null, null, successMsg, errorMsg, csrfContext.token)
+        ProfileTemplates.profile(username, null, null, displaySettingsView(DisplaySettings.DEFAULT), successMsg, errorMsg, csrfContext.token)
       },
       ifRight = { user ->
-        ProfileTemplates.profile(user.username.value, user.createdAt, user.lastLoginAt, successMsg, errorMsg, csrfContext.token)
+        ProfileTemplates.profile(
+          user.username.value,
+          user.createdAt,
+          user.lastLoginAt,
+          displaySettingsView(user.displaySettings),
+          successMsg,
+          errorMsg,
+          csrfContext.token,
+        )
       },
     )
   }
+
+  private fun displaySettingsView(settings: DisplaySettings) = DisplaySettingsView.of(settings, personalMessages)
 }

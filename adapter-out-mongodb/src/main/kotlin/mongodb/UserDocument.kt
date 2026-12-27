@@ -16,4 +16,6 @@ class UserDocument {
   var lastLoginAt: Instant? = null
   var active: Boolean = true
   var sessionInvalidatedAt: Instant? = null
+  var visibleTabs: List<String>? = null
+  var fontSize: String? = null
 }

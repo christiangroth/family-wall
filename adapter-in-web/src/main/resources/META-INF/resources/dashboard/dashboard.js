@@ -518,18 +518,23 @@ const $ = id => document.getElementById(id);
 const pv = $('pv'), tp = $('tp'), mainEl = document.querySelector('main'), cols = mainEl.querySelectorAll('.col'), pair = mainEl.querySelector('.pair'), tpair = mainEl.querySelector('.tpair');
 pv.setAttribute('aria-label', 'Tagesübersicht');
 pv.innerHTML = '<div class="pL"></div><div class="pR"></div>';
-const TABS = [['heute', 'Heute', 'today'], ['woche', 'Woche', 'week'], ['fokus', 'Fokus', 'target'], ['status', 'Status', 'pulse']];
+const ALL_TABS = [['heute', 'Heute', 'today'], ['woche', 'Woche', 'week'], ['fokus', 'Fokus', 'target'], ['status', 'Status', 'pulse']];
+// the tabs the user chose on the profile page (data-tabs); all panels exist, only the chosen ones get a button
+const chosenTabs = (mainEl.dataset.tabs || '').split(',');
+const TABS = ALL_TABS.filter(t => chosenTabs.includes(t[0])).length ? ALL_TABS.filter(t => chosenTabs.includes(t[0])) : ALL_TABS;
+document.documentElement.toggleAttribute('data-single-tab', TABS.length === 1);
 const worst = (() => { const s = SYS.map(x => x.status); return s.includes('down') ? 'down' : (s.includes('warn') ? 'warn' : ''); })();
-tp.innerHTML = TABS.map(t => `<section class="tabpanel" id="tp-${t[0]}" role="tabpanel" aria-labelledby="tab-${t[0]}" tabindex="-1" ${t[0] === 'heute' ? '' : 'hidden'}></section>`).join('') +
-  `<nav class="tabs" role="tablist" aria-label="Bereiche">${TABS.map(t => `<button type="button" class="tab" role="tab" id="tab-${t[0]}" aria-controls="tp-${t[0]}" aria-selected="${t[0] === 'heute'}" tabindex="${t[0] === 'heute' ? 0 : -1}" data-tab="${t[0]}"><span class="ti2">${ic(t[2])}${t[0] === 'status' ? `<span class="tdot ${worst}" ${worst ? '' : 'hidden'}></span>` : ''}</span><span>${t[1]}</span>${t[0] === 'status' && worst ? `<span class="sr">${worst === 'down' ? 'Störung' : 'Hinweis'}</span>` : ''}</button>`).join('')}</nav>`;
-const scrollPos = {}; let curTab = 'heute', mode = '';
+tp.innerHTML = ALL_TABS.map(t => `<section class="tabpanel" id="tp-${t[0]}" role="tabpanel"${TABS.some(v => v[0] === t[0]) ? ` aria-labelledby="tab-${t[0]}"` : ''} tabindex="-1" hidden></section>`).join('') +
+  `<nav class="tabs" role="tablist" aria-label="Bereiche">${TABS.map(t => `<button type="button" class="tab" role="tab" id="tab-${t[0]}" aria-controls="tp-${t[0]}" aria-selected="false" tabindex="-1" data-tab="${t[0]}"><span class="ti2">${ic(t[2])}${t[0] === 'status' ? `<span class="tdot ${worst}" ${worst ? '' : 'hidden'}></span>` : ''}</span><span>${t[1]}</span>${t[0] === 'status' && worst ? `<span class="sr">${worst === 'down' ? 'Störung' : 'Hinweis'}</span>` : ''}</button>`).join('')}</nav>`;
+const scrollPos = {}; let curTab = TABS[0][0], mode = '';
 function showTab(n, focus) {
-  if (!TABS.some(t => t[0] === n)) n = 'heute';
+  if (!TABS.some(t => t[0] === n)) n = TABS[0][0];
   const old = $('tp-' + curTab); scrollPos[curTab] = old.scrollTop;
   closePop(false);
-  TABS.forEach(t => {
+  ALL_TABS.forEach(t => {
     const on = t[0] === n, b = $('tab-' + t[0]), p = $('tp-' + t[0]);
-    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; p.hidden = !on;
+    if (b) { b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; }
+    p.hidden = !on;
   });
   curTab = n; $('tp-' + n).scrollTop = scrollPos[n] || 0;
   if (focus) $('tab-' + n).focus();
@@ -557,7 +562,7 @@ function arrange() {
 }
 arrange();
 addEventListener('resize', arrange);
-showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1]) || 'heute');
+showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1]) || TABS[0][0]);
 
 /* day navigation */
 (function(){

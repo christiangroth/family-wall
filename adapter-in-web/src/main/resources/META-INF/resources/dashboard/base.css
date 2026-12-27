@@ -28,7 +28,9 @@
   --ok-fill:#1a7a50; --ok-on:#ffffff; --warn-fill:#f2c443; --warn-on:#2a1d00; --down-fill:#c9301f; --down-on:#ffffff;
   --band:rgba(20,30,55,.09); --band-edge:rgba(20,30,55,.2); --seg-ev:#1d2a40; --seg-td:#6f7d96; --tick:#141a24;
   color-scheme:light}
-html{font-size:calc(16px * var(--fs, 1));-webkit-text-size-adjust:100%;color-scheme:dark}
+/* --fs: font scale of the dashboard view preset; --ufs: the user's font size from the profile page (not on the read-only wall) */
+html[data-font-size=small]{--ufs:.9}html[data-font-size=large]{--ufs:1.15}html[data-font-size=x-large]{--ufs:1.3}html[data-readonly]{--ufs:1}
+html{font-size:calc(16px * var(--fs, 1) * var(--ufs, 1));-webkit-text-size-adjust:100%;color-scheme:dark}
 [data-theme=light]{color-scheme:light}
 body{background:var(--bg);color:var(--text);font:400 1rem/1.3 var(--sans);font-variant-numeric:tabular-nums;min-height:100vh}
 ::selection{background:var(--accent);color:var(--on-accent)}

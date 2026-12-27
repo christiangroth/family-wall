@@ -72,6 +72,36 @@
                     </form>
                 </div>
             </div>
+
+            <!-- Display settings (all of the user's devices, not the wall) -->
+            <div class="col-12 col-md-6">
+                <div class="card app-card p-4 h-100">
+                    <h2 class="panel-title" data-testid="display-settings-heading">{personal:displaySettingsHeading()}</h2>
+                    <p class="text-muted small mb-3">{personal:displaySettingsHint()}</p>
+                    <form method="post" action="/ui/profile/display" data-testid="display-settings-form">
+                        <input type="hidden" name="_csrf" value="{csrfToken}">
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-6 mb-2">{personal:displaySettingsTabsLabel()}</legend>
+                            {#for tab in displaySettings.tabs}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="tab" value="{tab.value}" id="display-tab-{tab.value}"{#if tab.selected} checked{/if} data-testid="display-tab-{tab.value}">
+                                <label class="form-check-label" for="display-tab-{tab.value}">{tab.label}</label>
+                            </div>
+                            {/for}
+                            <div class="form-text">{personal:displaySettingsTabsHint()}</div>
+                        </fieldset>
+                        <div class="mb-4">
+                            <label for="fontSize" class="form-label">{personal:displaySettingsFontSizeLabel()}</label>
+                            <select class="form-select app-select" id="fontSize" name="fontSize" data-testid="display-font-size-select">
+                                {#for size in displaySettings.fontSizes}
+                                <option value="{size.value}"{#if size.selected} selected{/if}>{size.label}</option>
+                                {/for}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-app-primary" data-testid="change-display-settings-button">{personal:displaySettingsSaveButton()}</button>
+                    </form>
+                </div>
+            </div>
             </div>
 
         </div>

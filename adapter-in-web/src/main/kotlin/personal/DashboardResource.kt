@@ -5,13 +5,18 @@ import de.chrgroth.familywall.adapter.`in`.web.DeviceAuthentication
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.device.toDto
 import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
+import de.chrgroth.familywall.adapter.`in`.web.displaySettingsOf
+import de.chrgroth.familywall.adapter.`in`.web.key
+import de.chrgroth.familywall.adapter.`in`.web.tabKeys
 import de.chrgroth.familywall.adapter.`in`.web.i18n.PersonalMessages
 import de.chrgroth.familywall.domain.error.DashboardError
 import de.chrgroth.familywall.domain.model.dashboard.DASHBOARD_MAX_DAYS
 import de.chrgroth.familywall.domain.model.device.ViewPreset
 import de.chrgroth.familywall.domain.model.device.ViewPresetId
 import de.chrgroth.familywall.domain.port.`in`.dashboard.DashboardPort
+import de.chrgroth.familywall.domain.model.user.DisplaySettings
 import de.chrgroth.familywall.domain.port.device.ViewPresetsPort
+import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
 import io.quarkus.security.Authenticated
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.ApplicationScoped
@@ -28,7 +33,7 @@ import java.time.format.DateTimeParseException
 /**
  * The personal dashboard page (start page after login). The page shell is rendered here, the content is loaded by `/dashboard/dashboard.js`.
  * The page carries the user's view presets; the script picks one via `?view=` or the choice remembered on the device. A device token
- * always gets the wall view with editing switched off.
+ * always gets the wall view with editing switched off. The user's display settings (visible tabs, font size) apply to all other views.
  */
 @Path("/ui/dashboard")
 @ApplicationScoped
@@ -39,6 +44,9 @@ class DashboardResource {
 
   @Inject
   lateinit var viewPresets: ViewPresetsPort
+
+  @Inject
+  lateinit var userProfile: UserProfileServicePort
 
   @Inject
   lateinit var objectMapper: ObjectMapper
@@ -52,7 +60,9 @@ class DashboardResource {
     val wall = DeviceAuthentication.isDevice(identity)
     val presets = viewPresets.getPresets(identity.principal.name).getOrNull() ?: ViewPresetId.entries.map(ViewPreset::default)
     val shown = if (wall) presets.filter { it.id == ViewPresetId.WALL } else presets
-    Response.ok(PersonalTemplates.dashboard(objectMapper.writeValueAsString(shown.map { it.toDto() }), wall)).build()
+    val settings = if (wall) DisplaySettings.DEFAULT else userProfile.displaySettingsOf(identity.principal.name)
+    val views = objectMapper.writeValueAsString(shown.map { it.toDto() })
+    Response.ok(PersonalTemplates.dashboard(views, wall, settings.tabKeys, settings.fontSize.key)).build()
   }
 }
 

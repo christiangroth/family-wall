@@ -810,4 +810,57 @@ interface PersonalMessages {
 
   @Message
   fun pushSubscriptionNotFoundError(): String
+
+  // -- display settings (profile page) ---------------------------------------------
+
+  @Message
+  fun displaySettingsHeading(): String
+
+  @Message
+  fun displaySettingsHint(): String
+
+  @Message
+  fun displaySettingsTabsLabel(): String
+
+  @Message
+  fun displaySettingsTabsHint(): String
+
+  @Message
+  fun displaySettingsFontSizeLabel(): String
+
+  @Message
+  fun displaySettingsSaveButton(): String
+
+  @Message
+  fun displayTabToday(): String
+
+  @Message
+  fun displayTabWeek(): String
+
+  @Message
+  fun displayTabFocus(): String
+
+  @Message
+  fun displayTabStatus(): String
+
+  @Message
+  fun displayFontSizeSmall(): String
+
+  @Message
+  fun displayFontSizeNormal(): String
+
+  @Message
+  fun displayFontSizeLarge(): String
+
+  @Message
+  fun displayFontSizeExtraLarge(): String
+
+  @Message
+  fun displaySettingsChangedMessage(): String
+
+  @Message
+  fun displayNoVisibleTabError(): String
+
+  @Message
+  fun displayInvalidSettingsError(): String
 }

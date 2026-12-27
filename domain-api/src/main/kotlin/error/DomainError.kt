@@ -22,6 +22,8 @@ enum class UserProfileError(override val code: String) : DomainError {
   INVALID_CURRENT_PASSWORD("PROFILE-003"),
   BLANK_INPUT("PROFILE-004"),
   PASSWORDS_DO_NOT_MATCH("PROFILE-005"),
+  NO_VISIBLE_TAB("PROFILE-006"),
+  INVALID_DISPLAY_SETTINGS("PROFILE-007"),
   ;
 }
 

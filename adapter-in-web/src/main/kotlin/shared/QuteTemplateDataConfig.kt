@@ -43,6 +43,8 @@ import io.quarkus.qute.TemplateData
 @TemplateData(target = PushDeviceView::class)
 @TemplateData(target = CronjobStats::class)
 @TemplateData(target = User::class)
+@TemplateData(target = DisplaySettingsView::class)
+@TemplateData(target = DisplayOptionView::class)
 @TemplateData(target = NextcloudConnectionView::class)
 @TemplateData(target = de.chrgroth.familywall.domain.model.nextcloud.NextcloudStatus::class)
 @TemplateData(target = CalendarAssignment::class)
