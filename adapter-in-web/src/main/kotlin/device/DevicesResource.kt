@@ -169,6 +169,7 @@ class DevicesResource {
   private fun widgetLabel(widget: DashboardWidget): String = when (widget) {
     DashboardWidget.EVENTS -> messages.devicesWidgetEvents()
     DashboardWidget.TODOS -> messages.devicesWidgetTodos()
+    DashboardWidget.ROUTINES -> messages.devicesWidgetRoutines()
     DashboardWidget.LOAD -> messages.devicesWidgetLoad()
     DashboardWidget.FOCUS -> messages.devicesWidgetFocus()
     DashboardWidget.WEATHER -> messages.devicesWidgetWeather()

@@ -85,6 +85,7 @@ class ViewPresetRepositoryAdapter(
         ViewPresetEntry().apply {
           id = preset.id.key
           widgets = preset.widgets.map { it.key }.sorted().toMutableList()
+          knownWidgets = DashboardWidget.entries.map { it.key }.sorted().toMutableList()
           fontScalePercent = preset.fontScalePercent
         },
       )
@@ -103,6 +104,9 @@ class ViewPresetRepositoryAdapter(
 
   private fun ViewPresetEntry.toDomain(): ViewPreset? {
     val presetId = ViewPresetId.fromKey(id) ?: return null
-    return ViewPreset(presetId, widgets.mapNotNull { DashboardWidget.fromKey(it) }.toSet(), fontScalePercent)
+    val stored = widgets.mapNotNull { DashboardWidget.fromKey(it) }.toMutableSet()
+    // the Routinen tile came out of the Aufgaben tile: presets saved before it existed show it wherever they show the Aufgaben tile
+    if (DashboardWidget.ROUTINES.key !in knownWidgets.orEmpty() && DashboardWidget.TODOS in stored) stored += DashboardWidget.ROUTINES
+    return ViewPreset(presetId, stored, fontScalePercent)
   }
 }

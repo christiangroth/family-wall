@@ -18,7 +18,7 @@
   const v = byId(id); if (!v) return;
   root.dataset.view = v.id;
   root.style.setProperty('--fs', String(v.fontScalePercent / 100));
-  const off = ['events', 'todos', 'load', 'focus', 'weather', 'outlook', 'bdays', 'sys'].filter(w => !v.widgets.includes(w));
+  const off = ['events', 'todos', 'routines', 'load', 'focus', 'weather', 'outlook', 'bdays', 'sys'].filter(w => !v.widgets.includes(w));
   if (off.includes('weather')) off.push('wxd');
   off.forEach(w => { const el = document.getElementById(w); if (el) el.classList.add('vw-off'); });
 })();
@@ -222,71 +222,55 @@ function renderEvents(i) {
   document.getElementById('events').innerHTML = h + '</ul>';
 }
 
-/* todos (re-rendered per selected day); one switch per device hides done TODOs in all lists, lists left without open TODOs disappear */
+/* Aufgaben and Routinen (re-rendered per selected day): one flat list each, in the order of the day (no time first, then by due time);
+   the list an item comes from shows as its colored dot (and its name where there is room); optional lists fold into a collapsed "Optional" section.
+   One switch per device hides done one-off TODOs; done routines always stay visible (checked). */
 const HIDE_KEY = 'fw-hide-done';
 // done TODOs are hidden unless this device chose to show them
 let hideDone = true; try { hideDone = localStorage.getItem(HIDE_KEY) !== '0'; } catch (e) { hideDone = true; }
 let todoDay = 0;
-function renderTodos(i) {
-  todoDay = i;
-  const today = i === 0, ro = document.documentElement.hasAttribute('data-readonly');
-  // recurring TODOs are routines: they leave their lists for the Routinen block, the lists keep the one-off TODOs (with their original index for stable keys)
-  const src = dayData(i).lists.map((l, k) => ({ l, k, items: l.todos.map((t, j) => ({ t, j })) }));
-  const lists = src.map(s => ({ ...s.l, k: s.k, todos: s.items.filter(x => !x.t.recurring) })).filter(l => l.todos.length);
-  const routines = src.flatMap(s => s.items.filter(x => x.t.recurring).map(x => ({ ...x, l: s.l, k: s.k })));
-  const all = lists.flatMap(l => l.todos.map(x => x.t));
-  const done = all.filter(t => t.done).length;
-  const shown = l => hideDone ? l.todos.filter(x => !x.t.done).length : l.todos.length;
-  const visible = lists.map(l => ({ l, k: l.k })).filter(x => !hideDone || shown(x.l) > 0);
-  const wgt = x => x.l.collapsed ? 1.6 : shown(x.l) + 2;
-  const total = visible.reduce((a,x) => a + wgt(x), 0);
-  const cols = [[],[]]; let acc = 0;
-  visible.forEach(x => { cols[acc <= total/2 - wgt(x)/2 ? 0 : 1].push(x); acc += wgt(x); }); // a single list goes left
-  Object.keys(REG).forEach(k => k[0] === 't' && delete REG[k]);
-  const row = (t, l, k, j, rt) => {
-    const key = 't' + k + '_' + j;
+const byDue = (a, b) => (a.t.due ? 1 : 0) - (b.t.due ? 1 : 0) || (a.t.due || '').localeCompare(b.t.due || '') || (a.t.title || '').localeCompare(b.t.title || '', 'de');
+function renderTasks(i, id, rt) {
+  const today = i === 0, ro = document.documentElement.hasAttribute('data-readonly'), p = rt ? 'r' : 't', hide = !rt && hideDone;
+  // all items of this tile with their list and original indexes (stable keys for the detail popover)
+  const items = dayData(i).lists.flatMap((l, k) => l.todos.map((t, j) => ({ t, j, l, k })).filter(x => !x.t.recurring === !rt)).sort(byDue);
+  const main = items.filter(x => !x.l.collapsed), opt = items.filter(x => x.l.collapsed);
+  const vis = xs => hide ? xs.filter(x => !x.t.done) : xs;
+  Object.keys(REG).forEach(k => k[0] === p && delete REG[k]);
+  const row = x => {
+    const t = x.t, l = x.l, key = p + x.k + '_' + x.j;
     if (!t.private) REG[key] = { kind: 't', item: t, list: l.name, day: i };
-    const cls = [t.done?'done':'', t.overdue?'over':'', t.private?'priv':'', rt?'rt':''].join(' ');
-    const ti = t.private ? `<span class="ti">${ic('lock')}<span class="bar" role="img" aria-label="Privates TODO"></span></span>` : `<button type="button" class="ti open" aria-haspopup="dialog" aria-expanded="false">${withNote(t.title, t)}</button>`;
+    const cls = [t.done?'done':'', t.overdue?'over':'', t.private?'priv':''].join(' ');
+    const ti = t.private ? `<span class="ti">${ic('lock')}<span class="bar" role="img" aria-label="${rt ? 'Private Routine' : 'Privates TODO'}"></span></span>` :
+      `<button type="button" class="ti open" aria-haspopup="dialog" aria-expanded="false">${withNote(t.title, t)}<small class="ln"><span class="sr">Liste </span>${esc(l.name)}</small></button>`;
     let mt = '';
-    // in the Routinen block every item recurs, the repeat icon would only repeat the heading
-    if (t.recurring && !rt) mt += `<span class="rep" title="${esc(t.recurring)}" role="img" aria-label="Wiederkehrend: ${esc(t.recurring)}">${ic('repeat')}</span>`;
     if (t.overdue) mt += `<span>${ic('alert')} ${esc(t.overdue)}</span>`;
     else if (t.due) mt += `<span>${t.due}</span>`;
-    const ld = rt ? `<span class="dot${l.color ? ' cc' : ''}"${l.color ? ` style="--cc:${l.color}"` : ''} title="${esc(l.name)}"></span>` : '';
+    const ld = `<span class="dot${l.color ? ' cc' : ''}"${l.color ? ` style="--cc:${l.color}"` : ''} title="${esc(l.name)}"></span>`;
     return `<li class="row ${cls}"${t.private ? '' : ` data-k="${key}"`}><span class="cb" role="img" aria-label="${t.done?'erledigt':'offen'}">${t.done ? doneIc : ic('circle')}</span>${ld}${ti}<span class="mt">${mt}</span></li>`;
   };
-  const list = x => {
-    const l = x.l, k = x.k, n = l.todos.length, d = l.todos.filter(y => y.t.done).length, open = !l.collapsed;
-    return `<section class="list ${open?'open':''} ${l.collapsed?'coll':''}"><button class="lh" aria-expanded="${open}" aria-controls="tl${k}">${l.color ? dot({ color: l.color, calendar: '' }) : ''}<span>${esc(l.name)}</span>` +
-      `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : `${n - d}/${n}`}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map(y => hideDone && y.t.done ? '' : row(y.t, l, k, y.j)).join('')}</ul></section>`;
-  };
-  // Routinen: all recurring TODOs of the day, done ones stay visible (checked); those of optional lists fold into a collapsed "Optional" group
-  const rows = xs => xs.map(x => row(x.t, x.l, x.k, x.j, true)).join('');
-  const main = routines.filter(x => !x.l.collapsed), opt = routines.filter(x => x.l.collapsed);
-  const rOpen = main.filter(x => !x.t.done).length, oOpen = opt.filter(x => !x.t.done).length;
-  const optHtml = opt.length ? `<section class="list coll rto"><button class="lh" aria-expanded="false" aria-controls="tlro"><span>Optional</span><span class="cnt"><span aria-hidden="true">${oOpen}</span>` +
-    `<span class="sr">${oOpen} von ${opt.length} optionalen Routinen offen</span></span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tlro">${rows(opt)}</ul></section>` : '';
-  const rtHtml = routines.length ? `<section class="rtn" aria-label="Routinen"><div class="rth"><h3>${ic('repeat')}Routinen</h3>${main.length ? ratio(rOpen, main.length, 'Routinen') : ''}</div>` +
-    (main.length ? `<ul class="rows rtrows">${rows(main)}</ul>` : '') + optHtml + `</section>` : '';
-  const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` :
-    (routines.length ? '' : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`);
-  const title = today ? 'Aufgaben' : `Aufgaben <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
-  const meta = ratio(all.length - done, all.length, 'Aufgaben');
-  const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}</button>`;
-  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2>${tog}<span class="tmeta">${meta}</span></div>${colHtml}${rtHtml}`;
+  const noun = rt ? 'Routinen' : 'Aufgaben', shown = vis(main), optShown = vis(opt);
+  const mOpen = main.filter(x => !x.t.done).length, oOpen = opt.filter(x => !x.t.done).length;
+  const optHtml = optShown.length ? `<section class="list coll rto"><button class="lh" aria-expanded="false" aria-controls="${p}lo"><span>Optional</span><span class="cnt"><span aria-hidden="true">${oOpen}</span>` +
+    `<span class="sr">${oOpen} von ${opt.length} optionalen ${noun} offen</span></span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="${p}lo">${optShown.map(row).join('')}</ul></section>` : '';
+  const empty = shown.length || optShown.length ? '' : `<p class="tempty">${main.length || opt.length ? `Keine offenen ${noun}` : `Keine ${noun}`}</p>`;
+  const title = today ? noun : `${noun} <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
+  const tog = rt || ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}</button>`;
+  document.getElementById(id).innerHTML = `<div class="ph"><h2>${title}</h2>${tog}<span class="tmeta">${ratio(mOpen, main.length, noun)}</span></div>` +
+    (shown.length ? `<ul class="rows">${shown.map(row).join('')}</ul>` : '') + optHtml + empty;
 }
+function renderTodos(i) { todoDay = i; renderTasks(i, 'todos', false); renderTasks(i, 'routines', true); }
 document.getElementById('todos').addEventListener('click', e => {
-  if (e.target.closest('.hdtog')) {
-    hideDone = !hideDone;
-    try { localStorage.setItem(HIDE_KEY, hideDone ? '1' : '0'); } catch (err) { /* private mode: the choice lasts until reload */ }
-    closePop(false); renderTodos(todoDay);
-    const b = document.querySelector('#todos .hdtog'); if (b) b.focus();
-    return;
-  }
+  if (!e.target.closest('.hdtog')) return;
+  hideDone = !hideDone;
+  try { localStorage.setItem(HIDE_KEY, hideDone ? '1' : '0'); } catch (err) { /* private mode: the choice lasts until reload */ }
+  closePop(false); renderTasks(todoDay, 'todos', false);
+  const b = document.querySelector('#todos .hdtog'); if (b) b.focus();
+});
+['todos', 'routines'].forEach(id => document.getElementById(id).addEventListener('click', e => {
   const b = e.target.closest('button.lh'); if (!b) return;
   const o = b.parentElement.classList.toggle('open'); b.setAttribute('aria-expanded', o);
-});
+}));
 
 /* weather */
 (function(){
@@ -507,7 +491,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('.pcl')) { closePop(true); return; }
   if (pop.contains(e.target)) return;
   const a = e.target.closest('[data-k]');
-  if (a && a.closest('#events,#todos,#focus') && !e.target.closest('.tog,.fadd')) openPop(a.dataset.k, a); else closePop(false);
+  if (a && a.closest('#events,#todos,#routines,#focus') && !e.target.closest('.tog,.fadd')) openPop(a.dataset.k, a); else closePop(false);
 });
 document.addEventListener('keydown', e => {
   if (!popOpen()) return;
@@ -531,7 +515,7 @@ addEventListener('scroll', () => { if (popOpen() && !isSheet()) closePop(false);
 
 /* layout modes: land (original columns), port (2 cols + bottom), phone (tabs) */
 const $ = id => document.getElementById(id);
-const pv = $('pv'), tp = $('tp'), mainEl = document.querySelector('main'), cols = mainEl.querySelectorAll('.col'), pair = mainEl.querySelector('.pair');
+const pv = $('pv'), tp = $('tp'), mainEl = document.querySelector('main'), cols = mainEl.querySelectorAll('.col'), pair = mainEl.querySelector('.pair'), tpair = mainEl.querySelector('.tpair');
 pv.setAttribute('aria-label', 'Tagesübersicht');
 pv.innerHTML = '<div class="pL"></div><div class="pR"></div>';
 const TABS = [['heute', 'Heute', 'today'], ['woche', 'Woche', 'week'], ['fokus', 'Fokus', 'target'], ['status', 'Status', 'pulse']];
@@ -564,9 +548,9 @@ function arrange() {
   if (m === mode) return;
   mode = m; document.documentElement.dataset.mode = m; document.documentElement.toggleAttribute('data-compact', m === 'port' || m === 'phone');
   const g = id => $(id), put = (el, ids) => el.append(...ids.map(g).filter(Boolean));
-  if (m === 'port') { put(pv.children[0], ['clock', 'events', 'todos']); put(pv.children[1], ['weather', 'outlook', 'focus', 'bdays']); put(pv, ['load', 'sys']); }
-  else if (m === 'phone') { put($('tp-heute'), ['clock', 'nodata', 'weather', 'events', 'todos']); put($('tp-woche'), ['load', 'outlook', 'bdays']); put($('tp-fokus'), ['focus']); put($('tp-status'), ['wxd', 'sys']); $('tp-' + curTab).scrollTop = scrollPos[curTab] || 0; }
-  else { put(cols[0], ['clock', 'events', 'sys']); put(cols[2], ['weather', 'outlook', 'bdays']); put(pair, ['load', 'focus']); cols[1].prepend(g('todos')); }
+  if (m === 'port') { put(pv.children[0], ['clock', 'events', 'todos', 'routines']); put(pv.children[1], ['weather', 'outlook', 'focus', 'bdays']); put(pv, ['load', 'sys']); }
+  else if (m === 'phone') { put($('tp-heute'), ['clock', 'nodata', 'weather', 'events', 'todos', 'routines']); put($('tp-woche'), ['load', 'outlook', 'bdays']); put($('tp-fokus'), ['focus']); put($('tp-status'), ['wxd', 'sys']); $('tp-' + curTab).scrollTop = scrollPos[curTab] || 0; }
+  else { put(cols[0], ['clock', 'events', 'sys']); put(cols[2], ['weather', 'outlook', 'bdays']); put(pair, ['load', 'focus']); put(tpair, ['todos', 'routines']); cols[1].prepend(tpair); }
   if (m !== 'phone' && g('nodata')) document.body.append(g('nodata'));
   pv.hidden = m !== 'port'; tp.hidden = m !== 'phone'; $('wxd').hidden = m !== 'phone' || !W.weather;
 }
@@ -597,6 +581,7 @@ showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1])
     renderEvents(i); renderTodos(i);
     document.getElementById('events').setAttribute('aria-label', today ? 'Termine' : 'Termine ' + longDate(o));
     document.getElementById('todos').setAttribute('aria-label', today ? 'Aufgaben' : 'Aufgaben ' + longDate(o));
+    document.getElementById('routines').setAttribute('aria-label', today ? 'Routinen' : 'Routinen ' + longDate(o));
     document.querySelectorAll('[data-i]').forEach(b => {
       const on = +b.dataset.i === i;
       b.setAttribute('aria-pressed', on);
@@ -627,7 +612,7 @@ showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1])
   });
   ['pointerdown','wheel','touchstart'].forEach(t => document.addEventListener(t, arm, {passive:true}));
   let sx = 0, sy = 0;
-  ['events','todos'].forEach(id => {
+  ['events','todos','routines'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
     el.addEventListener('touchend', e => {
