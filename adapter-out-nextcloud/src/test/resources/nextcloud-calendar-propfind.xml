@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:oc="http://owncloud.org/ns">
+<d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:oc="http://owncloud.org/ns" xmlns:a="http://apple.com/ns/ical/">
   <d:response><d:href>/remote.php/dav/calendars/alice/work/</d:href><d:propstat><d:prop>
     <d:displayname>Work</d:displayname><d:resourcetype><d:collection/><c:calendar/></d:resourcetype>
-    <c:calendar-color>#336699FF</c:calendar-color><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>
+    <a:calendar-color>#336699FF</a:calendar-color><c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>
     <oc:getctag>ctag-work</oc:getctag><d:sync-token>token-work</d:sync-token><d:owner><d:href>/alice/</d:href></d:owner>
   </d:prop></d:propstat></d:response>
   <d:response><d:href>/remote.php/dav/calendars/alice/tasks/</d:href><d:propstat><d:prop>
