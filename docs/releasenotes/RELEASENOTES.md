@@ -1,3 +1,12 @@
+# 0.43.1 (2026.12.27)
+
+## Bugfixes / Chore
+* Tablet quer und Desktop: Woche zweispaltig (Auslastung und Geburtstage links, Ausblick rechts), Heute mit Terminen und Routinen links, Aufgaben rechts.
+
+
+
+---
+
 # 0.43.0 (2026.12.27)
 
 ## New Features
