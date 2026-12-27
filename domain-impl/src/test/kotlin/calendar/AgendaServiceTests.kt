@@ -42,7 +42,10 @@ class AgendaServiceTests {
     prepare()
     val day = today.atTime(10, 0).atZone(zone).toInstant()
     val yesterday = today.minusDays(1).atTime(10, 0).atZone(zone).toInstant()
-    every { calendars.fetch(connection, "events", CalendarObjectKind.VEVENT, any()) } returns listOf(CalendarObject.Event(FetchedICalEvent("Meet", day, day.plusSeconds(3600)))).right()
+    every { calendars.fetch(connection, "events", CalendarObjectKind.VEVENT, any()) } returns listOf(
+      CalendarObject.Event(FetchedICalEvent("Meet", day, day.plusSeconds(3600))),
+      CalendarObject.Event(FetchedICalEvent("Sport", day, day.plusSeconds(3600), hasRecurrenceRule = true)),
+    ).right()
     every { calendars.fetch(connection, "tasks", CalendarObjectKind.VTODO, any()) } returns listOf(
       CalendarObject.Task(FetchedICalTask("Due", null, day, true)),
       CalendarObject.Task(FetchedICalTask("Overdue", null, yesterday)),
@@ -52,7 +55,7 @@ class AgendaServiceTests {
 
     val result = service.getAgenda("alice", today, today).getOrNull()!!
 
-    assertThat(result.days.single().events.single().title).isEqualTo("Meet")
+    assertThat(result.days.single().events.map { it.title to it.recurring }).containsExactly("Meet" to false, "Sport" to true)
     val items = result.days.single().todoLists.single().todos
     assertThat(items.map { it.title }).containsExactly("Due", "Overdue", "Done")
     assertThat(items.map { it.overdue }).containsExactly(false, true, false)

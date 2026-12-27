@@ -257,6 +257,15 @@ class DashboardServiceTests {
   }
 
   @Test
+  fun `marks events of a series as recurring`() {
+    connectedAgenda(today) { AgendaDay(today, listOf(agendaEvent(0, 9, "Sport").copy(recurring = true), agendaEvent(0, 11, "Einmalig")), emptyList()) }
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.events.map { it.title to it.recurring }).containsExactly("Sport" to "wiederkehrend", "Einmalig" to null)
+  }
+
+  @Test
   fun `maps todo lists per day and collapses optional lists`() {
     connectedAgenda(today) {
       AgendaDay(today, emptyList(), listOf(
@@ -288,7 +297,7 @@ class DashboardServiceTests {
 
     assertThat(day.events.single()).isEqualTo(DashboardEvent(LocalTime.of(10, 0), LocalTime.of(11, 0), null, "Privat", private = true))
     assertThat(day.allDay.single().copy(firstDay = null, lastDay = null)).isEqualTo(DashboardAllDayEvent(null, "Privat", private = true))
-    assertThat(day.todoLists.single()).isEqualTo(DashboardTodoList("Privat", false, listOf(DashboardTodo(null, LocalTime.of(14, 0), private = true))))
+    assertThat(day.todoLists.single()).isEqualTo(DashboardTodoList("Privat", false, listOf(DashboardTodo(null, LocalTime.of(14, 0), private = true, recurring = "wiederkehrend"))))
   }
 
   @Test
@@ -353,7 +362,7 @@ class DashboardServiceTests {
 
     assertThat(lists.first().name).isEqualTo("Haushalt")
     assertThat(lists.first().todos.first()).isEqualTo(publicTodo)
-    assertThat(lists.first().todos.last()).isEqualTo(DashboardTodo(null, LocalTime.of(17, 0), private = true))
+    assertThat(lists.first().todos.last()).isEqualTo(DashboardTodo(null, LocalTime.of(17, 0), done = true, private = true, recurring = "monatlich"))
   }
 
   @Test

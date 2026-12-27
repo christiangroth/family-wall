@@ -174,6 +174,7 @@ main{display:grid;gap:.9rem;padding:.8rem;grid-template-columns:minmax(0,1fr);
 .ev .t small{display:block;font-weight:400;font-size:.82rem;color:var(--dim);margin-top:.15rem}
 .ev .w{font-size:1.1rem;font-weight:500;line-height:1.2;min-width:0}
 .ev .w small{display:block;color:var(--dim);font-size:.85rem;font-weight:400;margin-top:.1rem}
+.ev .w small .rep{margin-left:.35rem}.ev .w small .rep .ic{vertical-align:-.12em}
 .ev.past .w,.ev.past .t{color:var(--dim)}
 .ev.past .w{font-weight:400}
 .ev.next{background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--ring);padding:.9rem .75rem;margin:.2rem 0}
@@ -222,6 +223,15 @@ main{display:grid;gap:.9rem;padding:.8rem;grid-template-columns:minmax(0,1fr);
 .row .ti{min-width:0;overflow-wrap:anywhere}
 .row.priv .ti{display:flex;align-items:center;gap:.5rem;color:var(--mute)}
 .row.priv .bar{max-width:8rem}
+/* Routinen: compact block of the day's recurring TODOs below the lists, each with the color dot of its list */
+.rtn{margin-top:.75rem;padding-top:.55rem;border-top:1px solid var(--hair)}
+.rth{display:flex;align-items:center;gap:.6rem;padding:0 .1rem .3rem}
+.rth h3{display:flex;align-items:center;gap:.4rem;font-size:.95rem;font-weight:650;color:var(--mute)}
+.rth .ratio{margin-left:auto;color:var(--mute);font-size:.9rem}
+.row.rt{grid-template-columns:1.15rem .62rem minmax(0,1fr) auto;gap:.55rem;padding:.16rem .4rem;font-size:.95rem;border-top:0}
+.row.rt .cb{width:1.15rem;height:1.15rem}
+.rtrows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));column-gap:1.6rem}
+.rto{margin-top:.3rem}.rto .lh{font-size:.95rem}
 
 /* focus */
 .fplan{margin-left:auto;color:var(--mute);font-size:.92rem;font-weight:600;text-decoration:none;white-space:nowrap;padding:.15rem .6rem;margin:-.15rem -.4rem -.15rem 0;border-radius:2rem;transition:background .2s,color .2s}

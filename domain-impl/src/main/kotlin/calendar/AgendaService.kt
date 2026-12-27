@@ -53,7 +53,7 @@ class AgendaService(
             .filter { it.occursOn(date, zone) }
             .forEach { event ->
               val privateItem = privateCalendar || event.isPrivate
-              events += AgendaEvent(event.start, event.end, event.isAllDay, event.title.takeUnless { privateItem }, event.description.takeUnless { privateItem }, event.location.takeUnless { privateItem }, event.url.takeUnless { privateItem }, assignment.calendar.name, assignment.calendar.color, privateItem)
+              events += AgendaEvent(event.start, event.end, event.isAllDay, event.title.takeUnless { privateItem }, event.description.takeUnless { privateItem }, event.location.takeUnless { privateItem }, event.url.takeUnless { privateItem }, assignment.calendar.name, assignment.calendar.color, privateItem, event.hasRecurrenceRule)
             }
           CalendarRole.TODOS, CalendarRole.TODOS_OPTIONAL -> {
             val optional = assignment.role == CalendarRole.TODOS_OPTIONAL

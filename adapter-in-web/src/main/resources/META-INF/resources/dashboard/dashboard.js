@@ -214,7 +214,7 @@ function renderEvents(i) {
     const st = !today ? 'later' : (en <= nowMin ? 'past' : (s <= nowMin ? 'live' : (e === nextEv ? 'next' : 'later')));
     const k = 'e' + j;
     if (!e.private) REG[k] = { kind: 'e', item: e, day: i };
-    const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}</small></button>`;
+    const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}${e.recurring ? `<span class="rep" title="${esc(e.recurring)}" role="img" aria-label="Wiederkehrend: ${esc(e.recurring)}">${ic('repeat')}</span>` : ''}</small></button>`;
     h += `<li class="ev ${st} ${e.private?'priv':''}"${e.private ? '' : ` data-k="${k}"`}><span class="t">${e.start}<small>${e.end}</small></span>${dot(e)}${w}` +
       (st === 'next' ? `<span class="pill">in ${inTime(diff)}</span>` : '<span></span>') + `</li>`;
   });
@@ -229,37 +229,52 @@ let hideDone = true; try { hideDone = localStorage.getItem(HIDE_KEY) !== '0'; } 
 let todoDay = 0;
 function renderTodos(i) {
   todoDay = i;
-  const today = i === 0, lists = dayData(i).lists, ro = document.documentElement.hasAttribute('data-readonly');
-  const all = lists.flatMap(l => l.todos);
+  const today = i === 0, ro = document.documentElement.hasAttribute('data-readonly');
+  // recurring TODOs are routines: they leave their lists for the Routinen block, the lists keep the one-off TODOs (with their original index for stable keys)
+  const src = dayData(i).lists.map((l, k) => ({ l, k, items: l.todos.map((t, j) => ({ t, j })) }));
+  const lists = src.map(s => ({ ...s.l, k: s.k, todos: s.items.filter(x => !x.t.recurring) })).filter(l => l.todos.length);
+  const routines = src.flatMap(s => s.items.filter(x => x.t.recurring).map(x => ({ ...x, l: s.l, k: s.k })));
+  const all = lists.flatMap(l => l.todos.map(x => x.t));
   const done = all.filter(t => t.done).length;
-  const shown = l => hideDone ? l.todos.filter(t => !t.done).length : l.todos.length;
-  const visible = lists.map((l, k) => ({ l, k })).filter(x => !hideDone || shown(x.l) > 0);
+  const shown = l => hideDone ? l.todos.filter(x => !x.t.done).length : l.todos.length;
+  const visible = lists.map(l => ({ l, k: l.k })).filter(x => !hideDone || shown(x.l) > 0);
   const wgt = x => x.l.collapsed ? 1.6 : shown(x.l) + 2;
   const total = visible.reduce((a,x) => a + wgt(x), 0);
   const cols = [[],[]]; let acc = 0;
   visible.forEach(x => { cols[acc <= total/2 - wgt(x)/2 ? 0 : 1].push(x); acc += wgt(x); }); // a single list goes left
   Object.keys(REG).forEach(k => k[0] === 't' && delete REG[k]);
-  const row = (t, l, k, j) => {
+  const row = (t, l, k, j, rt) => {
     const key = 't' + k + '_' + j;
     if (!t.private) REG[key] = { kind: 't', item: t, list: l.name, day: i };
-    const cls = [t.done?'done':'', t.overdue?'over':'', t.private?'priv':''].join(' ');
+    const cls = [t.done?'done':'', t.overdue?'over':'', t.private?'priv':'', rt?'rt':''].join(' ');
     const ti = t.private ? `<span class="ti">${ic('lock')}<span class="bar" role="img" aria-label="Privates TODO"></span></span>` : `<button type="button" class="ti open" aria-haspopup="dialog" aria-expanded="false">${withNote(t.title, t)}</button>`;
     let mt = '';
-    if (t.recurring) mt += `<span class="rep" title="${esc(t.recurring)}" role="img" aria-label="Wiederkehrend: ${esc(t.recurring)}">${ic('repeat')}</span>`;
+    // in the Routinen block every item recurs, the repeat icon would only repeat the heading
+    if (t.recurring && !rt) mt += `<span class="rep" title="${esc(t.recurring)}" role="img" aria-label="Wiederkehrend: ${esc(t.recurring)}">${ic('repeat')}</span>`;
     if (t.overdue) mt += `<span>${ic('alert')} ${esc(t.overdue)}</span>`;
     else if (t.due) mt += `<span>${t.due}</span>`;
-    return `<li class="row ${cls}"${t.private ? '' : ` data-k="${key}"`}><span class="cb" role="img" aria-label="${t.done?'erledigt':'offen'}">${t.done ? doneIc : ic('circle')}</span>${ti}<span class="mt">${mt}</span></li>`;
+    const ld = rt ? `<span class="dot${l.color ? ' cc' : ''}"${l.color ? ` style="--cc:${l.color}"` : ''} title="${esc(l.name)}"></span>` : '';
+    return `<li class="row ${cls}"${t.private ? '' : ` data-k="${key}"`}><span class="cb" role="img" aria-label="${t.done?'erledigt':'offen'}">${t.done ? doneIc : ic('circle')}</span>${ld}${ti}<span class="mt">${mt}</span></li>`;
   };
   const list = x => {
-    const l = x.l, k = x.k, n = l.todos.length, d = l.todos.filter(t => t.done).length, open = !l.collapsed;
+    const l = x.l, k = x.k, n = l.todos.length, d = l.todos.filter(y => y.t.done).length, open = !l.collapsed;
     return `<section class="list ${open?'open':''} ${l.collapsed?'coll':''}"><button class="lh" aria-expanded="${open}" aria-controls="tl${k}">${l.color ? dot({ color: l.color, calendar: '' }) : ''}<span>${esc(l.name)}</span>` +
-      `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : `${n - d}/${n}`}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map((t, j) => hideDone && t.done ? '' : row(t, l, k, j)).join('')}</ul></section>`;
+      `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : `${n - d}/${n}`}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map(y => hideDone && y.t.done ? '' : row(y.t, l, k, y.j)).join('')}</ul></section>`;
   };
-  const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`;
+  // Routinen: all recurring TODOs of the day, done ones stay visible (checked); those of optional lists fold into a collapsed "Optional" group
+  const rows = xs => xs.map(x => row(x.t, x.l, x.k, x.j, true)).join('');
+  const main = routines.filter(x => !x.l.collapsed), opt = routines.filter(x => x.l.collapsed);
+  const rOpen = main.filter(x => !x.t.done).length, oOpen = opt.filter(x => !x.t.done).length;
+  const optHtml = opt.length ? `<section class="list coll rto"><button class="lh" aria-expanded="false" aria-controls="tlro"><span>Optional</span><span class="cnt"><span aria-hidden="true">${oOpen}</span>` +
+    `<span class="sr">${oOpen} von ${opt.length} optionalen Routinen offen</span></span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tlro">${rows(opt)}</ul></section>` : '';
+  const rtHtml = routines.length ? `<section class="rtn" aria-label="Routinen"><div class="rth"><h3>${ic('repeat')}Routinen</h3>${main.length ? ratio(rOpen, main.length, 'Routinen') : ''}</div>` +
+    (main.length ? `<ul class="rows rtrows">${rows(main)}</ul>` : '') + optHtml + `</section>` : '';
+  const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` :
+    (routines.length ? '' : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`);
   const title = today ? 'Aufgaben' : `Aufgaben <small>${wdShort(dayObj(i))}, ${dm(DAYS[i].date)}</small>`;
   const meta = ratio(all.length - done, all.length, 'Aufgaben');
   const tog = ro ? '' : `<button type="button" class="hdtog" aria-pressed="${hideDone}" aria-label="Erledigte ausblenden" title="Erledigte ausblenden" data-testid="todos-hide-done">${ic('eye')}</button>`;
-  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2>${tog}<span class="tmeta">${meta}</span></div>${colHtml}`;
+  document.getElementById('todos').innerHTML = `<div class="ph"><h2>${title}</h2>${tog}<span class="tmeta">${meta}</span></div>${colHtml}${rtHtml}`;
 }
 document.getElementById('todos').addEventListener('click', e => {
   if (e.target.closest('.hdtog')) {

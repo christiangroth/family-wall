@@ -141,6 +141,7 @@ class DashboardService @Inject constructor(
           description = event.description,
           location = event.location,
           url = event.url,
+          recurring = if (event.recurring) RECURRING_LABEL else null,
           color = event.calendarColor,
         )
       }
