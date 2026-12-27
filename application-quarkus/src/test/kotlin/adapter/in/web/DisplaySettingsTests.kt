@@ -98,7 +98,7 @@ class DisplaySettingsTests {
       .header("Location", endsWith("/ui/profile/success?msg=display-changed"))
 
     val saved = ArgumentCaptor.forClass(User::class.java)
-    verify(users).save(saved.capture())
+    verify(users).save(saved.capture() ?: displayUser)
     assertThat(saved.value.displaySettings).isEqualTo(DisplaySettings(setOf(DashboardTab.TODAY, DashboardTab.FOCUS), FontSize.EXTRA_LARGE))
   }
 
