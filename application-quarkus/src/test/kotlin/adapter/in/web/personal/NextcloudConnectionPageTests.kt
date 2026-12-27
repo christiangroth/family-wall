@@ -89,7 +89,8 @@ class NextcloudConnectionPageTests {
 
     given().`when`().get("/ui/me/connections").then()
       .statusCode(200)
-      .body(containsString("id=\"nc-discover\""), not(containsString("data-resume-url")))
+      .body(containsString("id=\"nc-discover\""), not(containsString("data-resume-url")), not(containsString("id=\"nc-connect\"")))
+      .body(containsString("data-testid=\"nc-server-url\""), containsString(">https://cloud.example.org</a> · chris"))
   }
 
   @Test

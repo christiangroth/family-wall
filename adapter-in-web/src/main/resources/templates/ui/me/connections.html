@@ -7,11 +7,15 @@
     <section class="card app-card p-4">
       <h2 class="panel-title">{personal:connectionsNextcloudHeading()}</h2>
       <div id="nc-status" class="mb-3">{#if connection}{#if connection.status.name == 'CONNECTED'}{personal:connectionsStatusConnected()}{#else if connection.status.name == 'PENDING'}{personal:connectionsStatusPending()}{#else}{personal:connectionsStatusDisconnected()}{/if}{#else}{personal:connectionsStatusDisconnected()}{/if}</div>
+      {#if connection && connection.status.name == 'CONNECTED'}
+      <p class="mb-0" data-testid="nc-server-url"><a href="{connection.serverUrl}" target="_blank" rel="noopener noreferrer">{connection.serverUrl}</a>{#if connection.loginName} · {connection.loginName}{/if}</p>
+      {#else}
       <form id="nc-connect" class="d-flex gap-2">
         <label class="visually-hidden" for="nc-server">{personal:connectionsServerUrlLabel()}</label>
         <input id="nc-server" class="form-control app-form-control" type="url" placeholder="{personal:connectionsServerUrlPlaceholder()}" value="{#if connection}{connection.serverUrl}{/if}" required>
         <button class="btn btn-primary" type="submit">{personal:connectionsConnectButton()}</button>
       </form>
+      {/if}
       <div id="nc-login" class="my-3" data-pending-message="{personal:connectionsLoginPendingMessage()}" data-login-button="{personal:connectionsLoginButton()}"{#if connection}{#if connection.status.name == 'PENDING'}{#if connection.loginUrl} data-resume-url="{connection.loginUrl}"{/if}{/if}{/if}></div>
       {#if connection}
       {#if connection.status.name == 'CONNECTED'}
@@ -100,7 +104,7 @@
       const login = document.getElementById('nc-login');
       document.querySelectorAll('.nc-role').forEach(select => { select.value = select.dataset.role; });
       const defaultSelect = document.getElementById('nc-default'); if (defaultSelect) defaultSelect.value = defaultSelect.dataset.value;
-      document.getElementById('nc-connect').addEventListener('submit', async event => {
+      document.getElementById('nc-connect')?.addEventListener('submit', async event => {
         event.preventDefault(); const response = await send('connect', new URLSearchParams([['serverUrl', document.getElementById('nc-server').value]]));
         error.textContent = '';
         if (!response.ok) { let code = null; try { code = (await response.json()).error; } catch (e) { code = null; } error.textContent = code === 'NEXTCLOUD-002' ? error.dataset.invalidUrlMessage : error.dataset.connectFailedMessage; return; }
