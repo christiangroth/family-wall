@@ -1,3 +1,12 @@
+# 0.39.2 (2026.12.27)
+
+## Bugfixes / Chore
+* Der Countdown zum nächsten Termin zeigt ab einer Stunde Stunden und Minuten, z. B. „in 1 h 5 min“.
+
+
+
+---
+
 # 0.39.1 (2026.12.26)
 
 ## Bugfixes / Chore
