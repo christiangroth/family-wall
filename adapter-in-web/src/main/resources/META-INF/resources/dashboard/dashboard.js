@@ -116,6 +116,8 @@ const nd = W.now.slice(0,10).split('-').map(Number);
 const dateObj = new Date(nd[0], nd[1]-1, nd[2]);
 const dm = iso => iso.slice(8,10) + '.' + iso.slice(5,7) + '.';
 const calCls = c => 'cal-' + String(c).toLowerCase();
+// calendar dot: the Nextcloud color when there is one, else the named fallback colors
+const dot = x => `<span class="dot ${calCls(x.calendar)}${x.color ? ' cc' : ''}"${x.color ? ` style="--cc:${x.color}"` : ''}></span>`;
 
 const ALLOK = /[?&]allok=1/.test(location.search);
 const SYS = ALLOK ? W.systems.map(x => Object.assign({}, x, { status: 'ok' })) : W.systems;
@@ -199,9 +201,9 @@ function renderEvents(i) {
   // all-day chips open the same details as timed events (private ones stay closed)
   Object.keys(REG).forEach(k => k[0] === 'a' && delete REG[k]);
   if (D.allDay.length) h += `<div class="allday">${D.allDay.map((a, j) => {
-    if (a.private) return `<span class="chip"><span class="dot ${calCls(a.calendar)}"></span>${ic('lock')}<span class="sr">ganztägig</span></span>`;
+    if (a.private) return `<span class="chip">${dot(a)}${ic('lock')}<span class="sr">ganztägig</span></span>`;
     REG['a' + j] = { kind: 'a', item: a, day: i };
-    return `<span class="chip" data-k="a${j}" title="${esc(a.title)}"><span class="dot ${calCls(a.calendar)}"></span><button type="button" class="ct open" aria-haspopup="dialog" aria-expanded="false">${esc(a.title)}<span class="sr"> ganztägig</span></button></span>`;
+    return `<span class="chip" data-k="a${j}" title="${esc(a.title)}">${dot(a)}<button type="button" class="ct open" aria-haspopup="dialog" aria-expanded="false">${esc(a.title)}<span class="sr"> ganztägig</span></button></span>`;
   }).join('')}</div>`;
   h += `<ul class="evs">`;
   let marked = false;
@@ -213,7 +215,7 @@ function renderEvents(i) {
     const k = 'e' + j;
     if (!e.private) REG[k] = { kind: 'e', item: e, day: i };
     const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}</small></button>`;
-    h += `<li class="ev ${st} ${e.private?'priv':''}"${e.private ? '' : ` data-k="${k}"`}><span class="t">${e.start}<small>${e.end}</small></span><span class="dot ${calCls(e.calendar)}"></span>${w}` +
+    h += `<li class="ev ${st} ${e.private?'priv':''}"${e.private ? '' : ` data-k="${k}"`}><span class="t">${e.start}<small>${e.end}</small></span>${dot(e)}${w}` +
       (st === 'next' ? `<span class="pill">in ${inTime(diff)}</span>` : '<span></span>') + `</li>`;
   });
   if (!list.length) h += `<li class="empty">Keine Termine</li>`;
@@ -250,7 +252,7 @@ function renderTodos(i) {
   };
   const list = x => {
     const l = x.l, k = x.k, n = l.todos.length, d = l.todos.filter(t => t.done).length, open = !l.collapsed;
-    return `<section class="list ${open?'open':''} ${l.collapsed?'coll':''}"><button class="lh" aria-expanded="${open}" aria-controls="tl${k}"><span>${esc(l.name)}</span>` +
+    return `<section class="list ${open?'open':''} ${l.collapsed?'coll':''}"><button class="lh" aria-expanded="${open}" aria-controls="tl${k}">${l.color ? dot({ color: l.color, calendar: '' }) : ''}<span>${esc(l.name)}</span>` +
       `<span class="cnt">${l.collapsed ? (hideDone ? n - d : n) : `${n - d}/${n}`}</span><span class="chev">${ic('chevron')}</span></button><ul class="rows" id="tl${k}">${l.todos.map((t, j) => hideDone && t.done ? '' : row(t, l, k, j)).join('')}</ul></section>`;
   };
   const colHtml = visible.length ? `<div class="todocols">${cols.map(c => `<div class="tc">${c.map(list).join('')}</div>`).join('')}</div>` : `<p class="tempty">${lists.length ? 'Keine offenen TODOs' : 'Keine TODOs'}</p>`;
@@ -297,7 +299,7 @@ document.getElementById('todos').addEventListener('click', e => {
     const ad = (d.allDay||[]).filter(a => a.toLowerCase() !== d.label.toLowerCase());
     if (ad.length) h += `<div class="allday oads">${ad.map(a => `<span class="chip oad" title="${esc(a)}"><span class="ct">${esc(a)}</span></span>`).join('')}</div>`;
     W.birthdays.filter(b => b.date === d.date && b.inDays <= 3).forEach(b => h += `<div class="ob">${ic('gift')}<span>Geburtstag ${esc(b.name)}${b.age != null ? ` <small>wird ${b.age}</small>` : ''}</span></div>`);
-    d.events.forEach(e => h += `<div class="oe"><span class="t">${e.start}</span><span class="dot ${calCls(e.calendar)}"></span><span>${e.private ? ic('lock') : esc(e.title)}</span></div>`);
+    d.events.forEach(e => h += `<div class="oe"><span class="t">${e.start}</span>${dot(e)}<span>${e.private ? ic('lock') : esc(e.title)}</span></div>`);
     h += `</div>`;
   });
   document.getElementById('outlook').innerHTML = h;
@@ -442,9 +444,9 @@ function popHtml(r) {
   let h = `<span class="grab"></span><button type="button" class="pcl" aria-label="Schließen">${ic('x')}</button><h2 id="pop-t">${esc(x.title)}</h2>`;
   if (r.kind === 'a') {
     const span = x.from && x.to && x.from !== x.to ? ` · <b>${dm(x.from)}–${dm(x.to)}</b>` : '';
-    h += pf(ic('clock'), `${dl} · <b>ganztägig</b>${span}`) + pf(`<span class="dot ${calCls(x.calendar)}"></span>`, `Kalender ${esc(x.calendar)}`);
+    h += pf(ic('clock'), `${dl} · <b>ganztägig</b>${span}`) + pf(`${dot(x)}`, `Kalender ${esc(x.calendar)}`);
   } else if (r.kind === 'e') {
-    h += pf(ic('clock'), `${dl} · <b>${x.start}–${x.end}</b>`) + pf(`<span class="dot ${calCls(x.calendar)}"></span>`, `Kalender ${esc(x.calendar)}`);
+    h += pf(ic('clock'), `${dl} · <b>${x.start}–${x.end}</b>`) + pf(`${dot(x)}`, `Kalender ${esc(x.calendar)}`);
   } else {
     h += pf(ic('clock'), `${dl} · <b>${x.due ? x.due + ' Uhr' : 'ohne Uhrzeit'}</b>`) + pf(ic('list'), `Liste ${esc(r.list)}`);
     if (x.recurring) h += pf(ic('repeat'), esc(x.recurring));

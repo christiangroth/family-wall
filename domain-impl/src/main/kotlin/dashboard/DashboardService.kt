@@ -129,7 +129,7 @@ class DashboardService @Inject constructor(
         // all-day dates are UTC midnight with an exclusive end
         val first = event.start.atZone(java.time.ZoneOffset.UTC).toLocalDate()
         val last = event.end.atZone(java.time.ZoneOffset.UTC).toLocalDate().minusDays(1).let { if (it.isBefore(first)) first else it }
-        DashboardAllDayEvent(event.title, event.calendarName, event.privateItem, event.description, event.location, event.url, first, last)
+        DashboardAllDayEvent(event.title, event.calendarName, event.privateItem, event.description, event.location, event.url, first, last, event.calendarColor)
       }
       val events = day.events.filterNot { it.allDay }.map { event ->
         DashboardEvent(
@@ -141,6 +141,7 @@ class DashboardService @Inject constructor(
           description = event.description,
           location = event.location,
           url = event.url,
+          color = event.calendarColor,
         )
       }
       val lists = day.todoLists.map { list ->
@@ -156,7 +157,7 @@ class DashboardService @Inject constructor(
             description = todo.description,
             url = todo.url,
           )
-        })
+        }, color = list.color)
       }
       DashboardDay(day.date, allDay, events, lists, baselines[day.date] ?: DashboardBaseline(0, 0, 0))
     }

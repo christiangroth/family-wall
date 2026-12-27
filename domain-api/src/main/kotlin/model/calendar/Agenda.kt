@@ -9,7 +9,7 @@ data class AgendaEvent(
   val start: Instant, val end: Instant, val allDay: Boolean, val title: String?, val description: String?,
   val location: String?, val url: String?, val calendarName: String, val calendarColor: String?, val privateItem: Boolean,
 )
-data class AgendaTodoList(val name: String, val optional: Boolean, val todos: List<AgendaTodo>)
+data class AgendaTodoList(val name: String, val optional: Boolean, val todos: List<AgendaTodo>, val color: String? = null)
 data class AgendaTodo(
   val title: String?, val due: Instant?, val recurring: Boolean, val doneOnThatDay: Boolean, val overdue: Boolean,
   val description: String?, val url: String?, val listName: String, val optional: Boolean, val privateItem: Boolean,

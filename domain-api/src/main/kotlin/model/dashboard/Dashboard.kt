@@ -20,8 +20,10 @@ data class DashboardEvent(
   val location: String? = null,
   val url: String? = null,
   val recurring: String? = null,
+  /** Calendar color from Nextcloud (e.g. "#0082c9"), null when the calendar has none. */
+  val color: String? = null,
 ) {
-  fun stripped(): DashboardEvent = if (private) DashboardEvent(start = start, end = end, title = null, calendar = calendar, private = true) else this
+  fun stripped(): DashboardEvent = if (private) DashboardEvent(start = start, end = end, title = null, calendar = calendar, private = true, color = color) else this
 }
 
 data class DashboardAllDayEvent(
@@ -34,6 +36,7 @@ data class DashboardAllDayEvent(
   /** First and last day (inclusive) of the event, for multi-day events in the detail view. */
   val firstDay: LocalDate? = null,
   val lastDay: LocalDate? = null,
+  val color: String? = null,
 ) {
   fun stripped(): DashboardAllDayEvent = if (private) copy(title = null, description = null, location = null, url = null) else this
 }
@@ -54,7 +57,7 @@ data class DashboardTodo(
 }
 
 /** A TODO list; collapsed lists are optional ("fun") lists shown with their count only and excluded from the load. */
-data class DashboardTodoList(val name: String, val collapsed: Boolean, val todos: List<DashboardTodo>) {
+data class DashboardTodoList(val name: String, val collapsed: Boolean, val todos: List<DashboardTodo>, val color: String? = null) {
   fun stripped(): DashboardTodoList = copy(todos = todos.map(DashboardTodo::stripped))
 }
 
