@@ -1,3 +1,13 @@
+# 0.43.3 (2026.12.27)
+
+## Bugfixes / Chore
+* Kalender- und Listenfarben aus Nextcloud werden jetzt wirklich übernommen (nach „Neu laden“ in den Verbindungen).
+* Andere Tage zeigen oben keine Termin- und TODO-Zahlen mehr.
+
+
+
+---
+
 # 0.43.2 (2026.12.27)
 
 ## Bugfixes / Chore
