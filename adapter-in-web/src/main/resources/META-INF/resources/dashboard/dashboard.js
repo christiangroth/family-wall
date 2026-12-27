@@ -212,6 +212,7 @@ function renderEvents(i) {
     const s = mins(e.start), en = mins(e.end);
     if (today && !marked && s > nowMin) { h += `<li class="nowl" aria-label="Jetzt ${W.now.slice(11,16)}"><span class="nt">${W.now.slice(11,16)}</span><i></i></li>`; marked = true; }
     const st = !today ? 'later' : (en <= nowMin ? 'past' : (s <= nowMin ? 'live' : (e === nextEv ? 'next' : 'later')));
+    if (st === 'past') return; // today shows only what is still running or ahead
     const k = 'e' + j;
     if (!e.private) REG[k] = { kind: 'e', item: e, day: i };
     const w = e.private ? `<span class="w">${ic('lock')}<span class="bar" role="img" aria-label="Privater Termin"></span></span>` : `<button type="button" class="w open" aria-haspopup="dialog" aria-expanded="false">${withNote(e.title, e)}<small>${esc(e.calendar)}${e.recurring ? `<span class="rep" title="${esc(e.recurring)}" role="img" aria-label="Wiederkehrend: ${esc(e.recurring)}">${ic('repeat')}</span>` : ''}</small></button>`;
@@ -219,6 +220,7 @@ function renderEvents(i) {
       (st === 'next' ? `<span class="pill">in ${inTime(diff)}</span>` : '<span></span>') + `</li>`;
   });
   if (!list.length) h += `<li class="empty">Keine Termine</li>`;
+  else if (!open) h += `<li class="empty">Keine weiteren Termine</li>`;
   document.getElementById('events').innerHTML = h + '</ul>';
 }
 
