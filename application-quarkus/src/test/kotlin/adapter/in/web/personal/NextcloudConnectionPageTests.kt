@@ -100,7 +100,7 @@ class NextcloudConnectionPageTests {
     `when`(nextcloud.get("test-user")).thenReturn(
       NextcloudConnectionView(
         "https://cloud.example.org", "chris", NextcloudStatus.CONNECTED,
-        listOf(CalendarAssignment(events, CalendarRole.EVENTS, false), CalendarAssignment(todos, CalendarRole.TODOS, true)), NewCalendarRole.SHOW, null,
+        listOf(CalendarAssignment(events, CalendarRole.EVENTS, true), CalendarAssignment(todos, CalendarRole.TODOS, false)), NewCalendarRole.SHOW, null,
       ).right(),
     )
     `when`(weather.getLocation("test-user")).thenReturn(null.right())
@@ -109,8 +109,8 @@ class NextcloudConnectionPageTests {
     val calendars = html.substringAfter(">Kalender</h3>").substringBefore(">TODO-Listen</h3>")
     val lists = html.substringAfter(">TODO-Listen</h3>").substringBefore("</table>")
 
-    assertThat(calendars).contains("""data-key="personal#VEVENT"""", """value="BIRTHDAYS"""").doesNotContain("TODOS_OPTIONAL")
-    assertThat(lists).contains("""data-key="personal#VTODO"""", """value="TODOS_OPTIONAL"""", "checked").doesNotContain("BIRTHDAYS")
+    assertThat(calendars).contains("""data-key="personal#VEVENT" data-role="EVENTS_PRIVATE"""", """value="EVENTS_PRIVATE"""", """value="BIRTHDAYS"""").doesNotContain("TODOS_OPTIONAL", "type=\"checkbox\"")
+    assertThat(lists).contains("""data-key="personal#VTODO" data-role="TODOS"""", """value="TODOS_OPTIONAL"""").doesNotContain("BIRTHDAYS", "EVENTS_PRIVATE", "type=\"checkbox\"")
   }
 
   private fun connect(serverUrl: String) =
