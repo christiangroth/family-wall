@@ -1,3 +1,12 @@
+# 0.43.5 (2026.12.27)
+
+## Bugfixes / Chore
+* Der Zeitraum unter der Auslastung zeigt jetzt die richtigen Wochentage.
+
+
+
+---
+
 # 0.43.4 (2026.12.27)
 
 ## Bugfixes / Chore
