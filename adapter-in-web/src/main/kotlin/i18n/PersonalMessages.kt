@@ -459,9 +459,6 @@ interface PersonalMessages {
   fun connectionsTableRoleHeader(): String
 
   @Message
-  fun connectionsTablePrivateHeader(): String
-
-  @Message
   fun connectionsRoleBirthdays(): String
 
   @Message
@@ -469,6 +466,9 @@ interface PersonalMessages {
 
   @Message
   fun connectionsRoleShow(): String
+
+  @Message
+  fun connectionsRolePrivate(): String
 
   @Message
   fun connectionsRoleOptional(): String
