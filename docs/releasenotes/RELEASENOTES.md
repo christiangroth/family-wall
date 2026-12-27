@@ -1,3 +1,12 @@
+# 0.39.4 (2026.12.27)
+
+## Bugfixes / Chore
+* Der Hinweis auf den nächsten Termin ist kürzer: „In 2 h 5 min: …“.
+
+
+
+---
+
 # 0.39.3 (2026.12.27)
 
 ## Bugfixes / Chore
