@@ -1,0 +1,1 @@
+* Die Tab-Leiste (Heute, Woche, Fokus, Status) gibt es jetzt auf allen Geräten; nur die Wand-Ansicht behält die Gesamtübersicht. Auf breiten Bildschirmen zeigt der Heute-Tab Termine links und Aufgaben/Routinen rechts.
