@@ -52,6 +52,7 @@ data class DashboardEventDto(
   val location: String?,
   val url: String?,
   val recurring: String?,
+  val color: String? = null,
 )
 
 @RegisterForReflection
@@ -65,6 +66,7 @@ data class DashboardAllDayDto(
   val url: String? = null,
   val from: String? = null,
   val to: String? = null,
+  val color: String? = null,
 )
 
 @RegisterForReflection
@@ -82,7 +84,7 @@ data class DashboardTodoDto(
 )
 
 @RegisterForReflection
-data class DashboardTodoListDto(val name: String, val collapsed: Boolean, val todos: List<DashboardTodoDto>)
+data class DashboardTodoListDto(val name: String, val collapsed: Boolean, val todos: List<DashboardTodoDto>, val color: String? = null)
 
 @RegisterForReflection
 data class DashboardDayDto(val date: String, val allDay: List<DashboardAllDayDto>, val events: List<DashboardEventDto>, val todoLists: List<DashboardTodoListDto>)
@@ -145,6 +147,7 @@ data class DashboardLabels(val today: String, val tomorrow: String, val loadMeth
 /** Maps the domain [DashboardSnapshot] to the mockup's data shape; the first day of the snapshot is "today" for the frontend. */
 object DashboardDtoMapper {
   private const val OUTLOOK_DAYS = 3
+  private val COLOR = Regex("#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?")
 
   // Longer all-day titles (e.g. "1. Weihnachtstag") do not fit below the load columns, those days get their date as label instead.
   private const val LOAD_LABEL_MAX_LENGTH = 12
@@ -201,14 +204,17 @@ object DashboardDtoMapper {
 
   private fun flag(value: Boolean): Boolean? = if (value) true else null
 
-  private fun event(e: DashboardEvent) = DashboardEventDto(time(e.start), time(e.end), e.title, e.calendar, flag(e.private), e.id, e.description, e.location, e.url, e.recurring)
+  // Nextcloud sends #RRGGBB or #RRGGBBAA; only such values reach the page (they end up in a style attribute)
+  private fun safeColor(color: String?): String? = color?.trim()?.takeIf { COLOR.matches(it) }?.take(7)
+
+  private fun event(e: DashboardEvent) = DashboardEventDto(time(e.start), time(e.end), e.title, e.calendar, flag(e.private), e.id, e.description, e.location, e.url, e.recurring, safeColor(e.color))
 
   private fun allDay(a: DashboardAllDayEvent) =
-    DashboardAllDayDto(a.title, a.calendar, flag(a.private), a.description, a.location, a.url, a.firstDay?.toString(), a.lastDay?.toString())
+    DashboardAllDayDto(a.title, a.calendar, flag(a.private), a.description, a.location, a.url, a.firstDay?.toString(), a.lastDay?.toString(), safeColor(a.color))
 
   private fun todo(t: DashboardTodo) = DashboardTodoDto(t.title, t.due?.let(::time), t.done, flag(t.private), t.recurring, t.overdue, t.id, t.description, t.url)
 
-  private fun todoList(l: DashboardTodoList) = DashboardTodoListDto(l.name, l.collapsed, l.todos.map(::todo))
+  private fun todoList(l: DashboardTodoList) = DashboardTodoListDto(l.name, l.collapsed, l.todos.map(::todo), safeColor(l.color))
 
   private fun day(d: DashboardDay) = DashboardDayDto(d.date.toString(), d.allDay.map(::allDay), d.events.map(::event), d.todoLists.map(::todoList))
 

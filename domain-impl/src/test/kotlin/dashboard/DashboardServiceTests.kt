@@ -240,6 +240,23 @@ class DashboardServiceTests {
   }
 
   @Test
+  fun `passes the Nextcloud calendar colors on to events, all-day events and todo lists`() {
+    connectedAgenda(today) {
+      AgendaDay(
+        today,
+        listOf(agendaEvent(0, 9, "Daily").copy(calendarColor = "#0082c9"), agendaEvent(0, 0, "Urlaub", allDay = true).copy(calendarColor = "#e9322d")),
+        listOf(AgendaTodoList("Haushalt", false, listOf(agendaTodo("Müll", "Haushalt")), color = "#49a64e")),
+      )
+    }
+
+    val day = service.getDashboard("alice", today, today).getOrNull()!!.days.single()
+
+    assertThat(day.events.single().color).isEqualTo("#0082c9")
+    assertThat(day.allDay.single().color).isEqualTo("#e9322d")
+    assertThat(day.todoLists.single().color).isEqualTo("#49a64e")
+  }
+
+  @Test
   fun `maps todo lists per day and collapses optional lists`() {
     connectedAgenda(today) {
       AgendaDay(today, emptyList(), listOf(
