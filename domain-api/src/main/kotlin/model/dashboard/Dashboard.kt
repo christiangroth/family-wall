@@ -53,7 +53,8 @@ data class DashboardTodo(
   val description: String? = null,
   val url: String? = null,
 ) {
-  fun stripped(): DashboardTodo = if (private) DashboardTodo(title = null, due = due, private = true) else this
+  /** Private TODOs keep whether they are done and recurring: the dashboard sorts them into the routines and checks them off without showing content. */
+  fun stripped(): DashboardTodo = if (private) DashboardTodo(title = null, due = due, done = done, private = true, recurring = recurring) else this
 }
 
 /** A TODO list; collapsed lists are optional ("fun") lists shown with their count only and excluded from the load. */

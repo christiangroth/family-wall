@@ -297,7 +297,7 @@ class DashboardServiceTests {
 
     assertThat(day.events.single()).isEqualTo(DashboardEvent(LocalTime.of(10, 0), LocalTime.of(11, 0), null, "Privat", private = true))
     assertThat(day.allDay.single().copy(firstDay = null, lastDay = null)).isEqualTo(DashboardAllDayEvent(null, "Privat", private = true))
-    assertThat(day.todoLists.single()).isEqualTo(DashboardTodoList("Privat", false, listOf(DashboardTodo(null, LocalTime.of(14, 0), private = true))))
+    assertThat(day.todoLists.single()).isEqualTo(DashboardTodoList("Privat", false, listOf(DashboardTodo(null, LocalTime.of(14, 0), private = true, recurring = "wiederkehrend"))))
   }
 
   @Test
@@ -362,7 +362,7 @@ class DashboardServiceTests {
 
     assertThat(lists.first().name).isEqualTo("Haushalt")
     assertThat(lists.first().todos.first()).isEqualTo(publicTodo)
-    assertThat(lists.first().todos.last()).isEqualTo(DashboardTodo(null, LocalTime.of(17, 0), private = true))
+    assertThat(lists.first().todos.last()).isEqualTo(DashboardTodo(null, LocalTime.of(17, 0), done = true, private = true, recurring = "monatlich"))
   }
 
   @Test
