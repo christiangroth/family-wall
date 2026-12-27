@@ -580,7 +580,7 @@ showTab(((location.search.match(/[?&]tab=(heute|woche|fokus|status)/) || [])[1])
     const nTodo = openTodos(D.lists);
     upn.innerHTML = today
       ? (nextEv ? `<span class="dot"></span><span>In <b>${inTime(diff)}</b>: ${nextEv.title ? esc(nextEv.title) : 'Privater Termin'}</span>` : '')
-      : `<span>${D.events.length} ${D.events.length === 1 ? 'Termin' : 'Termine'} · ${nTodo} TODOs</span>`;
+      : "";
     document.querySelector('.hb').hidden = today;
     document.querySelectorAll('.nb').forEach(b => b.setAttribute('aria-disabled', (+b.dataset.d < 0 ? i === 0 : i === N - 1)));
     closePop(false);

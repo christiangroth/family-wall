@@ -90,11 +90,11 @@ class NextcloudHttpAdapter @Inject constructor(
     val principal = href(principalDoc, "current-user-principal")
     val homeDoc = propfind(resolve(serverUrl, principal), "<c:calendar-home-set/>", "0", auth)
     val home = href(homeDoc, "calendar-home-set")
-    val listing = propfind(resolve(serverUrl, home), "<d:displayname/><d:resourcetype/><c:calendar-color/><c:supported-calendar-component-set/><d:getctag/><d:sync-token/><d:owner/>", "1", auth)
+    val listing = propfind(resolve(serverUrl, home), "<d:displayname/><d:resourcetype/><a:calendar-color/><c:supported-calendar-component-set/><cs:getctag/><d:sync-token/><d:owner/>", "1", auth)
     parseCalendars(listing).right()
   } catch (e: Exception) { failed("calendar discovery at $serverUrl", e) }
 
-  private fun propfind(url: String, properties: String, depth: String, auth: String) = parse(request("PROPFIND", url, """<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop>$properties</d:prop></d:propfind>""", "application/xml", mapOf("Depth" to depth, "Authorization" to auth)).also { if (it.statusCode() !in 200..299) error("PROPFIND failed") }.body())
+  private fun propfind(url: String, properties: String, depth: String, auth: String) = parse(request("PROPFIND", url, """<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/" xmlns:cs="http://calendarserver.org/ns/"><d:prop>$properties</d:prop></d:propfind>""", "application/xml", mapOf("Depth" to depth, "Authorization" to auth)).also { if (it.statusCode() !in 200..299) error("PROPFIND failed") }.body())
   private fun request(method: String, url: String, body: String, contentType: String?, headers: Map<String, String> = emptyMap()): HttpResponse<String> {
     val builder = HttpRequest.newBuilder(URI(url)).timeout(REQUEST_TIMEOUT).header("User-Agent", "family-wall").apply { headers.forEach { (key, value) -> header(key, value) }; if (contentType != null) header("Content-Type", contentType) }
     val publisher = if (body.isEmpty()) HttpRequest.BodyPublishers.noBody() else HttpRequest.BodyPublishers.ofString(body)
