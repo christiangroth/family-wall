@@ -1,3 +1,12 @@
+# 0.43.4 (2026.12.27)
+
+## Bugfixes / Chore
+* Heute zeigt nur noch laufende und anstehende Termine, vergangene werden ausgeblendet.
+
+
+
+---
+
 # 0.43.3 (2026.12.27)
 
 ## Bugfixes / Chore
