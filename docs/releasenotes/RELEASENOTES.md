@@ -1,3 +1,12 @@
+# 0.42.1 (2026.12.27)
+
+## Bugfixes / Chore
+* Die Tagesübersicht und die Planungsseite zeigen wieder das Favicon.
+
+
+
+---
+
 # 0.42.0 (2026.12.27)
 
 ## New Features
