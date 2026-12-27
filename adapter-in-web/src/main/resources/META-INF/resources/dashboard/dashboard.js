@@ -543,8 +543,9 @@ tp.addEventListener('keydown', e => {
 });
 function arrange() {
   // tabs on phones and touch tablets (also landscape); PC screens and the wall keep the full overview
-  const tablet = innerWidth < 1400 && matchMedia('(pointer: coarse)').matches;
-  const m = innerWidth < 700 || tablet ? 'phone' : (innerHeight >= innerWidth ? 'port' : (innerWidth >= 1100 ? 'land' : 'base'));
+  // tabs everywhere; only the read-only wall (nobody taps it) keeps the full overview
+  const readonlyWall = document.documentElement.hasAttribute('data-readonly');
+  const m = !readonlyWall ? 'phone' : (innerHeight >= innerWidth ? 'port' : (innerWidth >= 1100 ? 'land' : 'base'));
   if (m === mode) return;
   mode = m; document.documentElement.dataset.mode = m; document.documentElement.toggleAttribute('data-compact', m === 'port' || m === 'phone');
   const g = id => $(id), put = (el, ids) => el.append(...ids.map(g).filter(Boolean));
