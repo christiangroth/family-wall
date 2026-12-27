@@ -183,7 +183,7 @@ const LD = {};
   };
   document.getElementById('load').innerHTML =
     `<div class="ph"><h2 title="${esc(L.method)}">Auslastung</h2><span class="ld-leg"><span><i class="e"></i>Termine</span><span><i class="t"></i>TODOs</span><span><i class="n"></i>normal</span></span></div>` +
-    `<div class="ld-sum" id="ldsum"></div><div class="l29"><ul class="lcs">${cols}</ul><div class="brk" aria-hidden="true"><i></i><span>Di ${dm(L.days[0].date)} bis Di ${dm(L.days[last].date)} · 4 Wochen</span></div></div>` +
+    `<div class="ld-sum" id="ldsum"></div><div class="l29"><ul class="lcs">${cols}</ul><div class="brk" aria-hidden="true"><i></i><span>${esc(L.days[0].weekday)} ${dm(L.days[0].date)} bis ${esc(L.days[last].weekday)} ${dm(L.days[last].date)} · ${Math.round(last / 7)} Wochen</span></div></div>` +
     `<ul class="lds">${rows}</ul>`;
   LD.sum(0);
 })();
