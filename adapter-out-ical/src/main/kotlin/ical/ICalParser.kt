@@ -136,81 +136,165 @@ object ICalParser {
     return events
   }
 
+  /** One VTODO component as written in the feed; overrides of single occurrences carry a [recurrenceId] and share the [uid] of their series. */
+  private data class TodoComponent(
+    val uid: String?,
+    val recurrenceId: ICalDateTime?,
+    val title: String?,
+    val start: ICalDateTime?,
+    val due: ICalDateTime?,
+    val rruleLine: String?,
+    val exdateLines: List<ContentLine>,
+    val isCancelled: Boolean,
+    val isCompletedStatus: Boolean,
+    val completed: Instant?,
+    val description: String?,
+    val url: String?,
+    val isPrivate: Boolean,
+  ) {
+    val isAllDay: Boolean get() = (due ?: start)?.isDate ?: false
+
+    /** Closed without a date to show it on: cancelled, or completed without a COMPLETED timestamp. */
+    val isClosedUndated: Boolean get() = isCancelled || (isCompletedStatus && completed == null)
+  }
+
   /**
-   * Parses open VTODOs: tasks with STATUS COMPLETED/CANCELLED or a COMPLETED timestamp are skipped. Recurring tasks are
-   * expanded like events, anchored on DUE (or DTSTART when there is no DUE); tasks without any date are returned once,
-   * undated.
+   * Parses VTODOs. Non-recurring tasks: CANCELLED ones and ones completed without a COMPLETED timestamp are skipped, completed ones are returned once with
+   * their completion (done-day semantics), open ones once. Tasks without any date are returned once, undated.
+   *
+   * Recurring tasks (RRULE) are expanded like events, anchored on DUE (or DTSTART when there is no DUE), and keep producing occurrences however they were
+   * completed:
+   * - A COMPLETED timestamp on the series itself (as the Nextcloud Tasks app writes it) completes only the occurrence due on the completion date; earlier
+   *   occurrences count as handled and are dropped, later ones stay open. Without an occurrence on that date, a single undated done entry carries the
+   *   completion, so the routine still shows as done on that day.
+   * - Clients that advance DUE/DTSTART on completion simply expand from the new anchor.
+   * - VTODO components with the same UID and a RECURRENCE-ID replace the matching occurrence (moved, completed or cancelled) instead of being listed as
+   *   separate tasks. An override whose occurrence is not expanded is still returned when its own date or completion lies within the window.
    */
   fun parseTasks(icalContent: String, now: Instant = Instant.now(), window: FetchWindow? = null, defaultZone: ZoneId = ZoneId.systemDefault()): List<FetchedICalTask> {
     val effectiveWindow = window ?: defaultWindow(now)
-    val tasks = mutableListOf<FetchedICalTask>()
-    var title: String? = null
-    var start: ICalDateTime? = null
-    var due: ICalDateTime? = null
-    var rruleLine: String? = null
-    var exdateLines = mutableListOf<ContentLine>()
-    var isCancelled = false
-    var isCompletedStatus = false
-    var description: String? = null
-    var url: String? = null
-    var privateClass = false
-    var completed: Instant? = null
-    var inTodo = false
-
-    unfoldLines(icalContent).forEach { line ->
+    val components = parseTodoComponents(icalContent, defaultZone)
+    val groups = components.withIndex().groupBy({ it.value.uid ?: "#${it.index}" }, { it.value })
+    return groups.values.flatMap { group ->
+      val master = group.firstOrNull { it.recurrenceId == null }
+      val overrides = group.filter { it.recurrenceId != null }
       when {
-        line == "BEGIN:VTODO" -> {
-          inTodo = true
-          title = null
-          start = null
-          due = null
-          rruleLine = null
-          exdateLines = mutableListOf()
-          isCancelled = false
-          isCompletedStatus = false
-          description = null
-          url = null
-          privateClass = false
-          completed = null
-        }
-
-        line == "END:VTODO" -> {
-          inTodo = false
-          val resolvedTitle = title
-          if (resolvedTitle != null && !isCancelled && (!isCompletedStatus || completed != null)) {
-            val isAllDay = (due ?: start)?.isDate ?: false
-            val occurrences = if (isCompletedStatus || completed != null) {
-              listOf(FetchedICalTask(resolvedTitle, start?.toInstant(), due?.toInstant(), rruleLine != null, isAllDay, description, url, privateClass, completed))
-            } else taskOccurrences(resolvedTitle, start, due, rruleLine, exdateLines, effectiveWindow)
-            tasks += occurrences.map { it.copy(isAllDay = isAllDay, description = description, url = url, isPrivate = privateClass, completed = completed) }
-          }
-        }
-
-        inTodo && line.startsWith("SUMMARY") -> title = valueOf(line)
-        inTodo && line.startsWith("DTSTART") -> start = parseDateTime(line, defaultZone)
-        inTodo && line.startsWith("DUE") -> due = parseDateTime(line, defaultZone)
-        inTodo && line.startsWith("STATUS") -> {
-          val status = valueOf(line)
-          isCancelled = isCancelled || status == "CANCELLED"
-          isCompletedStatus = isCompletedStatus || status == "COMPLETED"
-        }
-        inTodo && line.startsWith("COMPLETED") -> {
-          isCompletedStatus = true
-          completed = parseDateTime(line, defaultZone)?.toInstant()
-        }
-        inTodo && line.startsWith("DESCRIPTION") -> description = valueOf(line)
-        inTodo && line.startsWith("URL") -> url = valueOf(line)
-        inTodo && line.startsWith("CLASS") -> privateClass = valueOf(line).uppercase() in setOf("PRIVATE", "CONFIDENTIAL")
-        inTodo && line.startsWith("RRULE") -> rruleLine = line
-        inTodo && line.startsWith("EXDATE") -> exdateLines += parseContentLine(line)
+        master == null -> overrides.flatMap { singleTask(it, recurring = true) }
+        master.rruleLine == null -> group.flatMap { singleTask(it, recurring = false) }
+        else -> recurringTasks(master, overrides, effectiveWindow, defaultZone)
       }
     }
-
-    return tasks
   }
 
+  private fun parseTodoComponents(icalContent: String, defaultZone: ZoneId): List<TodoComponent> {
+    val components = mutableListOf<TodoComponent>()
+    var current: TodoComponent? = null
+    var nestedDepth = 0
+
+    unfoldLines(icalContent).forEach { line ->
+      val todo = current
+      when {
+        line == "BEGIN:VTODO" -> {
+          current = TodoComponent(null, null, null, null, null, null, emptyList(), false, false, null, null, null, false)
+          nestedDepth = 0
+        }
+        todo == null -> Unit
+        line == "END:VTODO" -> {
+          components += todo
+          current = null
+        }
+        // Nested components (e.g. VALARM) carry their own DESCRIPTION/SUMMARY, which must not overwrite the task's.
+        line.startsWith("BEGIN:") -> nestedDepth++
+        line.startsWith("END:") -> nestedDepth--
+        nestedDepth > 0 -> Unit
+        else -> current = todo.withProperty(line, defaultZone)
+      }
+    }
+    return components
+  }
+
+  private fun TodoComponent.withProperty(line: String, defaultZone: ZoneId): TodoComponent = when {
+    line.startsWith("UID") -> copy(uid = valueOf(line))
+    line.startsWith("RECURRENCE-ID") -> copy(recurrenceId = parseDateTime(line, defaultZone))
+    line.startsWith("SUMMARY") -> copy(title = valueOf(line))
+    line.startsWith("DTSTART") -> copy(start = parseDateTime(line, defaultZone))
+    line.startsWith("DUE") -> copy(due = parseDateTime(line, defaultZone))
+    line.startsWith("STATUS") -> valueOf(line).let { status ->
+      copy(isCancelled = isCancelled || status == "CANCELLED", isCompletedStatus = isCompletedStatus || status == "COMPLETED")
+    }
+    line.startsWith("COMPLETED") -> copy(isCompletedStatus = true, completed = parseDateTime(line, defaultZone)?.toInstant())
+    line.startsWith("DESCRIPTION") -> copy(description = valueOf(line))
+    line.startsWith("URL") -> copy(url = valueOf(line))
+    line.startsWith("CLASS") -> copy(isPrivate = valueOf(line).uppercase() in setOf("PRIVATE", "CONFIDENTIAL"))
+    line.startsWith("RRULE") -> copy(rruleLine = line)
+    line.startsWith("EXDATE") -> copy(exdateLines = exdateLines + parseContentLine(line))
+    else -> this
+  }
+
+  private fun singleTask(todo: TodoComponent, recurring: Boolean, fallback: TodoComponent? = null): List<FetchedICalTask> {
+    val title = todo.title ?: fallback?.title
+    if (title == null || todo.isClosedUndated) return emptyList()
+    return listOf(
+      FetchedICalTask(
+        title = title,
+        start = todo.start?.toInstant(),
+        due = todo.due?.toInstant(),
+        hasRecurrenceRule = recurring,
+        isAllDay = todo.isAllDay,
+        description = todo.description ?: fallback?.description,
+        url = todo.url ?: fallback?.url,
+        isPrivate = todo.isPrivate || fallback?.isPrivate == true,
+        completed = todo.completed,
+      ),
+    )
+  }
+
+  private fun recurringTasks(master: TodoComponent, overrides: List<TodoComponent>, window: FetchWindow, defaultZone: ZoneId): List<FetchedICalTask> {
+    val title = master.title
+    if (title == null || master.isCancelled) return overrides.flatMap { singleTask(it, recurring = true) }
+    val template = FetchedICalTask(title, null, null, true, master.isAllDay, master.description, master.url, master.isPrivate)
+    val anchor = master.due ?: master.start
+    if (anchor == null) {
+      return if (master.isCompletedStatus && master.completed == null) emptyList() else listOf(template.copy(completed = master.completed))
+    }
+
+    val occurrences = taskOccurrences(template, master.start, master.due, master.rruleLine, master.exdateLines, window)
+    val overridden = overrides.associateWith { override -> occurrences.firstOrNull { it.matches(override.recurrenceId) } }
+    val regular = completeOccurrences(occurrences - overridden.values.filterNotNull().toSet(), master.completed, defaultZone)
+    val replaced = overridden.filter { (override, occurrence) -> occurrence != null || override.liesWithin(window) }.keys
+      .flatMap { singleTask(it, recurring = true, fallback = master) }
+    return (regular + replaced).sortedBy { it.due ?: it.start ?: it.completed }
+  }
+
+  /** Applies a completion of the whole series (see [parseTasks]) to its expanded [occurrences]. */
+  private fun completeOccurrences(occurrences: List<FetchedICalTask>, completed: Instant?, defaultZone: ZoneId): List<FetchedICalTask> {
+    if (completed == null) return occurrences
+    val completionDate = completed.atZone(defaultZone).toLocalDate()
+    val remaining = occurrences.filterNot { it.date(defaultZone)?.isBefore(completionDate) == true }
+    val (onCompletionDate, later) = remaining.partition { it.date(defaultZone) == completionDate }
+    val done = onCompletionDate.map { it.copy(completed = completed) }
+      .ifEmpty { occurrences.firstOrNull()?.let { listOf(it.copy(start = null, due = null, isAllDay = false, completed = completed)) }.orEmpty() }
+    return done + later
+  }
+
+  /** The local date an occurrence is due on; all-day values are UTC midnight and keep their calendar date. */
+  private fun FetchedICalTask.date(defaultZone: ZoneId): LocalDate? = (due ?: start)?.atZone(if (isAllDay) ZoneOffset.UTC else defaultZone)?.toLocalDate()
+
+  /** RECURRENCE-ID refers to the original DTSTART (or DUE, as some clients write it) of the occurrence it replaces. */
+  private fun FetchedICalTask.matches(recurrenceId: ICalDateTime?): Boolean {
+    val id = recurrenceId ?: return false
+    if (id.isDate) {
+      val idDate = id.local.toLocalDate()
+      return listOfNotNull(due, start).any { it.atZone(ZoneOffset.UTC).toLocalDate() == idDate }
+    }
+    return id.toInstant().let { it == due || it == start }
+  }
+
+  private fun TodoComponent.liesWithin(window: FetchWindow): Boolean =
+    listOfNotNull(due?.toInstant(), start?.toInstant(), completed).any { !it.isBefore(window.from) && !it.isAfter(window.to) }
+
   private fun taskOccurrences(
-    title: String,
+    template: FetchedICalTask,
     start: ICalDateTime?,
     due: ICalDateTime?,
     rruleLine: String?,
@@ -219,7 +303,7 @@ object ICalParser {
   ): List<FetchedICalTask> {
     val anchor = due ?: start
     if (rruleLine == null || anchor == null) {
-      return listOf(FetchedICalTask(title, start?.toInstant(), due?.toInstant(), hasRecurrenceRule = rruleLine != null))
+      return listOf(template.copy(start = start?.toInstant(), due = due?.toInstant()))
     }
 
     val anchorInstant = anchor.toInstant()
@@ -227,14 +311,7 @@ object ICalParser {
     val excluded = excludedInstants(exdateLines, anchor.zone)
     val anchors = rule?.let { expandOccurrences(it, anchor, excluded, window.from, window.to) }.orEmpty().ifEmpty { listOf(anchorInstant) }
     val startOffset = start?.let { Duration.between(anchorInstant, it.toInstant()) }
-    return anchors.map { occurrence ->
-      FetchedICalTask(
-        title = title,
-        start = startOffset?.let { occurrence.plus(it) },
-        due = due?.let { occurrence },
-        hasRecurrenceRule = true,
-      )
-    }
+    return anchors.map { occurrence -> template.copy(start = startOffset?.let { occurrence.plus(it) }, due = due?.let { occurrence }) }
   }
 
   private fun eventOccurrences(

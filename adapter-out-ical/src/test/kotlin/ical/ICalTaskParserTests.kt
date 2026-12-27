@@ -2,7 +2,9 @@ package de.chrgroth.familywall.adapter.out.ical
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import de.chrgroth.familywall.domain.model.calendar.FetchWindow
 import java.time.Instant
+import java.time.ZoneOffset
 
 class ICalTaskParserTests {
 
@@ -193,5 +195,134 @@ class ICalTaskParserTests {
     assertThat(tasks).hasSize(1)
     assertThat(tasks.first().due).isNull()
     assertThat(tasks.first().hasRecurrenceRule).isTrue()
+  }
+
+  private val threeDays = FetchWindow(Instant.parse("2026-01-22T00:00:00Z"), Instant.parse("2026-01-25T00:00:00Z"))
+
+  @Test
+  fun `parseTasks completes only the occurrence on the completion date of a completed recurring series and keeps later ones open`() {
+    val ical = """
+      BEGIN:VTODO
+      UID:routine-1
+      SUMMARY:Pflanzen gießen
+      DUE:20260115T070000Z
+      RRULE:FREQ=DAILY
+      STATUS:COMPLETED
+      COMPLETED:20260122T090000Z
+      END:VTODO
+    """.trimIndent()
+
+    val tasks = ICalParser.parseTasks(ical, now, threeDays, ZoneOffset.UTC)
+
+    assertThat(tasks.map { it.due to it.completed }).containsExactly(
+      Instant.parse("2026-01-22T07:00:00Z") to Instant.parse("2026-01-22T09:00:00Z"),
+      Instant.parse("2026-01-23T07:00:00Z") to null,
+      Instant.parse("2026-01-24T07:00:00Z") to null,
+    )
+    assertThat(tasks).allMatch { it.hasRecurrenceRule && it.title == "Pflanzen gießen" }
+  }
+
+  @Test
+  fun `parseTasks keeps a completed series done on a completion day without occurrence as undated entry`() {
+    val ical = """
+      BEGIN:VTODO
+      SUMMARY:Müll rausbringen
+      DUE:20260119T070000Z
+      RRULE:FREQ=WEEKLY
+      STATUS:COMPLETED
+      COMPLETED:20260122T090000Z
+      END:VTODO
+    """.trimIndent()
+
+    val tasks = ICalParser.parseTasks(ical, now, FetchWindow(Instant.parse("2026-01-22T00:00:00Z"), Instant.parse("2026-01-29T00:00:00Z")), ZoneOffset.UTC)
+
+    assertThat(tasks.map { Triple(it.due, it.completed, it.hasRecurrenceRule) }).containsExactly(
+      Triple(null, Instant.parse("2026-01-22T09:00:00Z"), true),
+      Triple(Instant.parse("2026-01-26T07:00:00Z"), null, true),
+    )
+  }
+
+  @Test
+  fun `parseTasks expands a recurring task whose due date a client advanced on completion from the new due date`() {
+    val ical = """
+      BEGIN:VTODO
+      SUMMARY:Pflanzen gießen
+      DUE:20260123T070000Z
+      RRULE:FREQ=DAILY
+      STATUS:NEEDS-ACTION
+      END:VTODO
+    """.trimIndent()
+
+    val tasks = ICalParser.parseTasks(ical, now, threeDays, ZoneOffset.UTC)
+
+    assertThat(tasks.map { it.due }).containsExactly(Instant.parse("2026-01-23T07:00:00Z"), Instant.parse("2026-01-24T07:00:00Z"))
+    assertThat(tasks).allMatch { it.completed == null }
+  }
+
+  @Test
+  fun `parseTasks applies RECURRENCE-ID overrides to their occurrence instead of listing them separately`() {
+    val ical = """
+      BEGIN:VCALENDAR
+      BEGIN:VTODO
+      UID:routine-2
+      SUMMARY:Pflanzen gießen
+      DUE:20260121T070000Z
+      RRULE:FREQ=DAILY
+      BEGIN:VALARM
+      ACTION:DISPLAY
+      DESCRIPTION:Erinnerung
+      TRIGGER:-PT15M
+      END:VALARM
+      END:VTODO
+      BEGIN:VTODO
+      UID:routine-2
+      RECURRENCE-ID:20260122T070000Z
+      SUMMARY:Pflanzen gießen
+      DUE:20260122T150000Z
+      STATUS:COMPLETED
+      COMPLETED:20260122T160000Z
+      END:VTODO
+      BEGIN:VTODO
+      UID:routine-2
+      RECURRENCE-ID:20260123T070000Z
+      DUE:20260123T180000Z
+      END:VTODO
+      BEGIN:VTODO
+      UID:routine-2
+      RECURRENCE-ID:20260124T070000Z
+      STATUS:CANCELLED
+      END:VTODO
+      END:VCALENDAR
+    """.trimIndent()
+
+    val tasks = ICalParser.parseTasks(ical, now, threeDays, ZoneOffset.UTC)
+
+    assertThat(tasks.map { it.due to it.completed }).containsExactly(
+      Instant.parse("2026-01-21T07:00:00Z") to null,
+      Instant.parse("2026-01-22T15:00:00Z") to Instant.parse("2026-01-22T16:00:00Z"),
+      Instant.parse("2026-01-23T18:00:00Z") to null,
+    )
+    assertThat(tasks).allMatch { it.hasRecurrenceRule && it.title == "Pflanzen gießen" && it.description == null }
+  }
+
+  @Test
+  fun `parseTasks honors EXDATE on a completed recurring series`() {
+    val ical = """
+      BEGIN:VTODO
+      SUMMARY:Pflanzen gießen
+      DUE:20260120T070000Z
+      RRULE:FREQ=DAILY
+      EXDATE:20260123T070000Z
+      STATUS:COMPLETED
+      COMPLETED:20260122T090000Z
+      END:VTODO
+    """.trimIndent()
+
+    val tasks = ICalParser.parseTasks(ical, now, threeDays, ZoneOffset.UTC)
+
+    assertThat(tasks.map { it.due to it.completed }).containsExactly(
+      Instant.parse("2026-01-22T07:00:00Z") to Instant.parse("2026-01-22T09:00:00Z"),
+      Instant.parse("2026-01-24T07:00:00Z") to null,
+    )
   }
 }
