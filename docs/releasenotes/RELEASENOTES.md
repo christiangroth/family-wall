@@ -1,3 +1,12 @@
+# 0.39.3 (2026.12.27)
+
+## Bugfixes / Chore
+* Mit verbundener Nextcloud zeigt die Verbindungsseite die Adresse als Text statt des Verbinden-Formulars.
+
+
+
+---
+
 # 0.39.2 (2026.12.27)
 
 ## Bugfixes / Chore
