@@ -17,6 +17,7 @@ data class User(
   val lastLoginAt: Instant? = null,
   val active: Boolean = true,
   val sessionInvalidatedAt: Instant? = null,
+  val displaySettings: DisplaySettings = DisplaySettings.DEFAULT,
 )
 
 enum class UserRole {

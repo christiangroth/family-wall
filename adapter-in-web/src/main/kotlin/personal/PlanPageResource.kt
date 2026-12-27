@@ -3,6 +3,9 @@ package de.chrgroth.familywall.adapter.`in`.web.personal
 import arrow.core.getOrElse
 import de.chrgroth.familywall.adapter.`in`.web.HttpResponseMetrics
 import de.chrgroth.familywall.adapter.`in`.web.PersonalTemplates
+import de.chrgroth.familywall.adapter.`in`.web.displaySettingsOf
+import de.chrgroth.familywall.adapter.`in`.web.key
+import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
 import de.chrgroth.familywall.domain.port.`in`.planning.PlanningManagementPort
 import de.chrgroth.familywall.domain.port.`in`.planning.StagePlanningPort
 import de.chrgroth.familywall.domain.port.`in`.project.ProjectManagementPort
@@ -45,12 +48,15 @@ class PlanPageResource {
   private lateinit var planningManagement: PlanningManagementPort
 
   @Inject
+  private lateinit var userProfile: UserProfileServicePort
+
+  @Inject
   private lateinit var httpResponseMetrics: HttpResponseMetrics
 
   @GET
   @Produces(MediaType.TEXT_HTML)
   fun page(): Response = httpResponseMetrics.timed("page.personal.plan") {
-    Response.ok(PersonalTemplates.plan(view())).build()
+    Response.ok(PersonalTemplates.plan(view(), userProfile.displaySettingsOf(securityIdentity.principal.name).fontSize.key)).build()
   }
 
   /** The page content without the frame, reloaded by the page after every change. */

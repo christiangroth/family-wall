@@ -3,6 +3,9 @@ package de.chrgroth.familywall.adapter.out.mongodb
 import com.mongodb.client.model.Filters
 import com.mongodb.client.model.ReplaceOptions
 import com.mongodb.client.model.Updates
+import de.chrgroth.familywall.domain.model.user.DashboardTab
+import de.chrgroth.familywall.domain.model.user.DisplaySettings
+import de.chrgroth.familywall.domain.model.user.FontSize
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.UserId
 import de.chrgroth.familywall.domain.model.user.UserRole
@@ -85,6 +88,8 @@ class UserRepositoryAdapter(
           doc.createdAt = legacyDoc.createdAt
           doc.lastLoginAt = legacyDoc.lastLoginAt
           doc.active = legacyDoc.active
+          doc.visibleTabs = legacyDoc.visibleTabs
+          doc.fontSize = legacyDoc.fontSize
         }
         userDocumentRepository.persist(migratedDoc)
         userDocumentRepository.mongoCollection().deleteOne(Filters.eq(ID_FIELD, legacyDoc.id))
@@ -109,7 +114,17 @@ class UserRepositoryAdapter(
     lastLoginAt = lastLoginAt,
     active = active,
     sessionInvalidatedAt = sessionInvalidatedAt,
+    displaySettings = displaySettings(),
   )
+
+  // users stored before the display settings existed (or with only unknown values) get the defaults
+  private fun UserDocument.displaySettings(): DisplaySettings {
+    val tabs = visibleTabs.orEmpty().mapNotNull { runCatching { DashboardTab.valueOf(it) }.getOrNull() }.toSet()
+    return DisplaySettings(
+      visibleTabs = tabs.ifEmpty { DisplaySettings.DEFAULT.visibleTabs },
+      fontSize = fontSize?.let { runCatching { FontSize.valueOf(it) }.getOrNull() } ?: DisplaySettings.DEFAULT.fontSize,
+    )
+  }
 
   private fun User.toDocument() = UserDocument().also { doc ->
     doc.id = id.value
@@ -120,6 +135,8 @@ class UserRepositoryAdapter(
     doc.lastLoginAt = lastLoginAt
     doc.active = active
     doc.sessionInvalidatedAt = sessionInvalidatedAt
+    doc.visibleTabs = displaySettings.orderedTabs.map { it.name }
+    doc.fontSize = displaySettings.fontSize.name
   }
 
   companion object {

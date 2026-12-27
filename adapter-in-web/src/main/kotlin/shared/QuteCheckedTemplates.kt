@@ -49,6 +49,7 @@ object ProfileTemplates {
     username: String,
     createdAt: Instant?,
     lastLoginAt: Instant?,
+    displaySettings: DisplaySettingsView,
     successMessage: String?,
     errorMessage: String?,
     csrfToken: String,
@@ -59,13 +60,13 @@ object ProfileTemplates {
 object PersonalTemplates {
 
   @JvmStatic
-  external fun dashboard(views: String, wall: Boolean): TemplateInstance
+  external fun dashboard(views: String, wall: Boolean, tabs: String, fontSize: String): TemplateInstance
 
   @JvmStatic
   external fun devices(views: List<ViewPresetView>, devices: List<DeviceView>): TemplateInstance
 
   @JvmStatic
-  external fun plan(view: PlanPageView): TemplateInstance
+  external fun plan(view: PlanPageView, fontSize: String): TemplateInstance
 
   @JvmStatic
   external fun `plan$plan_body`(view: PlanPageView): TemplateInstance

@@ -5,6 +5,9 @@ import arrow.core.left
 import arrow.core.right
 import de.chrgroth.familywall.domain.error.DomainError
 import de.chrgroth.familywall.domain.error.UserProfileError
+import de.chrgroth.familywall.domain.model.user.DashboardTab
+import de.chrgroth.familywall.domain.model.user.DisplaySettings
+import de.chrgroth.familywall.domain.model.user.FontSize
 import de.chrgroth.familywall.domain.model.user.User
 import de.chrgroth.familywall.domain.model.user.Username
 import de.chrgroth.familywall.domain.port.`in`.user.UserProfileServicePort
@@ -54,6 +57,21 @@ class UserProfileService(
     val updatedUser = user.copy(passwordHash = LoginService.hashPassword(newPassword), sessionInvalidatedAt = Instant.now())
     userRepository.save(updatedUser)
     logger.info { "Password changed for user: $username" }
+    return updatedUser.right()
+  }
+
+  override fun changeDisplaySettings(username: String, visibleTabs: Set<DashboardTab>, fontSize: FontSize): Either<DomainError, User> {
+    val user = userRepository.findByUsername(Username(username)) ?: run {
+      logger.warn { "Change display settings failed: user not found: $username" }
+      return UserProfileError.USER_NOT_FOUND.left()
+    }
+    if (visibleTabs.isEmpty()) {
+      logger.warn { "Change display settings failed: no visible tab for user: $username" }
+      return UserProfileError.NO_VISIBLE_TAB.left()
+    }
+    val updatedUser = user.copy(displaySettings = DisplaySettings(visibleTabs, fontSize))
+    userRepository.save(updatedUser)
+    logger.info { "Display settings changed for user: $username" }
     return updatedUser.right()
   }
 
