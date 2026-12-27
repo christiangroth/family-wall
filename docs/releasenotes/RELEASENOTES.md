@@ -1,3 +1,12 @@
+# 0.43.2 (2026.12.27)
+
+## Bugfixes / Chore
+* Routinen überlagern auf Tablet quer und Desktop nicht mehr die Termine.
+
+
+
+---
+
 # 0.43.1 (2026.12.27)
 
 ## Bugfixes / Chore
