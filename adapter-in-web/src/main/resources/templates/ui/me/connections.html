@@ -28,7 +28,7 @@
       <h3 class="fs-6 mt-4">{personal:connectionsEventsHeading()}</h3>
       <div class="table-responsive"><table class="table align-middle app-table"><thead><tr><th>{personal:connectionsTableCalendarHeader()}</th><th>{personal:connectionsTableRoleHeader()}</th></tr></thead><tbody>
         {#for item in connection.calendars}{#if !item.calendar.todoList}
-        <tr><td>{item.calendar.name}</td><td><select class="form-select app-select nc-role" data-key="{item.calendar.key}" data-role="{item.role}{#if item.alwaysPrivate && item.role.name == 'EVENTS'}_PRIVATE{/if}" aria-label="{personal:connectionsTableRoleHeader()}">
+        <tr><td>{item.calendar.name}</td><td><select class="form-select app-select nc-role" data-key="{item.calendar.key}" data-role="{item.role}{#if item.alwaysPrivate && item.role.name != 'HIDDEN' && item.role.name != 'BIRTHDAYS'}_PRIVATE{/if}" aria-label="{personal:connectionsTableRoleHeader()}">
           <option value="EVENTS">{personal:connectionsRoleShow()}</option><option value="EVENTS_PRIVATE">{personal:connectionsRolePrivate()}</option><option value="BIRTHDAYS">{personal:connectionsRoleBirthdays()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
         </select></td></tr>
         {/if}{/for}
@@ -36,8 +36,8 @@
       <h3 class="fs-6 mt-4">{personal:connectionsTodosHeading()}</h3>
       <div class="table-responsive"><table class="table align-middle app-table"><thead><tr><th>{personal:connectionsTableCalendarHeader()}</th><th>{personal:connectionsTableRoleHeader()}</th></tr></thead><tbody>
         {#for item in connection.calendars}{#if item.calendar.todoList}
-        <tr><td>{item.calendar.name}</td><td><select class="form-select app-select nc-role" data-key="{item.calendar.key}" data-role="{item.role}" aria-label="{personal:connectionsTableRoleHeader()}">
-          <option value="TODOS">{personal:connectionsRoleShow()}</option><option value="TODOS_OPTIONAL">{personal:connectionsRoleOptional()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
+        <tr><td>{item.calendar.name}</td><td><select class="form-select app-select nc-role" data-key="{item.calendar.key}" data-role="{item.role}{#if item.alwaysPrivate && item.role.name == 'TODOS'}_PRIVATE{/if}" aria-label="{personal:connectionsTableRoleHeader()}">
+          <option value="TODOS">{personal:connectionsRoleShow()}</option><option value="TODOS_PRIVATE">{personal:connectionsRolePrivate()}</option><option value="TODOS_OPTIONAL">{personal:connectionsRoleOptional()}</option><option value="HIDDEN">{personal:connectionsRoleHidden()}</option>
         </select></td></tr>
         {/if}{/for}
       </tbody></table></div>
@@ -124,10 +124,10 @@
       if (login.dataset.resumeUrl) awaitLogin(login.dataset.resumeUrl);
       document.getElementById('nc-discover')?.addEventListener('click', async () => { await send('discover'); location.reload(); });
       document.getElementById('nc-disconnect')?.addEventListener('click', async () => { await send('disconnect'); location.reload(); });
-      // one choice per row: "EVENTS_PRIVATE" is the calendar role EVENTS with "always private"
+      // one choice per row: "EVENTS_PRIVATE" / "TODOS_PRIVATE" are the roles EVENTS / TODOS with "always private"
       document.querySelectorAll('.nc-role').forEach(element => element.addEventListener('change', async () => {
-        const privateCalendar = element.value === 'EVENTS_PRIVATE';
-        await send('role', new URLSearchParams([['key', element.dataset.key], ['role', privateCalendar ? 'EVENTS' : element.value], ['alwaysPrivate', String(privateCalendar)]]));
+        const privateChoice = element.value.endsWith('_PRIVATE');
+        await send('role', new URLSearchParams([['key', element.dataset.key], ['role', privateChoice ? element.value.slice(0, -'_PRIVATE'.length) : element.value], ['alwaysPrivate', String(privateChoice)]]));
       }));
       document.getElementById('nc-default')?.addEventListener('change', async event => send('default-role', new URLSearchParams([['role', event.target.value]])));
       const grafanaError = document.getElementById('grafana-error');
