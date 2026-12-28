@@ -235,6 +235,15 @@ class CalendarObjectsFetcherTests {
   }
 
   @Test
+  fun `task query has no start so overdue tasks are loaded, event query keeps the whole window`() {
+    val taskQuery = CalendarObjectsFetcher.calendarQuery(CalendarObjectKind.VTODO, range)
+    val eventQuery = CalendarObjectsFetcher.calendarQuery(CalendarObjectKind.VEVENT, range)
+
+    assertThat(taskQuery).contains("<c:time-range end=\"20261231T000000Z\"/>").doesNotContain("start=")
+    assertThat(eventQuery).contains("<c:time-range start=\"20261201T000000Z\" end=\"20261231T000000Z\"/>")
+  }
+
+  @Test
   fun `an empty batch makes no request`() {
     assertThat(fetcher().fetchAll("alice", "https://cloud", "Basic x", emptyList())).isEmpty()
     assertThat(server.requests).isEmpty()

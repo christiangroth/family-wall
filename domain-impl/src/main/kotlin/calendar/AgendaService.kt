@@ -58,8 +58,7 @@ class AgendaService(
           CalendarRole.TODOS, CalendarRole.TODOS_OPTIONAL -> {
             val optional = assignment.role == CalendarRole.TODOS_OPTIONAL
             val items = objects.filterIsInstance<CalendarObject.Task>().map { it.value }
-              .filter { task -> task.due != null || task.start != null || task.completed?.atZone(zone)?.toLocalDate() == date }
-              .filter { task -> task.due?.atZone(zone)?.toLocalDate() == date || (task.due == null && task.start?.atZone(zone)?.toLocalDate() == date) || task.completed?.atZone(zone)?.toLocalDate() == date || (date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null) }
+              .filter { task -> task.showsOn(date, today, zone) }
               .map { task ->
                 val privateItem = privateCalendar || task.isPrivate
                 AgendaTodo(task.title.takeUnless { privateItem }, task.due ?: task.start, task.hasRecurrenceRule, task.completed?.atZone(zone)?.toLocalDate() == date, date == today && task.due?.atZone(zone)?.toLocalDate()?.isBefore(today) == true && task.completed == null, task.description.takeUnless { privateItem }, task.url.takeUnless { privateItem }, assignment.calendar.name, optional, privateItem, task.isAllDay)
@@ -72,6 +71,14 @@ class AgendaService(
       AgendaDay(date, events, todos)
     }
     return Agenda(from, to, days).right()
+  }
+
+  // A completed task only shows on the day it was completed, never as open on its due day: iOS writes the completed copy of a recurring
+  // reminder with the next due date, which would otherwise show the routine as open again on that day.
+  private fun FetchedICalTask.showsOn(date: LocalDate, today: LocalDate, zone: ZoneId): Boolean {
+    completed?.let { return it.atZone(zone).toLocalDate() == date }
+    val dueDate = due?.atZone(zone)?.toLocalDate()
+    return dueDate == date || (due == null && start?.atZone(zone)?.toLocalDate() == date) || (date == today && dueDate?.isBefore(today) == true)
   }
 
   // All-day events carry their dates as UTC midnight and an exclusive end (RFC 5545): compare dates, not instants, otherwise the

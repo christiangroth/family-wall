@@ -51,6 +51,8 @@ class AgendaServiceTests {
       CalendarObject.Task(FetchedICalTask("Overdue", null, yesterday)),
       CalendarObject.Task(FetchedICalTask("Done", null, yesterday, completed = day)),
       CalendarObject.Task(FetchedICalTask("Undated", null, null)),
+      // iOS: completed copy of a recurring reminder, completed last week but already carrying the next due date (today)
+      CalendarObject.Task(FetchedICalTask("Routine done last week", null, day, completed = day.minus(Duration.ofDays(7)))),
     ).right()
 
     val result = service.getAgenda("alice", today, today).getOrNull()!!

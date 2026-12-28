@@ -207,11 +207,16 @@ internal class CalendarObjectsFetcher(
       setFeature("http://xml.org/sax/features/external-parameter-entities", false)
     }.newDocumentBuilder().parse(xml.byteInputStream())
 
+    /**
+     * Events are limited to the window. Tasks only by its end: a task due before the window is still open (overdue) and has to be shown, so the time range
+     * has no start (RFC 4791 9.9); tasks closed long ago are dropped again when the agenda picks the tasks of each day.
+     */
     fun calendarQuery(kind: CalendarObjectKind, range: FetchWindow): String {
       val start = range.from.toString().replace(":", "").replace("-", "").replace(".", "")
       val end = range.to.toString().replace(":", "").replace("-", "").replace(".", "")
       val expand = if (kind == CalendarObjectKind.VEVENT) "<c:expand start=\"$start\" end=\"$end\"/>" else ""
-      return """<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data>$expand</c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="$kind"><c:time-range start="$start" end="$end"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>"""
+      val timeRange = if (kind == CalendarObjectKind.VEVENT) "<c:time-range start=\"$start\" end=\"$end\"/>" else "<c:time-range end=\"$end\"/>"
+      return """<?xml version="1.0"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data>$expand</c:calendar-data></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="$kind">$timeRange</c:comp-filter></c:comp-filter></c:filter></c:calendar-query>"""
     }
 
     fun parseCalendarObjects(doc: Document, kind: CalendarObjectKind): List<CalendarObject> {
