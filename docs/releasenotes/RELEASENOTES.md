@@ -1,3 +1,13 @@
+# 0.43.6 (2026.12.28)
+
+## Bugfixes / Chore
+* Die Anmeldeseite zeigt oben links kein doppeltes Logo und keine Versionsnummer mehr.
+* Die Anmeldeseite hat wieder einen dezenten Farbverlauf im Hintergrund.
+
+
+
+---
+
 # 0.43.5 (2026.12.27)
 
 ## Bugfixes / Chore
