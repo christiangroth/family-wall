@@ -1,3 +1,12 @@
+# 0.44.0 (2026.12.28)
+
+## New Features
+* Neues App-Logo passend zum neuen Farbkonzept.
+
+
+
+---
+
 # 0.43.6 (2026.12.28)
 
 ## Bugfixes / Chore
