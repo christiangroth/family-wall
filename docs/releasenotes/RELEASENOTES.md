@@ -1,3 +1,12 @@
+# 0.44.1 (2026.12.28)
+
+## Bugfixes / Chore
+* Der dezente Farbverlauf im Hintergrund ist jetzt auf allen Seiten zu sehen, nicht nur bei der Anmeldung.
+
+
+
+---
+
 # 0.44.0 (2026.12.28)
 
 ## New Features
