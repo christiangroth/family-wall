@@ -1,12 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <defs>
-    <linearGradient id="fwGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d6efd"/>
-      <stop offset="1" stop-color="#ff9f43"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="9" fill="url(#fwGrad)"/>
-  <polygon points="16,7 27,17.5 5,17.5" fill="#ffffff"/>
-  <rect x="9" y="16.5" width="14" height="9.5" rx="1.2" fill="#ffffff"/>
-  <path d="M16,25 C14.2,23.3 12.4,21.9 12.4,19.9 C12.4,18.7 13.3,17.9 14.3,17.9 C15.1,17.9 15.7,18.4 16,19.1 C16.3,18.4 16.9,17.9 17.7,17.9 C18.7,17.9 19.6,18.7 19.6,19.9 C19.6,21.9 17.8,23.3 16,25 Z" fill="#ff9f43"/>
+  <rect width="32" height="32" rx="9" fill="#151922"/>
+  <path d="M6.5 15.5 16 7l9.5 8.5M9 13.5V25h14V13.5" fill="none" stroke="#ff6b5b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16,25 C14.2,23.3 12.4,21.9 12.4,19.9 C12.4,18.7 13.3,17.9 14.3,17.9 C15.1,17.9 15.7,18.4 16,19.1 C16.3,18.4 16.9,17.9 17.7,17.9 C18.7,17.9 19.6,18.7 19.6,19.9 C19.6,21.9 17.8,23.3 16,25 Z" fill="#ff6b5b" transform="translate(0 -.6)"/>
 </svg>
