@@ -48,14 +48,14 @@ class LoginPageTests {
   }
 
   @Test
-  fun `login page displays dynamic app version from build`() {
+  fun `login page header shows neither brand nor version`() {
     given()
       .`when`()
       .get("/")
       .then()
       .statusCode(200)
-      .body(containsString("""class="app-version"""))
-      .body(not(containsString("@projectVersion@")))
+      .body(not(containsString("""class="app-version""")))
+      .body(not(containsString("""class="shell-brand""")))
   }
 
   @Test
