@@ -1,3 +1,13 @@
+# 0.44.2 (2026.12.28)
+
+## Bugfixes / Chore
+* Überfällige Todos werden wieder angezeigt.
+* Wiederkehrende Erinnerungen, die auf dem iPhone abgehakt wurden, erscheinen nicht mehr als offen.
+
+
+
+---
+
 # 0.44.1 (2026.12.28)
 
 ## Bugfixes / Chore
