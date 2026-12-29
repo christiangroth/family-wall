@@ -278,7 +278,7 @@ class DashboardServiceTests {
 
     assertThat(day.todoLists.map { it.name to it.collapsed }).containsExactly("Haushalt" to false, "Spaß" to true)
     assertThat(day.todoLists.first().todos.single()).isEqualTo(
-      DashboardTodo("Müll rausbringen", LocalTime.of(14, 0), recurring = "wiederkehrend", overdue = "überfällig", description = "Notiz", url = "https://example.org/todo"),
+      DashboardTodo("Müll rausbringen", LocalTime.of(14, 0), recurring = "wiederkehrend", overdue = "22.12.26", description = "Notiz", url = "https://example.org/todo"),
     )
     assertThat(day.todoCount).isEqualTo(1)
   }

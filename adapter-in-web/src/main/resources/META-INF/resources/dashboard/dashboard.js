@@ -451,7 +451,7 @@ function popHtml(r) {
   } else {
     h += pf(ic('clock'), `${dl} · <b>${x.due ? x.due + ' Uhr' : 'ohne Uhrzeit'}</b>`) + pf(ic('list'), `Liste ${esc(r.list)}`);
     if (x.recurring) h += pf(ic('repeat'), esc(x.recurring));
-    if (x.overdue) h += pf(ic('alert'), `Überfällig ${esc(x.overdue)}`, 'al');
+    if (x.overdue) h += pf(ic('alert'), `Fällig am ${esc(x.overdue)}`, 'al');
     if (x.done) h += pf(ic('check'), 'Erledigt');
   }
   if (r.kind === 'e' && x.recurring) h += pf(ic('repeat'), esc(x.recurring));
