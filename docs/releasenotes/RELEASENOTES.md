@@ -1,3 +1,12 @@
+# 0.45.0 (2026.12.29)
+
+## New Features
+* Überfällige TODOs im Dashboard zeigen statt „überfällig“ ihr Fälligkeitsdatum (TT.MM.JJ).
+
+
+
+---
+
 # 0.44.2 (2026.12.28)
 
 ## Bugfixes / Chore
