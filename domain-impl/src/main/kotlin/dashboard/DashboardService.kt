@@ -30,6 +30,7 @@ import mu.KLogging
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.TimeUnit
 
@@ -154,7 +155,7 @@ class DashboardService @Inject constructor(
             done = todo.doneOnThatDay,
             private = todo.privateItem,
             recurring = if (todo.recurring) RECURRING_LABEL else null,
-            overdue = if (todo.overdue) OVERDUE_LABEL else null,
+            overdue = if (todo.overdue) todo.due?.atZone(zone)?.format(OVERDUE_DATE) ?: OVERDUE_LABEL else null,
             description = todo.description,
             url = todo.url,
           )
@@ -180,5 +181,6 @@ class DashboardService @Inject constructor(
   private companion object : KLogging() {
     const val RECURRING_LABEL = "wiederkehrend"
     const val OVERDUE_LABEL = "überfällig"
+    val OVERDUE_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yy")
   }
 }
