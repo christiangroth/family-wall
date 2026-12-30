@@ -161,7 +161,7 @@ class DisplaySettingsTests {
     given().`when`().get("/ui/dashboard").then()
       .statusCode(200)
       .body(
-        containsString("""<html lang="de" data-font-size="normal">"""),
+        containsString("""<html lang="de" data-font-size="normal" data-boot data-loading>"""),
         containsString("""data-tabs="heute,woche,fokus,status""""),
       )
   }
@@ -173,7 +173,7 @@ class DisplaySettingsTests {
     given().`when`().get("/ui/dashboard").then()
       .statusCode(200)
       .body(
-        containsString("""<html lang="de" data-font-size="small">"""),
+        containsString("""<html lang="de" data-font-size="small" data-boot data-loading>"""),
         containsString("""data-tabs="woche,status""""),
       )
   }
