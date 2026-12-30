@@ -20,6 +20,7 @@ var SHELL_URLS = [
   '/icons/icon-512.png',
   '/sw-register.js',
   '/dashboard/theme.js',
+  '/dashboard/loading.js',
   '/dashboard/base.css',
   '/dashboard/shell.css',
   '/dashboard/gear-menu.css',

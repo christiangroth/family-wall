@@ -113,6 +113,23 @@ class DashboardPageTests {
   }
 
   @Test
+  fun `dashboard page starts in the loading state with the boot loader`() {
+    given().`when`().get("/ui/dashboard").then().statusCode(200).body(
+      containsString("data-boot data-loading>"),
+      containsString("<script src=\"/dashboard/loading.js\"></script>"),
+      containsString("<div class=\"fw-loader\" role=\"status\">"),
+      containsString("<span class=\"fw-sr\">Lädt…</span>"),
+    )
+  }
+
+  @Test
+  fun `loading script is served and precached by the service worker`() {
+    given().`when`().get("/dashboard/loading.js").then().statusCode(200).body(containsString("window.fwLoading"))
+    given().`when`().get("/dashboard/base.css").then().statusCode(200).body(containsString(".fw-loader"))
+    given().`when`().get("/sw.js").then().statusCode(200).body(containsString("'/dashboard/loading.js'"))
+  }
+
+  @Test
   fun `dashboard static assets are served`() {
     given().`when`().get("/dashboard/dashboard.js").then().statusCode(200).body(containsString("/api/dashboard"))
     given().`when`().get("/dashboard/base.css").then().statusCode(200).body(containsString("figtree.woff2"))

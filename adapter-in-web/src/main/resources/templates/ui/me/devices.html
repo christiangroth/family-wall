@@ -60,7 +60,8 @@
       const csrf = document.querySelector('meta[name="csrf-token"]').content;
       const texts = document.getElementById('devices-texts').dataset;
       const send = async (method, url, body) => {
-        const response = await fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf }, body: body === undefined ? undefined : JSON.stringify(body) });
+        const request = fetch(url, { method, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf }, body: body === undefined ? undefined : JSON.stringify(body) });
+        const response = await (window.fwLoading ? window.fwLoading.track(request) : request);
         let data = null; try { data = await response.json(); } catch (e) { data = null; }
         if (!response.ok) throw new Error((data && data.message) || texts.failed);
         return data;

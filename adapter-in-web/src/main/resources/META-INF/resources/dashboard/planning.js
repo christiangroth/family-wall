@@ -6,6 +6,8 @@
   const content = document.getElementById('plan-body'), msg = document.getElementById('plan-msg');
   const collapsed = new Set(), openGoals = new Set();
   let showArchived = false, msgTimer = null;
+  // loading.js: top bar while a request runs (no-op if it is missing)
+  const track = p => (window.fwLoading ? window.fwLoading.track(p) : p);
 
   function message(ok, text) {
     clearTimeout(msgTimer);
@@ -22,8 +24,7 @@
       options.body = new URLSearchParams(data).toString();
     }
     try {
-      const r = await fetch(url, options);
-      return await r.json();
+      return await track(fetch(url, options).then(r => r.json()));
     } catch (e) {
       return { ok: false, message: D.networkError };
     }
@@ -58,15 +59,24 @@
   }
 
   async function refresh() {
+    content.setAttribute('aria-busy', 'true');
     try {
-      const r = await fetch('/ui/me/planning/body', { cache: 'no-store', credentials: 'same-origin' });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      content.innerHTML = await r.text();
+      const html = await track(fetch('/ui/me/planning/body', { cache: 'no-store', credentials: 'same-origin' }).then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }));
+      content.innerHTML = html;
       applyTree();
+      // restart the fade-in of the replaced content (base.css .fw-fresh)
+      content.classList.remove('fw-fresh');
+      void content.offsetWidth;
+      content.classList.add('fw-fresh');
       return true;
     } catch (e) {
       message(false, D.refreshError);
       return false;
+    } finally {
+      content.setAttribute('aria-busy', 'false');
     }
   }
 

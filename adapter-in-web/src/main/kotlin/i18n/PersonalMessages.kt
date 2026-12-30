@@ -539,6 +539,9 @@ interface PersonalMessages {
   fun dashboardTitle(): String
 
   @Message
+  fun dashboardLoading(): String
+
+  @Message
   fun dashboardLoadError(): String
 
   @Message

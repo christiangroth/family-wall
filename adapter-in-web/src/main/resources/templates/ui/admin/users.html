@@ -193,26 +193,34 @@
                 }, 5000);
             }
 
+            // loading.js: top bar while a request runs (no-op if it is missing)
+            function track(promise) {
+                return window.fwLoading ? window.fwLoading.track(promise) : promise;
+            }
+
             async function refreshTable() {
+                var container = document.getElementById('users-table-container');
+                container.setAttribute('aria-busy', 'true');
                 try {
-                    var response = await fetch('/ui/admin/users/table', { cache: 'no-store' });
-                    var html = await response.text();
-                    document.getElementById('users-table-container').innerHTML = html;
+                    var html = await track(fetch('/ui/admin/users/table', { cache: 'no-store' }).then(function (response) { return response.text(); }));
+                    container.innerHTML = html;
                 } catch (e) {
                     showMessage(false, refreshFailedMessage);
+                } finally {
+                    container.setAttribute('aria-busy', 'false');
                 }
             }
 
             async function fetchForm(method, url, formData) {
                 try {
-                    var response = await fetch(url, {
+                    var response = await track(fetch(url, {
                         method: method,
                         headers: {
                             'Content-Type': 'application/x-www-form-urlencoded',
                             'X-CSRF-Token': csrfToken
                         },
                         body: new URLSearchParams(formData).toString()
-                    });
+                    }));
                     return await response.json();
                 } catch (e) {
                     return { ok: false, message: networkErrorMessage };
@@ -221,10 +229,10 @@
 
             async function fetchAction(method, url) {
                 try {
-                    var response = await fetch(url, {
+                    var response = await track(fetch(url, {
                         method: method,
                         headers: { 'X-CSRF-Token': csrfToken }
-                    });
+                    }));
                     return await response.json();
                 } catch (e) {
                     return { ok: false, message: networkErrorMessage };

@@ -34,7 +34,7 @@ fetch('/api/dashboard?from=' + isoDay(t0) + '&to=' + isoDay(t1), { headers: { Ac
   })
   .then(start)
   .catch(err => {
-    if (err.message === 'unauthenticated') return;
+    if (err.message === 'unauthenticated') throw err;
     console.error(err);
     const m = document.querySelector('main');
     m.textContent = m.dataset.loadError || 'Error';
@@ -46,7 +46,9 @@ fetch('/api/dashboard?from=' + isoDay(t0) + '&to=' + isoDay(t1), { headers: { Ac
       out.prepend(Object.assign(document.createElement("a"), { className: "btn", href: location.pathname + location.search, textContent: "Neu laden" }), " ");
       m.append(out);
     }
-  });
+  })
+  /* boot loader (loading.js) ends after rendering or the error message; a redirect to the login keeps it until the page changes */
+  .then(() => { if (window.fwLoading) fwLoading.ready(); }, () => {});
 })();
 
 function start(W) {

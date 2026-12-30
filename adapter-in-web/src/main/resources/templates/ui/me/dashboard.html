@@ -2,7 +2,7 @@
 {@java.lang.Boolean isAdmin}
 {@java.lang.Boolean isMonitoring}
 <!doctype html>
-<html lang="de" data-font-size="{fontSize}">
+<html lang="de" data-font-size="{fontSize}" data-boot data-loading>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,7 @@
 {#if !wall}<meta name="csrf-token" content="{csrfToken}">{/if}
 {#web-app-head/}
 <script src="/dashboard/theme.js"></script>
+<script src="/dashboard/loading.js"></script>
 <title>{personal:dashboardTitle()}</title>
 <link rel="preload" href="/dashboard/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/dashboard/base.css">
@@ -17,6 +18,7 @@
 <link rel="stylesheet" href="/dashboard/gear-menu.css">
 </head>
 <body>
+<div class="fw-loader" role="status"><span class="fw-loader-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="var(--panel)"/><path d="M6.5 15.5 16 7l9.5 8.5M9 13.5V25h14V13.5" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M16,25 C14.2,23.3 12.4,21.9 12.4,19.9 C12.4,18.7 13.3,17.9 14.3,17.9 C15.1,17.9 15.7,18.4 16,19.1 C16.3,18.4 16.9,17.9 17.7,17.9 C18.7,17.9 19.6,18.7 19.6,19.9 C19.6,21.9 17.8,23.3 16,25 Z" fill="var(--accent)" transform="translate(0 -.6)"/></svg></span><span class="fw-sr">{personal:dashboardLoading()}</span></div>
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 <main aria-label="{personal:dashboardTitle()}" data-views="{views}" data-wall="{wall}" data-tabs="{tabs}" data-load-error="{personal:dashboardLoadError()}" data-agenda-unavailable="{personal:dashboardAgendaUnavailable()}" data-systems-unavailable="{personal:dashboardSystemsUnavailable()}" data-birthdays-none="{personal:dashboardBirthdaysNone()}">
   <div class="col">
