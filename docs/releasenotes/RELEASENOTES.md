@@ -1,3 +1,17 @@
+# 0.46.0 (2026.12.30)
+
+## New Features
+* Die Tagesübersicht zeigt beim Laden eine Ladeanimation mit dem App-Logo und blendet die Kacheln danach sanft ein.
+* Seitenwechsel, Formulare und Änderungen in der Planung zeigen einen dezenten Ladebalken; neu geladene Bereiche werden kurz abgedimmt und sanft eingeblendet.
+* Bei aktivierter Einstellung „Bewegung reduzieren“ entfallen die Animationen.
+
+## Bugfixes / Chore
+* Die neuen Lade-Animationen werden jetzt tatsächlich ausgeliefert.
+
+
+
+---
+
 # 0.45.0 (2026.12.29)
 
 ## New Features
